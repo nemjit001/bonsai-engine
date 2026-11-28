@@ -13,31 +13,36 @@ namespace Bonsai::Shader
         alignas(16) glm::mat4 viewProjectMatrix;
     };
 
-    /// @brief The RenderObject is a shader type that contains render object data.
-    struct RenderObject
+    /// @brief The Mesh is a shader type that contains mesh data.
+    struct Mesh
     {
-        alignas(4) uint32_t objectId;
-    };
-
-    /// @brief The ObjectTransform is a shader type that contains object transform data.
-    struct ObjectTransform
-    {
-        alignas(16) glm::mat4 modelMatrix;
-        alignas(16) glm::mat4 normalMatrix;
+        alignas(4) uint32_t subMeshOffset;
+        alignas(4) uint32_t materialOffset;
     };
 
     /// @brief The SubMesh is a shader type that contains sub-mesh data.
     struct SubMesh
     {
         alignas(4) uint32_t materialId;
+        alignas(4) uint32_t vertexOffset;
+        alignas(4) uint32_t indexOffset;
+        alignas(4) uint32_t vertexCount;
+        alignas(4) uint32_t indexCount;
     };
 
     /// @brief The Material is a shader type that contains material data.
     struct Material
     {
-        alignas(4) glm::vec3 albedo;
+        alignas(16) glm::vec3 albedo;
         alignas(4) float metallic;
         alignas(4) float roughness;
+    };
+
+    /// @brief The RenderObject is a shader type that contains render object data.
+    struct RenderObject
+    {
+        alignas(16) glm::mat4 modelMatrix;
+        alignas(16) glm::mat4 normalMatrix;
     };
 
     /// @brief Constant draw parameters.
@@ -46,6 +51,7 @@ namespace Bonsai::Shader
         alignas(4) uint32_t cameraId;
         alignas(4) uint32_t objectId;
         alignas(4) uint32_t meshId;
+        alignas(4) uint32_t subMeshId;
     };
 } // namespace Bonsai::Shader
 

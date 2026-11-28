@@ -19,12 +19,8 @@ namespace Bonsai
         void Run(entt::registry& registry) override final;
 
     private:
-        /// @brief Upload the render world geometry to device memory.
-        /// @param renderWorld Render world to use for upload.
         void UploadGeometry(RenderWorld& renderWorld);
 
-        /// @brief Upload the render world scene data to device memory.
-        /// @param renderWorld Render world to use for upload.
         void UploadSceneData(RenderWorld& renderWorld);
 
     private:
@@ -32,8 +28,7 @@ namespace Bonsai
         static constexpr size_t UploadBufferIncrementSize = 4096;
 
         RenderManager* _renderManager = nullptr;
-        size_t _sceneDataUploadBufferSize = 0;
-        GraphicsBuffer* _sceneDataUploadBuffer = nullptr;
+        SizedGraphicsBuffer _sceneDataUploadBuffer = {};
     };
 } // namespace Bonsai
 

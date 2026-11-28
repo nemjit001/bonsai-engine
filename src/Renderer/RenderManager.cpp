@@ -229,19 +229,17 @@ namespace Bonsai
 
     void RenderManager::DestroyRenderWorld(RenderWorld const& renderWorld)
     {
-        // Clean up render world geometry cache
-        for (auto const& [ _, renderMesh ] : renderWorld.geometryCache)
+        for (auto const& renderMesh : renderWorld.renderMeshes)
         {
             _graphicsDevice->DestroyBuffer(renderMesh.vertexBuffer);
             _graphicsDevice->DestroyBuffer(renderMesh.indexBuffer);
         }
 
-        // Clean up render world buffers
         _graphicsDevice->DestroyBuffer(renderWorld.cameraBuffer.buffer);
-        _graphicsDevice->DestroyBuffer(renderWorld.renderObjectBuffer.buffer);
-        _graphicsDevice->DestroyBuffer(renderWorld.objectTransformBuffer.buffer);
+        _graphicsDevice->DestroyBuffer(renderWorld.meshBuffer.buffer);
         _graphicsDevice->DestroyBuffer(renderWorld.subMeshBuffer.buffer);
         _graphicsDevice->DestroyBuffer(renderWorld.materialBuffer.buffer);
+        _graphicsDevice->DestroyBuffer(renderWorld.renderObjectBuffer.buffer);
     }
 
     void RenderManager::DestroyRenderTargets()

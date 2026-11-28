@@ -140,7 +140,6 @@ target_sources(BonsaiEngineLib
         src/Assets/Mesh.hpp
         src/Camera/Camera.hpp
         src/Renderer/RenderManager.hpp
-        src/Renderer/RenderObjectCache.hpp
         src/Renderer/RenderWorld.hpp
         src/Renderer/ShaderTypes.hpp
         src/Renderer/Subrenderers/GeometryRenderer.hpp
@@ -166,7 +165,6 @@ target_sources(BonsaiEngineLib
         src/Assets/Mesh.cpp
         src/Camera/Camera.cpp
         src/Renderer/RenderManager.cpp
-        src/Renderer/RenderObjectCache.cpp
         src/Renderer/RenderWorld.cpp
         src/Renderer/Subrenderers/GeometryRenderer.cpp
         src/Renderer/Subrenderers/PresentRenderer.cpp
@@ -219,6 +217,8 @@ target_link_libraries(BonsaiEngine
 target_copy_resource_files(BonsaiEngine
     resources/shaders/common.slang
     resources/shaders/fullscreen_quad.slang
+    resources/shaders/scene_bindings.slang
+    resources/shaders/shader_types.slang
     resources/shaders/unlit.slang
 )
 

@@ -9,7 +9,8 @@ namespace Bonsai
 {
     UploadRenderWorldSystem::UploadRenderWorldSystem(RenderManager* renderManager)
         :
-        _renderManager(renderManager)
+        _renderManager(renderManager),
+        _sceneDataUploadBuffer()
     {
         assert(_renderManager != nullptr && "renderManager was null!");
     }
@@ -18,15 +19,12 @@ namespace Bonsai
     {
         // Destroy upload buffer
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        graphicsDevice->DestroyBuffer(_sceneDataUploadBuffer);
+        graphicsDevice->DestroyBuffer(_sceneDataUploadBuffer.buffer);
     }
 
-    void UploadRenderWorldSystem::Run(entt::registry& registry)
+    void UploadRenderWorldSystem::Run([[maybe_unused]] entt::registry& registry)
     {
-        // Get the render world
-        RenderWorld& renderWorld = _renderManager->GetRenderWorld();        
-
-        // Upload scene data
+        RenderWorld& renderWorld = _renderManager->GetRenderWorld();
         UploadGeometry(renderWorld);
         UploadSceneData(renderWorld);
     }
@@ -36,21 +34,27 @@ namespace Bonsai
         // Get graphics device
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
 
-        // Prepare render meshes
+        // Calculate required upload buffer size
         size_t requiredUploadBufferSize = 0;
-        for (auto& [ meshHandle, renderMesh ] : renderWorld.geometryCache)
+        for (auto const& [ meshHandle, meshId ] : renderWorld.geometryCache)
         {
-            // Get mesh and check dirty flag
+            // Only update dirty meshes
             auto const mesh = meshHandle.Get();
             if (!mesh->GetDirtyFlag()) {
                 continue;
             }
 
-            // Get required buffer sizes
-            size_t const vertexBufferSize = mesh->GetVertices().size() * sizeof(Vertex);
-            size_t const indexBufferSize = mesh->GetIndices().size() * sizeof(uint32_t);
+            // Get render mesh
+            RenderMesh& renderMesh = renderWorld.renderMeshes[meshId];
 
-            // Set up render mesh buffer descriptions
+            // Calculate mesh buffer sizes
+            auto const& vertices = mesh->GetVertices();
+            auto const& indices = mesh->GetIndices();
+            size_t const vertexBufferSize = sizeof(Vertex) * vertices.size();
+            size_t const indexBufferSize = sizeof(uint32_t) * indices.size();
+            requiredUploadBufferSize += vertexBufferSize + indexBufferSize;
+
+            // Recreate mesh buffers
             GraphicsBufferDesc vertexBufferDesc{};
             vertexBufferDesc.heapType = GraphicsHeapType_Default;
             vertexBufferDesc.size = vertexBufferSize;
@@ -61,14 +65,10 @@ namespace Bonsai
             indexBufferDesc.size = indexBufferSize;
             indexBufferDesc.usage = GraphicsBufferUsage_IndexBuffer | GraphicsBufferUsage_TransferDst;
 
-            // Recreate buffers
             graphicsDevice->DestroyBuffer(renderMesh.vertexBuffer);
             graphicsDevice->DestroyBuffer(renderMesh.indexBuffer);
             renderMesh.vertexBuffer = graphicsDevice->CreateBuffer(vertexBufferDesc);
             renderMesh.indexBuffer = graphicsDevice->CreateBuffer(indexBufferDesc);
-
-            // Bump required upload buffer size
-            requiredUploadBufferSize += vertexBufferSize + indexBufferSize;
         }
 
         // Check if upload is required
@@ -84,48 +84,48 @@ namespace Bonsai
 
         GraphicsBuffer* uploadBuffer = graphicsDevice->CreateBuffer(uploadBufferDesc);
 
-        // Upload geometry in single transfer batch
-        TransferBatch* transferBatch = graphicsDevice->StartTransferBatch();
-        GraphicsCommandBuffer* transferCommandBuffer = graphicsDevice->BeginCommandBuffer();
+        // Record geometry upload transfer batch
+        TransferBatch* geometryUploadBatch = graphicsDevice->StartTransferBatch();
+        GraphicsCommandBuffer* uploadCommandBuffer = graphicsDevice->BeginCommandBuffer();
         size_t uploadBufferPointer = 0;
-        for (auto const& [ meshHandle, renderMesh ] : renderWorld.geometryCache)
+        for (auto const& [ meshHandle, meshId ] : renderWorld.geometryCache)
         {
-            // Get mesh and check dirty flag
+            // Only update dirty meshes
             auto const mesh = meshHandle.Get();
             if (!mesh->GetDirtyFlag()) {
                 continue;
             }
 
-            // Copy data to upload buffer
+            // Get mesh data
+            RenderMesh const& renderMesh = renderWorld.renderMeshes[meshId];
+
+            // Get mesh buffers
             auto const& vertices = mesh->GetVertices();
             auto const& indices = mesh->GetIndices();
-            size_t const vertexBufferSize = vertices.size() * sizeof(Vertex);
-            size_t const indexBufferSize = indices.size() * sizeof(uint32_t);
+            size_t const vertexBufferSize = sizeof(Vertex) * vertices.size();
+            size_t const indexBufferSize = sizeof(uint32_t) * indices.size();
 
-            size_t const vertexBufferStart = uploadBufferPointer;
-            graphicsDevice->CopyToBuffer(uploadBuffer, vertices.data(), vertexBufferSize, vertexBufferStart);
+            // Copy data to upload buffer
+            size_t const vertexBufferOffset = uploadBufferPointer;
+            graphicsDevice->CopyToBuffer(uploadBuffer, vertices.data(), vertexBufferSize, uploadBufferPointer);
             uploadBufferPointer += vertexBufferSize;
-            
-            size_t const indexBufferStart = uploadBufferPointer;
-            graphicsDevice->CopyToBuffer(uploadBuffer, indices.data(), indexBufferSize, indexBufferStart);
+
+            size_t const indexBufferOffset = uploadBufferPointer;
+            graphicsDevice->CopyToBuffer(uploadBuffer, indices.data(), indexBufferSize, uploadBufferPointer);
             uploadBufferPointer += indexBufferSize;
 
-            // Copy data to device buffers
-            transferCommandBuffer->CopyBufferToBuffer(uploadBuffer, renderMesh.vertexBuffer, vertexBufferSize, vertexBufferStart, 0);
-            transferCommandBuffer->CopyBufferToBuffer(uploadBuffer, renderMesh.indexBuffer, indexBufferSize, indexBufferStart, 0);
+            // Copy data to mesh and scene buffers
+            uploadCommandBuffer->CopyBufferToBuffer(uploadBuffer, renderMesh.vertexBuffer, vertexBufferSize, vertexBufferOffset, 0);
+            uploadCommandBuffer->CopyBufferToBuffer(uploadBuffer, renderMesh.indexBuffer, indexBufferSize, indexBufferOffset, 0);
 
-            // Clear dirty flag
+            // Clear dirty flag for uploaded mesh
             mesh->SetDirtyFlag(false);
         }
 
-        // Submit transfer batch
-        graphicsDevice->SubmitTransferCommands(transferBatch, transferCommandBuffer);
-        graphicsDevice->SubmitTransferBatch(transferBatch);
-
-        // Perform cleanup
-        graphicsDevice->WaitForTransferBatch(transferBatch);
+        graphicsDevice->SubmitTransferCommands(geometryUploadBatch, uploadCommandBuffer);
+        graphicsDevice->SubmitTransferBatch(geometryUploadBatch);
+        graphicsDevice->WaitForTransferBatch(geometryUploadBatch);
         graphicsDevice->DestroyBuffer(uploadBuffer);
-        SPDLOG_TRACE("Completed geometry upload ({} MiB | {} KiB | {} Bytes)", requiredUploadBufferSize >> 20, requiredUploadBufferSize >> 10, requiredUploadBufferSize);
     }
 
     void UploadRenderWorldSystem::UploadSceneData(RenderWorld& renderWorld)
@@ -133,154 +133,139 @@ namespace Bonsai
         // Get graphics device
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
 
-        // Calculate shader buffer sizes
-        size_t cameraBufferSize = renderWorld.cameras.size() * sizeof(Shader::Camera);
-        size_t renderObjectBufferSize = renderWorld.renderObjects.size() * sizeof(Shader::RenderObject);
-        size_t objectTransformBufferSize = renderWorld.objectTransforms.size() * sizeof(Shader::ObjectTransform);
-        size_t subMeshBufferSize = renderWorld.subMeshes.size() * sizeof(Shader::SubMesh);
-        size_t materialBufferSize = renderWorld.materials.size() * sizeof(Shader::Material);
+        // Calculate required buffer sizes
+        size_t const meshBufferSize = sizeof(Shader::Mesh) * renderWorld.meshes.size();
+        size_t const subMeshBufferSize = sizeof(Shader::SubMesh) * renderWorld.subMeshes.size();
+        size_t const materialBufferSize = sizeof(Shader::Material) * renderWorld.materials.size();
+        size_t const cameraBufferSize = sizeof(Shader::Camera) * renderWorld.cameras.size();
+        size_t const renderObjectBufferSize = sizeof(Shader::RenderObject) * renderWorld.renderObjects.size();
+        size_t const requiredUploadBufferSize = meshBufferSize + subMeshBufferSize + materialBufferSize + cameraBufferSize + renderObjectBufferSize;
 
-        // Adjust sizes to allocate at least 1 entry per buffer to avoid empty buffers
-        cameraBufferSize = std::max(cameraBufferSize, sizeof(Shader::Camera));
-        renderObjectBufferSize = std::max(renderObjectBufferSize, sizeof(Shader::RenderObject));
-        objectTransformBufferSize = std::max(objectTransformBufferSize, sizeof(Shader::ObjectTransform));
-        subMeshBufferSize = std::max(subMeshBufferSize, sizeof(Shader::SubMesh));
-        materialBufferSize = std::max(materialBufferSize, sizeof(Shader::Material));
+        // Reallocate scene buffers if needed
+        {
+            if (meshBufferSize > renderWorld.meshBuffer.size || renderWorld.meshBuffer.buffer == nullptr)
+            {
+                GraphicsBufferDesc meshBufferDesc{};
+                meshBufferDesc.heapType = GraphicsHeapType_Default;
+                meshBufferDesc.size = std::max(meshBufferSize, sizeof(Shader::Mesh));
+                meshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+                graphicsDevice->DestroyBuffer(renderWorld.meshBuffer.buffer);
+                renderWorld.meshBuffer.buffer = graphicsDevice->CreateBuffer(meshBufferDesc);
+                renderWorld.meshBuffer.size = meshBufferDesc.size;
+            }
+
+            if (subMeshBufferSize > renderWorld.subMeshBuffer.size || renderWorld.subMeshBuffer.buffer == nullptr)
+            {
+                GraphicsBufferDesc subMeshBufferDesc{};
+                subMeshBufferDesc.heapType = GraphicsHeapType_Default;
+                subMeshBufferDesc.size = std::max(subMeshBufferSize, sizeof(Shader::SubMesh));
+                subMeshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+                graphicsDevice->DestroyBuffer(renderWorld.subMeshBuffer.buffer);
+                renderWorld.subMeshBuffer.buffer = graphicsDevice->CreateBuffer(subMeshBufferDesc);
+                renderWorld.subMeshBuffer.size = subMeshBufferDesc.size;
+            }
+
+            if (materialBufferSize > renderWorld.materialBuffer.size || renderWorld.materialBuffer.buffer == nullptr)
+            {
+                GraphicsBufferDesc materialBufferDesc{};
+                materialBufferDesc.heapType = GraphicsHeapType_Default;
+                materialBufferDesc.size = std::max(materialBufferSize, sizeof(Shader::Material));
+                materialBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+                graphicsDevice->DestroyBuffer(renderWorld.materialBuffer.buffer);
+                renderWorld.materialBuffer.buffer = graphicsDevice->CreateBuffer(materialBufferDesc);
+                renderWorld.materialBuffer.size = materialBufferDesc.size;
+            }
+
+            if (cameraBufferSize > renderWorld.cameraBuffer.size || renderWorld.cameraBuffer.buffer == nullptr)
+            {
+                GraphicsBufferDesc cameraBufferDesc{};
+                cameraBufferDesc.heapType = GraphicsHeapType_Default;
+                cameraBufferDesc.size = std::max(cameraBufferSize, sizeof(Shader::Camera)); // Ensure at least 1 entry to avoid null buffers
+                cameraBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+                graphicsDevice->DestroyBuffer(renderWorld.cameraBuffer.buffer);
+                renderWorld.cameraBuffer.buffer = graphicsDevice->CreateBuffer(cameraBufferDesc);
+                renderWorld.cameraBuffer.size = cameraBufferDesc.size;
+            }
+
+            if (renderObjectBufferSize > renderWorld.renderObjectBuffer.size || renderWorld.renderObjectBuffer.buffer == nullptr)
+            {
+                GraphicsBufferDesc renderObjectBufferDesc{};
+                renderObjectBufferDesc.heapType = GraphicsHeapType_Default;
+                renderObjectBufferDesc.size = std::max(renderObjectBufferSize, sizeof(Shader::RenderObject)); // Ensure at least 1 entry to avoid null buffers
+                renderObjectBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+                graphicsDevice->DestroyBuffer(renderWorld.renderObjectBuffer.buffer);
+                renderWorld.renderObjectBuffer.buffer = graphicsDevice->CreateBuffer(renderObjectBufferDesc);
+                renderWorld.renderObjectBuffer.size = renderObjectBufferDesc.size;
+            }
+        }
         
-        // Calculate required upload buffer size
-        size_t const requiredUploadBufferSize = cameraBufferSize + renderObjectBufferSize + objectTransformBufferSize + subMeshBufferSize + materialBufferSize;
-
-        // Set up render world buffers
-        if (cameraBufferSize > renderWorld.cameraBuffer.size)
+        // Reallocate upload buffer if needed
+        if (requiredUploadBufferSize > _sceneDataUploadBuffer.size)
         {
-            // Create camera buffer
-            GraphicsBufferDesc cameraBufferDesc{};
-            cameraBufferDesc.heapType = GraphicsHeapType_Default;
-            cameraBufferDesc.size = cameraBufferSize;
-            cameraBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            graphicsDevice->DestroyBuffer(renderWorld.cameraBuffer.buffer);
-            renderWorld.cameraBuffer.buffer = graphicsDevice->CreateBuffer(cameraBufferDesc);
-            renderWorld.cameraBuffer.size = cameraBufferSize;
-        }
-
-        if (renderObjectBufferSize > renderWorld.renderObjectBuffer.size)
-        {
-            // Create render object buffer
-            GraphicsBufferDesc renderObjectBufferDesc{};
-            renderObjectBufferDesc.heapType = GraphicsHeapType_Default;
-            renderObjectBufferDesc.size = renderObjectBufferSize;
-            renderObjectBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            graphicsDevice->DestroyBuffer(renderWorld.renderObjectBuffer.buffer);
-            renderWorld.renderObjectBuffer.buffer = graphicsDevice->CreateBuffer(renderObjectBufferDesc);
-            renderWorld.renderObjectBuffer.size = renderObjectBufferSize;
-        }
-
-        if (objectTransformBufferSize > renderWorld.objectTransformBuffer.size)
-        {
-            // Create object transform buffer
-            GraphicsBufferDesc objectTransformBufferDesc{};
-            objectTransformBufferDesc.heapType = GraphicsHeapType_Default;
-            objectTransformBufferDesc.size = objectTransformBufferSize;
-            objectTransformBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            graphicsDevice->DestroyBuffer(renderWorld.objectTransformBuffer.buffer);
-            renderWorld.objectTransformBuffer.buffer = graphicsDevice->CreateBuffer(objectTransformBufferDesc);
-            renderWorld.objectTransformBuffer.size = objectTransformBufferSize;
-        }
-
-        if (subMeshBufferSize > renderWorld.subMeshBuffer.size)
-        {
-            // Create sub mesh buffer
-            GraphicsBufferDesc subMeshBufferDesc{};
-            subMeshBufferDesc.heapType = GraphicsHeapType_Default;
-            subMeshBufferDesc.size = subMeshBufferSize;
-            subMeshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            graphicsDevice->DestroyBuffer(renderWorld.subMeshBuffer.buffer);
-            renderWorld.subMeshBuffer.buffer = graphicsDevice->CreateBuffer(subMeshBufferDesc);
-            renderWorld.subMeshBuffer.size = subMeshBufferSize;
-        }
-
-        if (materialBufferSize > renderWorld.materialBuffer.size)
-        {
-            // Create sub mesh buffer
-            GraphicsBufferDesc materialBufferDesc{};
-            materialBufferDesc.heapType = GraphicsHeapType_Default;
-            materialBufferDesc.size = materialBufferSize;
-            materialBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            graphicsDevice->DestroyBuffer(renderWorld.materialBuffer.buffer);
-            renderWorld.materialBuffer.buffer = graphicsDevice->CreateBuffer(materialBufferDesc);
-            renderWorld.materialBuffer.size = materialBufferSize;
-        }
-
-        // Possibly reallocate upload buffer
-        if (requiredUploadBufferSize > _sceneDataUploadBufferSize)
-        {
-            // Calculate next step up for the upload buffer size
-            size_t const uploadBufferSize = (requiredUploadBufferSize / UploadBufferIncrementSize) + UploadBufferIncrementSize;
+            // Fixed increment size calculation
+            size_t const nextUploadBufferSize = (requiredUploadBufferSize / UploadBufferIncrementSize + 1) * UploadBufferIncrementSize;
 
             // Create upload buffer
             GraphicsBufferDesc uploadBufferDesc{};
             uploadBufferDesc.heapType = GraphicsHeapType_Upload;
-            uploadBufferDesc.size = uploadBufferSize;
+            uploadBufferDesc.size = nextUploadBufferSize;
             uploadBufferDesc.usage = GraphicsBufferUsage_TransferSrc;
 
-            graphicsDevice->DestroyBuffer(_sceneDataUploadBuffer);
-            _sceneDataUploadBuffer = graphicsDevice->CreateBuffer(uploadBufferDesc);
-            _sceneDataUploadBufferSize = uploadBufferSize;
+            graphicsDevice->DestroyBuffer(_sceneDataUploadBuffer.buffer);
+            _sceneDataUploadBuffer.buffer = graphicsDevice->CreateBuffer(uploadBufferDesc);
+            _sceneDataUploadBuffer.size = nextUploadBufferSize;
+            SPDLOG_TRACE("Reallocated upload buffer (required: {} bytes | allocated: {} bytes)", requiredUploadBufferSize, nextUploadBufferSize);
         }
 
-        // Upload scene data in single transfer batch
-        TransferBatch* transferBatch = graphicsDevice->StartTransferBatch();
-        GraphicsCommandBuffer* transferCommandBuffer = graphicsDevice->BeginCommandBuffer();
-        size_t uploadBufferPointer = 0;
-
-        // Copy camera data
-        if (!renderWorld.cameras.empty())
+        // Record scene data upload transfer batch
         {
-            graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer, renderWorld.cameras.data(), cameraBufferSize, uploadBufferPointer);
-            transferCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer, renderWorld.cameraBuffer.buffer, cameraBufferSize, uploadBufferPointer, 0);
-            uploadBufferPointer += cameraBufferSize;
-        }
+            TransferBatch* sceneUploadBatch = graphicsDevice->StartTransferBatch();
+            GraphicsCommandBuffer* uploadCommandBuffer = graphicsDevice->BeginCommandBuffer();
+            size_t uploadBufferPointer = 0;
 
-        // Copy render object data
-        if (!renderWorld.renderObjects.empty())
-        {
-            graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer, renderWorld.renderObjects.data(), renderObjectBufferSize, uploadBufferPointer);
-            transferCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer, renderWorld.renderObjectBuffer.buffer, renderObjectBufferSize, uploadBufferPointer, 0);
-            uploadBufferPointer += renderObjectBufferSize;
-        }
+            if (meshBufferSize > 0)
+            {
+                graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.meshes.data(), meshBufferSize, uploadBufferPointer);
+                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.meshBuffer.buffer, meshBufferSize, uploadBufferPointer, 0);
+                uploadBufferPointer += meshBufferSize;
+            }
 
-        // Copy object transform data
-        if (!renderWorld.objectTransforms.empty())
-        {
-            graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer, renderWorld.objectTransforms.data(), objectTransformBufferSize, uploadBufferPointer);
-            transferCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer, renderWorld.objectTransformBuffer.buffer, objectTransformBufferSize, uploadBufferPointer, 0);
-            uploadBufferPointer += objectTransformBufferSize;
-        }
+            if (subMeshBufferSize > 0)
+            {
+                graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.subMeshes.data(), subMeshBufferSize, uploadBufferPointer);
+                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.subMeshBuffer.buffer, subMeshBufferSize, uploadBufferPointer, 0);
+                uploadBufferPointer += subMeshBufferSize;
+            }
 
-        // Copy sub mesh data
-        if (!renderWorld.subMeshes.empty())
-        {
-            graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer, renderWorld.subMeshes.data(), subMeshBufferSize, uploadBufferPointer);
-            transferCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer, renderWorld.subMeshBuffer.buffer, subMeshBufferSize, uploadBufferPointer, 0);
-            uploadBufferPointer += subMeshBufferSize;
-        }
+            if (materialBufferSize > 0)
+            {
+                graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.materials.data(), materialBufferSize, uploadBufferPointer);
+                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.materialBuffer.buffer, materialBufferSize, uploadBufferPointer, 0);
+                uploadBufferPointer += materialBufferSize;
+            }
 
-        // Copy material data
-        if (!renderWorld.materials.empty())
-        {
-            graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer, renderWorld.materials.data(), materialBufferSize, uploadBufferPointer);
-            transferCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer, renderWorld.materialBuffer.buffer, materialBufferSize, uploadBufferPointer, 0);
-            uploadBufferPointer += materialBufferSize;
-        }
+            if (cameraBufferSize > 0)
+            {
+                graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.cameras.data(), cameraBufferSize, uploadBufferPointer);
+                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.cameraBuffer.buffer, cameraBufferSize, uploadBufferPointer, 0);
+                uploadBufferPointer += cameraBufferSize;
+            }
 
-        // Submit transfer batch
-        graphicsDevice->SubmitTransferCommands(transferBatch, transferCommandBuffer);
-        graphicsDevice->SubmitTransferBatch(transferBatch);
-        graphicsDevice->WaitForTransferBatch(transferBatch);
+            if (renderObjectBufferSize > 0)
+            {
+                graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.renderObjects.data(), renderObjectBufferSize, uploadBufferPointer);
+                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.renderObjectBuffer.buffer, renderObjectBufferSize, uploadBufferPointer, 0);
+                uploadBufferPointer += renderObjectBufferSize;
+            }
+
+            graphicsDevice->SubmitTransferCommands(sceneUploadBatch, uploadCommandBuffer);
+            graphicsDevice->SubmitTransferBatch(sceneUploadBatch);
+            graphicsDevice->WaitForTransferBatch(sceneUploadBatch);
+        }
     }
 } // namespace Bonsai

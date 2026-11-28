@@ -28,37 +28,36 @@ namespace Bonsai
         renderWorld.geometryRenderQueue.clear();
 
         // Collect per-camera draw lists
-        uint64_t cameraId = 0;
-        for (auto const& _ : cameraView.each())
+        for (auto const& [ cameraEntity, cameraTransformComponent, cameraComponent ] : cameraView.each())
         {
-            for (auto const& [ entity, _, meshComponent ] : renderObjectView.each())
+            // Get camera id
+            CameraId const cameraId = renderWorld.entityToCamera.at(cameraEntity);
+
+            for (auto const& [ renderObjectEntity, renderObjectTransformComponent, meshComponent ] : renderObjectView.each())
             {
-                // Get mesh and render mesh from mesh handle
+                // Get render object and mesh ids
+                RenderObjectId const renderObjectId = renderWorld.entityToRenderObject.at(renderObjectEntity);
+                MeshId const meshId = renderWorld.geometryCache.at(meshComponent.meshHandle);
+
+                // Get mesh data
                 auto const mesh = meshComponent.meshHandle.Get();
-                RenderMesh const renderMesh = renderWorld.geometryCache.at(meshComponent.meshHandle);
+                auto const& subMeshes = mesh->GetSubmeshes();
 
-                // Get render objectID
-                RenderObjectId const objectId = renderWorld.renderObjectCache.GetRenderObjectId(entity);
-
-                // Iterate over sub meshes and collect draw calls
-                uint64_t meshId = 0;
-                for (auto const& subMesh : mesh->GetSubmeshes())
+                // Record geometry draw commands
+                RenderMesh const& renderMesh = renderWorld.renderMeshes[meshId];
+                for (uint32_t subMeshId = 0; subMeshId < renderMesh.subMeshCount; subMeshId++)
                 {
-                    // Create geometry draw command
                     GeometryDrawCommand drawCommand{};
                     drawCommand.sortKey.fields.cameraId = cameraId;
-                    drawCommand.sortKey.fields.objectId = objectId;
                     drawCommand.sortKey.fields.meshId = meshId;
+                    drawCommand.sortKey.fields.subMeshId = subMeshId;
+                    drawCommand.sortKey.fields.objectId = renderObjectId;
                     drawCommand.renderMesh = renderMesh;
-                    drawCommand.subMesh = subMesh;
+                    drawCommand.subMesh = subMeshes[subMeshId];
 
-                    
                     renderWorld.geometryRenderQueue.push_back(drawCommand);
-                    meshId++;
                 }
             }
-
-            cameraId++;
         }
 
         // Sort draw commands by sort key

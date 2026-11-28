@@ -2,40 +2,53 @@
 #ifndef BONSAI_RENDER_WORLD_HPP
 #define BONSAI_RENDER_WORLD_HPP
 
+#include <cstddef>
+#include <cstdint>
 #include <unordered_map>
 #include <vector>
+#include <entt/entt.hpp>
 #include <Gfx/GraphicsTypes.hpp>
 #include "Assets/AssetHandle.hpp"
+#include "Assets/Material.hpp"
 #include "Assets/Mesh.hpp"
-#include "Renderer/RenderObjectCache.hpp"
 #include "Renderer/ShaderTypes.hpp"
 
 namespace Bonsai
 {
-    /// @brief Render representation of a Bonsai mesh.
+    using MeshId = uint32_t;
+    using MaterialId = uint32_t;
+    using CameraId = uint32_t;
+    using RenderObjectId = uint32_t;
+
+    /// @brief Bonsai mesh representation for rendering.
     struct RenderMesh
     {
+        uint32_t subMeshOffset;
+        uint32_t subMeshCount;
+        uint32_t materialOffset;
+        uint32_t materialCount;
         GraphicsBuffer* vertexBuffer;
         GraphicsBuffer* indexBuffer;
     };
 
     /// @brief Sort key for geometry draws in the render queue.
-    struct GeometryDrawSortKey
+    union GeometryDrawSortKey
     {
-        uint64_t cameraId       : 8;    // 2^8 cameras
-        uint64_t objectId       : 32;   // 2^32 render objects
-        uint64_t meshId         : 24;   // 2^24 meshes per object
+        struct Fields
+        {
+            uint64_t cameraId       : 8;
+            uint64_t meshId         : 16;
+            uint64_t subMeshId      : 16;
+            uint64_t objectId       : 24;
+        } fields;
+        uint64_t value;
     };
-    static_assert(sizeof(GeometryDrawSortKey) == sizeof(uint64_t), "Size of the GeometryDrawSortKey is not 64 bits!");
+    static_assert(sizeof(GeometryDrawSortKey::Fields) == sizeof(uint64_t), "Size of the GeometryDrawSortKey::Fields is not 64 bits!");
     
     /// @brief Geometry draw command in the render queue.
     struct GeometryDrawCommand
     {
-        union SortKey
-        {
-            GeometryDrawSortKey fields;
-            uint64_t value;
-        } sortKey;
+        GeometryDrawSortKey sortKey;
         RenderMesh renderMesh;
         SubMesh subMesh;
     };
@@ -44,23 +57,27 @@ namespace Bonsai
     class RenderWorld
     {
     public:
-        //-- render object and geometry tracking --//
-        RenderObjectCache renderObjectCache;
-        std::unordered_map<AssetHandle<Mesh>, RenderMesh> geometryCache;
+        //-- Geometry storage --//
+        std::unordered_map<AssetHandle<Mesh>, MeshId> geometryCache;
+        std::vector<RenderMesh> renderMeshes;
+
+        //-- entity storage --//
+        std::unordered_map<entt::entity, CameraId> entityToCamera;
+        std::unordered_map<entt::entity, RenderObjectId> entityToRenderObject;
 
         //-- host side data buffers --//
-        std::vector<Shader::Camera> cameras;                    //< Camera shader data
-        std::vector<Shader::RenderObject> renderObjects;        //< Render object shader data
-        std::vector<Shader::ObjectTransform> objectTransforms;  //< Object transform shader data
-        std::vector<Shader::SubMesh> subMeshes;                 //< SubMesh shader data
-        std::vector<Shader::Material> materials;                //< Material shader data
+        std::vector<Shader::Mesh> meshes;                   //< Mesh shader data
+        std::vector<Shader::SubMesh> subMeshes;             //< SubMesh shader data
+        std::vector<Shader::Material> materials;            //< Material shader data
+        std::vector<Shader::Camera> cameras;                //< Camera shader data
+        std::vector<Shader::RenderObject> renderObjects;    //< Render object shader data
 
         //-- device side data buffers --//
-        SizedGraphicsBuffer cameraBuffer;
-        SizedGraphicsBuffer renderObjectBuffer;
-        SizedGraphicsBuffer objectTransformBuffer;
+        SizedGraphicsBuffer meshBuffer;
         SizedGraphicsBuffer subMeshBuffer;
         SizedGraphicsBuffer materialBuffer;
+        SizedGraphicsBuffer cameraBuffer;
+        SizedGraphicsBuffer renderObjectBuffer;
 
         //-- Render queues --//
         std::vector<GeometryDrawCommand> geometryRenderQueue;

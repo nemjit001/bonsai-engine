@@ -87,7 +87,7 @@ namespace Bonsai
         GraphicsDevice* _graphicsDevice = nullptr;
         GraphicsSwapchain* _swapchain = nullptr;
         FrameContext* _activeFrame = nullptr;
-        RenderWorld _renderWorld; // TODO(nemjit001): buffer render worlds on frame in flight count?
+        RenderWorld _renderWorld;
 
         //-- Render targets --//
         RenderTarget _colorTarget;
