@@ -66,7 +66,7 @@ namespace Bonsai
         VkDevice _device;
         VulkanSharedDeviceState* _sharedDeviceState;
         std::vector<VulkanFrameContext> _frames;
-        uint64_t _currentFrameIndex;
+        FrameId _currentFrameIndex;
     };
 } // namespace Bonsai
 

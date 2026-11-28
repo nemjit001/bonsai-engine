@@ -12,7 +12,10 @@ public:
         ASSERT_TRUE(SDL_Init(SDL_INIT_VIDEO));
 
         // Create graphics device
-        _graphicsDevice = Bonsai::GraphicsDevice::TryCreate();
+        Bonsai::GraphicsDeviceDesc graphicsDeviceDesc{};
+        graphicsDeviceDesc.framesInFlight = 1u;
+
+        _graphicsDevice = Bonsai::GraphicsDevice::TryCreate(graphicsDeviceDesc);
         ASSERT_NE(_graphicsDevice, nullptr);
 
         // Create shader compiler

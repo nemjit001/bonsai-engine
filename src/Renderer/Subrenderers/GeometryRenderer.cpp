@@ -2,6 +2,7 @@
 
 #include <Core/Logger.hpp>
 #include <Gfx/GraphicsDevice.hpp>
+#include "Assets/Mesh.hpp"
 #include "Renderer/RenderManager.hpp"
 #include "Renderer/RenderWorld.hpp"
 #include "Renderer/ShaderTypes.hpp"
@@ -19,9 +20,12 @@ namespace Bonsai
 
         // Create scene data descriptor set layout
         GraphicsDescriptorSetLayoutBinding sceneDataDescriptorBindings[] = {
-            GraphicsDescriptorSetLayoutBinding{ 0, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex, nullptr },
-            GraphicsDescriptorSetLayoutBinding{ 1, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex, nullptr },
-            GraphicsDescriptorSetLayoutBinding{ 2, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex, nullptr },
+            GraphicsDescriptorSetLayoutBinding{ 0, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
+            GraphicsDescriptorSetLayoutBinding{ 1, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
+            GraphicsDescriptorSetLayoutBinding{ 2, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
+            GraphicsDescriptorSetLayoutBinding{ 3, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
+            GraphicsDescriptorSetLayoutBinding{ 4, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
+            GraphicsDescriptorSetLayoutBinding{ 5, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
         };
 
         GraphicsDescriptorSetLayoutDesc sceneDataDescriptorSetLayoutDesc{};
@@ -35,7 +39,7 @@ namespace Bonsai
 
         // Set up render pipeline layout
         GraphicsPushConstantRange pushConstantRanges[] = {
-            GraphicsPushConstantRange{ GraphicsShaderStage_Vertex, 0, sizeof(Shader::DrawParams) },
+            GraphicsPushConstantRange{ GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment, 0, sizeof(Shader::DrawParams) },
         };
 
         GraphicsPipelineLayoutDesc renderPipelineLayoutDesc{};
@@ -115,25 +119,37 @@ namespace Bonsai
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
 
         // Create scene descriptor set
+        GraphicsDescriptorBufferInfo meshBufferInfo{};
+        meshBufferInfo.buffer = renderWorld.meshBuffer.buffer;
+        meshBufferInfo.offset = 0;
+        meshBufferInfo.range = renderWorld.meshBuffer.size;
+
+        GraphicsDescriptorBufferInfo subMeshBufferInfo{};
+        subMeshBufferInfo.buffer = renderWorld.subMeshBuffer.buffer;
+        subMeshBufferInfo.offset = 0;
+        subMeshBufferInfo.range = renderWorld.subMeshBuffer.size;
+
+        GraphicsDescriptorBufferInfo materialBufferInfo{};
+        materialBufferInfo.buffer = renderWorld.materialBuffer.buffer;
+        materialBufferInfo.offset = 0;
+        materialBufferInfo.range = renderWorld.materialBuffer.size;
+        
         GraphicsDescriptorBufferInfo cameraBufferInfo{};
-        cameraBufferInfo.buffer = renderWorld.cameraBuffer;
+        cameraBufferInfo.buffer = renderWorld.cameraBuffer.buffer;
         cameraBufferInfo.offset = 0;
-        cameraBufferInfo.range = renderWorld.cameraBufferSize;
+        cameraBufferInfo.range = renderWorld.cameraBuffer.size;
 
         GraphicsDescriptorBufferInfo renderObjectBufferInfo{};
-        renderObjectBufferInfo.buffer = renderWorld.renderObjectBuffer;
+        renderObjectBufferInfo.buffer = renderWorld.renderObjectBuffer.buffer;
         renderObjectBufferInfo.offset = 0;
-        renderObjectBufferInfo.range =  renderWorld.renderObjectBufferSize;
-
-        GraphicsDescriptorBufferInfo objectTransformBufferInfo{};
-        objectTransformBufferInfo.buffer = renderWorld.objectTransformBuffer;
-        objectTransformBufferInfo.offset = 0;
-        objectTransformBufferInfo.range =  renderWorld.objectTransformBufferSize;
+        renderObjectBufferInfo.range =  renderWorld.renderObjectBuffer.size;
 
         GraphicsDescriptorSetBinding sceneDescriptorSetBindings[] = {
-            GraphicsDescriptorSetBinding{ 0, 0, 1, GraphicsDescriptorType_StorageBuffer, &cameraBufferInfo, nullptr },
-            GraphicsDescriptorSetBinding{ 1, 0, 1, GraphicsDescriptorType_StorageBuffer, &renderObjectBufferInfo, nullptr },
-            GraphicsDescriptorSetBinding{ 2, 0, 1, GraphicsDescriptorType_StorageBuffer, &objectTransformBufferInfo, nullptr },
+            GraphicsDescriptorSetBinding{ 0, 0, 1, GraphicsDescriptorType_StorageBuffer, &meshBufferInfo, nullptr },
+            GraphicsDescriptorSetBinding{ 1, 0, 1, GraphicsDescriptorType_StorageBuffer, &subMeshBufferInfo, nullptr },
+            GraphicsDescriptorSetBinding{ 2, 0, 1, GraphicsDescriptorType_StorageBuffer, &materialBufferInfo, nullptr },
+            GraphicsDescriptorSetBinding{ 3, 0, 1, GraphicsDescriptorType_StorageBuffer, &cameraBufferInfo, nullptr },
+            GraphicsDescriptorSetBinding{ 4, 0, 1, GraphicsDescriptorType_StorageBuffer, &renderObjectBufferInfo, nullptr },
         };
 
         GraphicsDescriptorSetDesc sceneDescriptorSetDesc{};
@@ -236,23 +252,14 @@ namespace Bonsai
                 uint32_t const cameraId = drawCommand.sortKey.fields.cameraId;
                 uint32_t const objectId = drawCommand.sortKey.fields.objectId;
                 uint32_t const meshId = drawCommand.sortKey.fields.meshId;
+                uint32_t const subMeshId = drawCommand.sortKey.fields.subMeshId;
 
                 // Validate render mesh
-                if (drawCommand.renderMesh.vertexBuffer == nullptr
-                    || drawCommand.renderMesh.indexBuffer == nullptr
-                )
+                if (drawCommand.renderMesh.vertexBuffer == nullptr || drawCommand.renderMesh.indexBuffer == nullptr)
                 {
-                    SPDLOG_WARN("Invalid render mesh encountered for draw {}:{}:{}", cameraId, objectId, meshId);
+                    SPDLOG_WARN("Invalid render mesh encountered for draw {}:{}:{}:{}", cameraId, objectId, meshId, subMeshId);
                     continue;
                 }
-
-                // Push draw params
-                Shader::DrawParams drawParams{};
-                drawParams.cameraId = cameraId;
-                drawParams.objectId = objectId;
-                drawParams.meshId = meshId;
-
-                commandBuffer->PushConstants(_renderPipelineLayout, GraphicsShaderStage_Vertex, 0, sizeof(drawParams), &drawParams);
 
                 // Bind new render mesh buffers when object changes
                 if (objectId != lastObjectId)
@@ -263,6 +270,15 @@ namespace Bonsai
 
                     lastObjectId = objectId;
                 }
+
+                // Push draw params
+                Shader::DrawParams drawParams{};
+                drawParams.cameraId = cameraId;
+                drawParams.objectId = objectId;
+                drawParams.meshId = meshId;
+                drawParams.subMeshId = subMeshId;
+
+                commandBuffer->PushConstants(_renderPipelineLayout, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment, 0, sizeof(drawParams), &drawParams);
 
                 // Draw submesh
                 commandBuffer->DrawIndexed(drawCommand.subMesh.indexCount, 1, drawCommand.subMesh.indexOffset, drawCommand.subMesh.vertexOffset, 0);

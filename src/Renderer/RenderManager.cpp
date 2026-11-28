@@ -7,20 +7,30 @@
 
 namespace Bonsai
 {
-    static constexpr char const*    WindowTitle         = "Bonsai Engine";
-    static constexpr uint32_t       DefaultWindowWidth  = 1280u;
-    static constexpr uint32_t       DefaultWindowHeight = 720u;
+    /// @brief Min number of buffered frames.
+    static constexpr uint32_t MinFramesInFlight = 1u;
+    /// @brief Max number of buffered frames.
+    static constexpr uint32_t MaxFramesInFlight = 3u;
 
-    bool RenderManager::Initialize()
+    bool RenderManager::Initialize(RenderManagerInitInfo const& initInfo)
     {
-        SPDLOG_TRACE("Creating application window");
+        // Set frames in flight
+        _framesInFlight = std::clamp(initInfo.framesInFlight, MinFramesInFlight, MaxFramesInFlight);
+        SPDLOG_TRACE("Using {} buffered frames", _framesInFlight);
+
         // Set the window flags
         SDL_WindowFlags const windowFlags = SDL_WINDOW_RESIZABLE
             | SDL_WINDOW_HIGH_PIXEL_DENSITY
-            | SDL_WINDOW_VULKAN;
+            | SDL_WINDOW_VULKAN; // FIXME(nemjit001): Determine window flags based on render backend
 
         // Create the window
-        _window = SDL_CreateWindow(WindowTitle, DefaultWindowWidth, DefaultWindowHeight, windowFlags);
+        SPDLOG_TRACE("Creating application window");
+        _window = SDL_CreateWindow(
+            initInfo.defaultWindowTitle,
+            initInfo.defaultWindowWidth,
+            initInfo.defaultWindowHeight,
+            windowFlags
+        );
         if (_window == nullptr)
         {
             SPDLOG_ERROR("Failed to create application window");
@@ -29,7 +39,10 @@ namespace Bonsai
 
         // Create a graphics device
         SPDLOG_TRACE("Creating graphics device");
-        _graphicsDevice = GraphicsDevice::TryCreate();
+        GraphicsDeviceDesc graphicsDeviceDesc{};
+        graphicsDeviceDesc.framesInFlight = _framesInFlight;
+
+        _graphicsDevice = GraphicsDevice::TryCreate(graphicsDeviceDesc);
         if (_graphicsDevice == nullptr)
         {
             SPDLOG_ERROR("Failed to create graphics device");
@@ -43,8 +56,8 @@ namespace Bonsai
         swapchainDesc.window = _window;
         swapchainDesc.preferredformat = GraphicsFormat_RGBA8_UNorm_SRGB;
         swapchainDesc.fallbackFormat = GraphicsFormat_BGRA8_UNorm_SRGB;
-        swapchainDesc.width = DefaultWindowWidth;
-        swapchainDesc.height = DefaultWindowHeight;
+        swapchainDesc.width = initInfo.defaultWindowWidth;
+        swapchainDesc.height = initInfo.defaultWindowHeight;
         swapchainDesc.syncInterval = 0;
         swapchainDesc.allowTearing = false;
 
@@ -58,7 +71,7 @@ namespace Bonsai
         }
 
         // Create up render targets
-        if (!CreateRenderTargets(Extent2D{ DefaultWindowWidth, DefaultWindowHeight }))
+        if (!CreateRenderTargets(Extent2D{ initInfo.defaultWindowWidth, initInfo.defaultWindowHeight }))
         {
             SPDLOG_ERROR("Failed to create render targets");
             GraphicsDevice::Destroy(_graphicsDevice);
@@ -68,7 +81,7 @@ namespace Bonsai
 
         // Initialize sub renderers
         ShaderCompiler* shaderCompiler = ShaderCompiler::TryCreate();
-        shaderCompiler->SetCompileTarget(ShaderCompileTarget_Vulkan13); // TODO(nemjit001): Set shader compile target based on selected render backend
+        shaderCompiler->SetCompileTarget(ShaderCompileTarget_Vulkan13); // FIXME(nemjit001): Set shader compile target based on selected render backend
         if (!_geometryRenderer.Initialize(this, shaderCompiler)
             || !_presentRenderer.Initialize(this, shaderCompiler))
         {
@@ -161,6 +174,16 @@ namespace Bonsai
         };
     }
 
+    uint32_t RenderManager::GetFramesInFlight() const
+    {
+        return _framesInFlight;
+    }
+
+    FrameId RenderManager::GetActiveFrameId() const
+    {
+        return _graphicsDevice->GetFrameId(_activeFrame);
+    }
+
     void RenderManager::HandleWindowResize(Extent2D const& windowSize)
     {
         if (windowSize.width == 0 || windowSize.height == 0) {
@@ -229,17 +252,17 @@ namespace Bonsai
 
     void RenderManager::DestroyRenderWorld(RenderWorld const& renderWorld)
     {
-        // Clean up render world geometry cache
-        for (auto const& [ _, renderMesh ] : renderWorld.geometryCache)
+        for (auto const& renderMesh : renderWorld.renderMeshes)
         {
             _graphicsDevice->DestroyBuffer(renderMesh.vertexBuffer);
             _graphicsDevice->DestroyBuffer(renderMesh.indexBuffer);
         }
 
-        // Clean up render world buffers
-        _graphicsDevice->DestroyBuffer(renderWorld.cameraBuffer);
-        _graphicsDevice->DestroyBuffer(renderWorld.renderObjectBuffer);
-        _graphicsDevice->DestroyBuffer(renderWorld.objectTransformBuffer);
+        _graphicsDevice->DestroyBuffer(renderWorld.cameraBuffer.buffer);
+        _graphicsDevice->DestroyBuffer(renderWorld.meshBuffer.buffer);
+        _graphicsDevice->DestroyBuffer(renderWorld.subMeshBuffer.buffer);
+        _graphicsDevice->DestroyBuffer(renderWorld.materialBuffer.buffer);
+        _graphicsDevice->DestroyBuffer(renderWorld.renderObjectBuffer.buffer);
     }
 
     void RenderManager::DestroyRenderTargets()

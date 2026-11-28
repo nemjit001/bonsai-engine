@@ -18,8 +18,11 @@ namespace Bonsai
         void Shutdown();
 
         /// @brief Get the active scene from the scene manager.
-        /// @return 
+        /// @return The active scene.
         Scene& GetActiveScene() { return _activeScene; }
+
+        /// @brief Get the active scene from the scene manager.
+        /// @return The active scene.
         Scene const& GetActiveScene() const { return _activeScene; }
 
     private:

@@ -122,7 +122,7 @@ namespace Bonsai
         }
     }
 
-    void PresentRenderer::Render(FrameContext* frameContext, Extent2D const& renderExtent, RenderWorld const& renderWorld)
+    void PresentRenderer::Render(FrameContext* frameContext, [[maybe_unused]] Extent2D const& renderExtent, [[maybe_unused]] RenderWorld const& renderWorld)
     {
         // Get graphics device and swapchain
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();

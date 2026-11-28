@@ -47,8 +47,9 @@ namespace Bonsai
         ~VulkanGraphicsDevice() override;
 
         /// @brief Try to create a Vulkan graphics device.
+        /// @param graphicsDeviceDesc Graphics device description.
         /// @return The newly created Vulkan graphics device, or nullptr on failure.
-        [[nodiscard]] static VulkanGraphicsDevice* TryCreate();
+        [[nodiscard]] static VulkanGraphicsDevice* TryCreate(GraphicsDeviceDesc const& graphicsDeviceDesc);
 
         [[nodiscard]] GraphicsBuffer* CreateBuffer(GraphicsBufferDesc const& bufferDesc) override final;
         [[nodiscard]] GraphicsTexture* CreateTexture(GraphicsTextureDesc const& textureDesc) override final;
@@ -75,8 +76,6 @@ namespace Bonsai
     private:
         /// @brief Reference API version against which the graphics implementation is written.
         static constexpr uint32_t ReferenceVulkanApiVersion = VK_API_VERSION_1_3;
-        /// @brief Number of frames that can be recorded simultaneously.
-        static constexpr uint32_t FramesInFlight = 2u;
 
         /// @brief Vulkan instance level state.
         struct VulkanInstanceState

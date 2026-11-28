@@ -2,7 +2,6 @@
 
 #include <cassert>
 #include <Core/Logger.hpp>
-#include <Gfx/GraphicsDevice.hpp>
 #include "Renderer/RenderManager.hpp"
 #include "Components/CameraComponent.hpp"
 #include "Components/MeshComponent.hpp"
@@ -22,92 +21,136 @@ namespace Bonsai
         // Get the render world
         RenderWorld& renderWorld = _renderManager->GetRenderWorld();
 
-        // Update host side render world data
-        UpdateRenderObjectCache(renderWorld, registry);
-        UpdateGeometryCache(renderWorld, registry);
-        UpdateSceneData(renderWorld, registry);
-    }
-
-    void SyncRenderWorldSystem::UpdateRenderObjectCache(RenderWorld& renderWorld, entt::registry const& registry)
-    {
-        // Get relevant ECS view
-        auto const& renderObjectView = registry.view<TransformComponent, MeshComponent>();
-
-        // Update render objects cache
-        for (auto const& [ entity, transformComponent, meshComponent ] : renderObjectView.each())
-        {
-            // Mark existing cache entries as used
-            if (renderWorld.renderObjectCache.HasRenderObjectId(entity))
-            {
-                renderWorld.renderObjectCache.MarkUsed(entity);
-                continue;
-            }
-
-            // Assign either a free object ID, or allocate a new render object ID
-            RenderObjectId const renderObjectId = renderWorld.renderObjectCache.Insert(entity);
-            SPDLOG_TRACE("Inserted new render object (entity: {} objectId: {})", entt::to_integral(entity), renderObjectId);
-        }
-
-        // Update the cache, evicting unused entities
-        renderWorld.renderObjectCache.Update();
-    }
-
-    void SyncRenderWorldSystem::UpdateGeometryCache(RenderWorld& renderWorld, entt::registry const& registry)
-    {
-        // Get relevant ECS view
-        auto const& meshComponentView = registry.view<MeshComponent>();
-
-        // Update geometry cache
-        for (auto const& [ _, meshComponent ] : meshComponentView.each())
-        {
-            // Check if mesh has already been inserted into the geometry cache
-            auto const iter = renderWorld.geometryCache.find(meshComponent.meshHandle);
-            if (iter != renderWorld.geometryCache.end()) {
-                continue;
-            }
-
-            // Insert new render mesh into the geometry cache
-            renderWorld.geometryCache.insert({ meshComponent.meshHandle, RenderMesh{} });
-            SPDLOG_TRACE("Inserted new mesh into geometry cache (asset id: {})", meshComponent.meshHandle.GetAssetId());
-        }
-    }
-
-    void SyncRenderWorldSystem::UpdateSceneData(RenderWorld& renderWorld, entt::registry const& registry)
-    {
         // Get relevant ECS views
         auto const& cameraView = registry.view<TransformComponent, CameraComponent>();
         auto const& renderObjectView = registry.view<TransformComponent, MeshComponent>();
 
-        // Update cameras
-        renderWorld.cameras.clear();
+        // Sync geometry cache
+        for (auto const& [ entity, _, meshComponent ] : renderObjectView.each())
+        {
+            // Get mesh and buffers
+            auto const mesh = meshComponent.meshHandle.Get();
+            auto const& subMeshes = mesh->GetSubmeshes();
+            auto const& materials = mesh->GetMaterials();
+
+            // Check if mesh already exists in the render world geometry cache
+            auto const iter = renderWorld.geometryCache.find(meshComponent.meshHandle);
+            if (iter == renderWorld.geometryCache.end())
+            {
+                // Create new geometry entry in render world
+                MeshId const meshId = renderWorld.renderMeshes.size();
+                renderWorld.geometryCache.insert({ meshComponent.meshHandle, meshId });
+
+                RenderMesh renderMesh{};
+                renderMesh.subMeshOffset = renderWorld.subMeshes.size();
+                renderMesh.subMeshCount = subMeshes.size();
+                renderMesh.materialOffset = renderWorld.materials.size();
+                renderMesh.materialCount = materials.size();
+                renderMesh.vertexBuffer = nullptr;
+                renderMesh.indexBuffer = nullptr;
+
+                Shader::Mesh meshData{};
+                meshData.subMeshOffset = renderMesh.subMeshOffset;
+                meshData.materialOffset = renderMesh.materialOffset;
+
+                renderWorld.renderMeshes.emplace_back(renderMesh);
+                renderWorld.meshes.emplace_back(meshData);
+                renderWorld.subMeshes.resize(renderWorld.subMeshes.size() + subMeshes.size());
+                renderWorld.materials.resize(renderWorld.materials.size() + materials.size());
+                SPDLOG_TRACE("Added entry to geometry cache (asset id: {} | mesh id: {})", meshComponent.meshHandle.GetAssetId(), meshId);
+            }
+
+            // Check if mesh is dirty
+            if (!mesh->GetDirtyFlag()) {
+                continue;
+            }
+
+            // Write to geometry cache
+            // TODO(nemjit001): Handle changed submesh or material counts
+            MeshId const meshId = renderWorld.geometryCache.at(meshComponent.meshHandle);
+            RenderMesh& renderMesh = renderWorld.renderMeshes[meshId];
+            Shader::Mesh& meshData = renderWorld.meshes[meshId];
+            meshData.subMeshOffset = renderMesh.subMeshOffset;
+            meshData.materialOffset = renderMesh.materialOffset;
+
+            for (size_t i = 0; i < subMeshes.size(); i++)
+            {
+                SubMesh const& subMesh = subMeshes[i];
+
+                MeshId const subMeshId = renderMesh.subMeshOffset + i;
+                Shader::SubMesh& subMeshData = renderWorld.subMeshes[subMeshId];
+                subMeshData.materialId = subMesh.materialId;
+                subMeshData.vertexOffset = subMesh.vertexOffset;
+                subMeshData.indexOffset = subMesh.indexOffset;
+                subMeshData.vertexCount = subMesh.vertexCount;
+                subMeshData.indexCount = subMesh.indexCount;
+            }
+
+            // TODO(nemjit001): Handle material changes in material cache based on dirty flags
+            for (size_t i = 0; i < materials.size(); i++)
+            {
+                auto const material = materials[i].Get();
+
+                MaterialId const materialId = renderMesh.materialOffset + i;
+                Shader::Material& materialData = renderWorld.materials[materialId];
+                materialData.albedo = material->GetAlbedo();
+                materialData.metallic = material->GetMetallic();
+                materialData.roughness = material->GetRoughness();
+            }
+        }
+
+        // Sync cameras
         for (auto const& [ entity, transformComponent, cameraComponent ] : cameraView.each())
         {
+            // Check if camera entity already exists in the render world
+            auto const iter = renderWorld.entityToCamera.find(entity);
+            if (iter == renderWorld.entityToCamera.end())
+            {
+                // Create camera entity in render world
+                CameraId const cameraId = renderWorld.cameras.size();
+                renderWorld.entityToCamera.insert({ entity, cameraId });
+
+                Shader::Camera camera{};
+                camera.viewProjectMatrix = glm::identity<glm::mat4>();
+
+                renderWorld.cameras.emplace_back(camera);
+                SPDLOG_TRACE("Added camera to render world (entity: {} | camera id: {})", entt::to_integral(entity), cameraId);
+            }
+
             // Get camera matrices
             glm::mat4 const viewMatrix = glm::inverse(transformComponent.GetMatrix());
             glm::mat4 const projectionMatrix = cameraComponent.camera.GetProjectionMatrix();
 
-            // Set up camera data
-            Shader::Camera camera{};
-            camera.viewProjectMatrix = projectionMatrix * viewMatrix;
-            renderWorld.cameras.push_back(camera);
+            // Write camera data to render world at camera Id
+            CameraId const cameraId = renderWorld.entityToCamera.at(entity);
+            Shader::Camera& cameraData = renderWorld.cameras[cameraId];
+            cameraData.viewProjectMatrix = projectionMatrix * viewMatrix;
         }
 
-        // Update render object data
-        renderWorld.renderObjects.resize(renderWorld.renderObjectCache.GetRenderObjectCount());
-        renderWorld.objectTransforms.resize(renderWorld.renderObjectCache.GetRenderObjectCount());
+        // Sync render objects
         for (auto const& [ entity, transformComponent, meshComponent ] : renderObjectView.each())
         {
-            // Get render object ID from cache
-            RenderObjectId const& objectId = renderWorld.renderObjectCache.GetRenderObjectId(entity);
+            // Check if render object entity already exists in the render world
+            auto const iter = renderWorld.entityToRenderObject.find(entity);
+            if (iter == renderWorld.entityToRenderObject.end())
+            {
+                // Create render object entity in render world
+                RenderObjectId const renderObjectId = renderWorld.renderObjects.size();
+                renderWorld.entityToRenderObject.insert({ entity, renderObjectId });
 
-            // Update render object data
-            Shader::RenderObject& renderObject = renderWorld.renderObjects[objectId];
-            renderObject.objectId = objectId;
+                Shader::RenderObject renderObject{};
+                renderObject.modelMatrix = glm::identity<glm::mat4>();
+                renderObject.normalMatrix = glm::identity<glm::mat4>();
 
-            // Update object transform
-            Shader::ObjectTransform& objectTransform = renderWorld.objectTransforms[objectId];
-            objectTransform.modelMatrix = transformComponent.GetMatrix();
-            objectTransform.normalMatrix = glm::inverse(glm::transpose(glm::mat3(objectTransform.modelMatrix)));
+                renderWorld.renderObjects.emplace_back(renderObject);
+                SPDLOG_TRACE("Added render object to render world (entity: {} | render object id: {})", entt::to_integral(entity), renderObjectId);
+            }
+
+            // Write render transform to render world at object Id
+            RenderObjectId const renderObjectId = renderWorld.entityToRenderObject.at(entity);
+            Shader::RenderObject& renderObjectData = renderWorld.renderObjects[renderObjectId];
+            renderObjectData.modelMatrix = transformComponent.GetMatrix();
+            renderObjectData.normalMatrix = glm::inverse(glm::transpose(glm::mat3(renderObjectData.modelMatrix)));
         }
     }
 } // namespace Bonsai

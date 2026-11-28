@@ -130,14 +130,16 @@ target_sources(BonsaiEngineLib
     FILE_SET HEADERS
     BASE_DIRS src
     FILES
+        src/Assets/AssetHandle.hpp
+        src/Assets/AssetHandle.inl
         src/Assets/AssetImporter.hpp
         src/Assets/AssetManager.hpp
         src/Assets/AssetManager.inl
         src/Assets/AssetType.hpp
+        src/Assets/Material.hpp
         src/Assets/Mesh.hpp
         src/Camera/Camera.hpp
         src/Renderer/RenderManager.hpp
-        src/Renderer/RenderObjectCache.hpp
         src/Renderer/RenderWorld.hpp
         src/Renderer/ShaderTypes.hpp
         src/Renderer/Subrenderers/GeometryRenderer.hpp
@@ -159,10 +161,10 @@ target_sources(BonsaiEngineLib
         src/Application.hpp
     PRIVATE
         src/Assets/AssetImporter.cpp
+        src/Assets/Material.cpp
         src/Assets/Mesh.cpp
         src/Camera/Camera.cpp
         src/Renderer/RenderManager.cpp
-        src/Renderer/RenderObjectCache.cpp
         src/Renderer/RenderWorld.cpp
         src/Renderer/Subrenderers/GeometryRenderer.cpp
         src/Renderer/Subrenderers/PresentRenderer.cpp
@@ -215,6 +217,8 @@ target_link_libraries(BonsaiEngine
 target_copy_resource_files(BonsaiEngine
     resources/shaders/common.slang
     resources/shaders/fullscreen_quad.slang
+    resources/shaders/scene_bindings.slang
+    resources/shaders/shader_types.slang
     resources/shaders/unlit.slang
 )
 

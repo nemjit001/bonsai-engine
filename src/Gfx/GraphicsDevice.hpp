@@ -18,8 +18,9 @@ namespace Bonsai
         GraphicsDevice& operator=(GraphicsDevice const&) = delete;
 
         /// @brief Try to create a graphics device.
+        /// @param graphicsDeviceDesc Graphics device description.
         /// @return The newly created graphics device, or nullptr on failure.
-        [[nodiscard]] static GraphicsDevice* TryCreate();
+        [[nodiscard]] static GraphicsDevice* TryCreate(GraphicsDeviceDesc const& graphicsDeviceDesc);
 
         /// @brief Destroy a graphics device.
         /// @param graphicsDevice Graphics device to destroy.
@@ -139,6 +140,11 @@ namespace Bonsai
         /// @brief Begin a command buffer for recording rendering commands.
         /// @return The command buffer.
         [[nodiscard]] virtual GraphicsCommandBuffer* BeginCommandBuffer() = 0;
+
+        /// @brief Get the frame id for a frame context.
+        /// @param frameContext Frame context to get frame id for.
+        /// @return The frame id.
+        [[nodiscard]] virtual FrameId GetFrameId(FrameContext* frameContext) const = 0;
 
         /// @brief Start a new frame on the graphics device.
         /// @param swapchain Swapchains participating in this frame.

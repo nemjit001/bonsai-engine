@@ -10,6 +10,10 @@
 
 namespace Bonsai
 {
+    static constexpr char const*    DefaultWindowTitle  = "Bonsai Engine";
+    static constexpr uint32_t       DefaultWindowWidth  = 1280u;
+    static constexpr uint32_t       DefaultWindowHeight = 720u;
+
     bool Application::Init()
     {
         // Initialize default logger
@@ -26,7 +30,13 @@ namespace Bonsai
 
         // Initialize render manager
         SPDLOG_TRACE("Initializing RenderManager");
-        if (!_renderManager.Initialize())
+        RenderManagerInitInfo renderManagerInitInfo{};
+        renderManagerInitInfo.defaultWindowTitle = DefaultWindowTitle;
+        renderManagerInitInfo.defaultWindowWidth = DefaultWindowWidth;
+        renderManagerInitInfo.defaultWindowHeight = DefaultWindowHeight;
+        renderManagerInitInfo.framesInFlight = 2u; // Default to double buffering
+
+        if (!_renderManager.Initialize(renderManagerInitInfo))
         {
             SPDLOG_ERROR("Failed to initialize RenderManager");
             return false;

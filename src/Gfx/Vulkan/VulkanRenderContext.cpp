@@ -268,6 +268,9 @@ namespace Bonsai
 
     bool VulkanRenderContext::prepareFrame(VulkanFrameContext& frameContext)
     {
+        // Set frame id
+        frameContext.frameId = _currentFrameIndex;
+
         // Clear old command buffers
         frameContext.commandBuffers.clear();
 
