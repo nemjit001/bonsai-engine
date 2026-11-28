@@ -133,6 +133,10 @@ namespace Bonsai
         // Get graphics device
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
 
+        // Get frames in flight and active frame
+        uint32_t const framesInFlight = _renderManager->GetFramesInFlight();
+        uint32_t const frameInFlightIdx = _renderManager->GetActiveFrameId() % framesInFlight;
+
         // Calculate required buffer sizes
         size_t const meshBufferSize = sizeof(Shader::Mesh) * renderWorld.meshes.size();
         size_t const subMeshBufferSize = sizeof(Shader::SubMesh) * renderWorld.subMeshes.size();
@@ -179,11 +183,15 @@ namespace Bonsai
                 renderWorld.materialBuffer.size = materialBufferDesc.size;
             }
 
-            if (cameraBufferSize > renderWorld.cameraBuffer.size || renderWorld.cameraBuffer.buffer == nullptr)
+            // Adjust buffer sizes to account for frame buffering
+            size_t const requiredCameraBufferSize = cameraBufferSize * framesInFlight;
+            size_t const requiredRenderObjectBufferSize = renderObjectBufferSize * framesInFlight;
+
+            if (requiredCameraBufferSize > renderWorld.cameraBuffer.size || renderWorld.cameraBuffer.buffer == nullptr)
             {
                 GraphicsBufferDesc cameraBufferDesc{};
                 cameraBufferDesc.heapType = GraphicsHeapType_Default;
-                cameraBufferDesc.size = std::max(cameraBufferSize, sizeof(Shader::Camera)); // Ensure at least 1 entry to avoid null buffers
+                cameraBufferDesc.size = std::max(requiredCameraBufferSize, sizeof(Shader::Camera)); // Ensure at least 1 entry to avoid null buffers
                 cameraBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
 
                 graphicsDevice->DestroyBuffer(renderWorld.cameraBuffer.buffer);
@@ -191,11 +199,11 @@ namespace Bonsai
                 renderWorld.cameraBuffer.size = cameraBufferDesc.size;
             }
 
-            if (renderObjectBufferSize > renderWorld.renderObjectBuffer.size || renderWorld.renderObjectBuffer.buffer == nullptr)
+            if (requiredRenderObjectBufferSize > renderWorld.renderObjectBuffer.size || renderWorld.renderObjectBuffer.buffer == nullptr)
             {
                 GraphicsBufferDesc renderObjectBufferDesc{};
                 renderObjectBufferDesc.heapType = GraphicsHeapType_Default;
-                renderObjectBufferDesc.size = std::max(renderObjectBufferSize, sizeof(Shader::RenderObject)); // Ensure at least 1 entry to avoid null buffers
+                renderObjectBufferDesc.size = std::max(requiredRenderObjectBufferSize, sizeof(Shader::RenderObject)); // Ensure at least 1 entry to avoid null buffers
                 renderObjectBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
 
                 graphicsDevice->DestroyBuffer(renderWorld.renderObjectBuffer.buffer);
@@ -251,15 +259,21 @@ namespace Bonsai
 
             if (cameraBufferSize > 0)
             {
+                // Calculate buffer offset based on frame in flight index
+                size_t const cameraBufferOffset = cameraBufferSize * frameInFlightIdx;
+
                 graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.cameras.data(), cameraBufferSize, uploadBufferPointer);
-                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.cameraBuffer.buffer, cameraBufferSize, uploadBufferPointer, 0);
+                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.cameraBuffer.buffer, cameraBufferSize, uploadBufferPointer, cameraBufferOffset);
                 uploadBufferPointer += cameraBufferSize;
             }
 
             if (renderObjectBufferSize > 0)
             {
+                // Calculate buffer offset based on frame in flight index
+                size_t const renderObjectBufferOffset = renderObjectBufferSize * frameInFlightIdx;
+
                 graphicsDevice->CopyToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.renderObjects.data(), renderObjectBufferSize, uploadBufferPointer);
-                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.renderObjectBuffer.buffer, renderObjectBufferSize, uploadBufferPointer, 0);
+                uploadCommandBuffer->CopyBufferToBuffer(_sceneDataUploadBuffer.buffer, renderWorld.renderObjectBuffer.buffer, renderObjectBufferSize, uploadBufferPointer, renderObjectBufferOffset);
                 uploadBufferPointer += renderObjectBufferSize;
             }
 

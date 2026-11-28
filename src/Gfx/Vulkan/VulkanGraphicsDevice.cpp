@@ -152,8 +152,15 @@ namespace Bonsai
         volkFinalize();
     }
 
-    VulkanGraphicsDevice* VulkanGraphicsDevice::TryCreate()
+    VulkanGraphicsDevice* VulkanGraphicsDevice::TryCreate(GraphicsDeviceDesc const& graphicsDeviceDesc)
     {
+        // Verify frames in flight value
+        if (graphicsDeviceDesc.framesInFlight < 1 || graphicsDeviceDesc.framesInFlight > 3)
+        {
+            SPDLOG_ERROR("Cannot create graphics device with requested number of frames in flight: {}", graphicsDeviceDesc.framesInFlight);
+            return nullptr;
+        }
+
         // Load Vulkan symbols
         if (VK_CHECK_FAILED(volkInitialize())) {
             return nullptr;
@@ -194,7 +201,7 @@ namespace Bonsai
 
         // Create shared device state
         auto sharedDeviceState = std::make_unique<VulkanSharedDeviceState>();
-        sharedDeviceState->framesInFlight = FramesInFlight;
+        sharedDeviceState->framesInFlight = graphicsDeviceDesc.framesInFlight;
         sharedDeviceState->physicalDeviceMemoryProperties2 = physicalDeviceInfo->physicalDeviceMemoryProperties2;
         sharedDeviceState->graphicsQueueFamily = physicalDeviceInfo->graphicsQueueFamily;
         sharedDeviceState->presentQueueFamily = physicalDeviceInfo->presentQueueFamily;

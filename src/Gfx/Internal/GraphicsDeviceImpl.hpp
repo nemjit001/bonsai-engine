@@ -30,6 +30,7 @@ namespace Bonsai
         void CopyFromBuffer(GraphicsBuffer* buffer, void* outData, size_t size, size_t offset) override;
 
         GraphicsCommandBuffer* BeginCommandBuffer() override;
+        FrameId GetFrameId(FrameContext* frameContext) const override;
         void SubmitFrameCommands(FrameContext* frameContext, GraphicsCommandBuffer* commandBuffer) override;
         void SubmitTransferCommands(TransferBatch* transferBatch, GraphicsCommandBuffer* commandBuffer) override;
 

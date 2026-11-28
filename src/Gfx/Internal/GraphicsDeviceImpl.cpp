@@ -141,14 +141,31 @@ namespace Bonsai
     {
         return _commandBufferPool->BeginNewCommandBuffer();
     }
+    
+    FrameId GraphicsDeviceImpl::GetFrameId(FrameContext* frameContext) const
+    {
+        if (frameContext == nullptr) {
+            return 0;
+        }
+
+        return frameContext->frameId;
+    }
 
     void GraphicsDeviceImpl::SubmitFrameCommands(FrameContext* frameContext, GraphicsCommandBuffer* commandBuffer)
     {
+        if (frameContext == nullptr) {
+            return;
+        }
+
         frameContext->commandBuffers.push_back(commandBuffer);
     }
 
     void GraphicsDeviceImpl::SubmitTransferCommands(TransferBatch* transferBatch, GraphicsCommandBuffer* commandBuffer)
     {
+        if (transferBatch == nullptr) {
+            return;
+        }
+
         transferBatch->commandBuffers.push_back(commandBuffer);
     }
 

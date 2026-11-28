@@ -12,6 +12,15 @@ namespace Bonsai
 {
     class ShaderCompiler;
 
+    /// @brief Render manager initialization info.
+    struct RenderManagerInitInfo
+    {
+        char const* defaultWindowTitle;
+        uint32_t defaultWindowWidth;
+        uint32_t defaultWindowHeight;
+        uint32_t framesInFlight;
+    };
+
     /// @brief The RenderTarget contains a texture/view pair for rendering to.
     struct RenderTarget
     {
@@ -24,8 +33,9 @@ namespace Bonsai
     {
     public:
         /// @brief Initialize the render manager.
+        /// @param initInfo Render manager initialization info.
         /// @return A boolean indicating successful initialization.
-        bool Initialize();
+        bool Initialize(RenderManagerInitInfo const& initInfo);
 
         /// @brief Shut down the render manager.
         void Shutdown();
@@ -44,6 +54,14 @@ namespace Bonsai
         /// @brief Get the current window resolution.
         /// @return The current window resolution in pixels.
         Extent2D GetWindowResolution() const;
+
+        /// @brief Get the number of frames in flight.
+        /// @return The number of buffered frames.
+        uint32_t GetFramesInFlight() const;
+
+        /// @brief Get the frame id for the active frame.
+        /// @return The frame id for the active frame.
+        FrameId GetActiveFrameId() const;
 
         /// @brief Get the graphics device for the render manager.
         /// @return The stored graphics device.
@@ -83,6 +101,7 @@ namespace Bonsai
         void DestroyRenderTargets();
 
     private:
+        uint32_t _framesInFlight = 0;
         SDL_Window* _window = nullptr;
         GraphicsDevice* _graphicsDevice = nullptr;
         GraphicsSwapchain* _swapchain = nullptr;

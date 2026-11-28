@@ -46,6 +46,9 @@ namespace Bonsai
         static constexpr float      LODClampNone                                = 1'000.0F;
     } // namespace Graphics
 
+    /// @brief The identifier for a frame context.
+    using FrameId = uint64_t;
+
     /// @brief Enumeration of available graphics heap types.
     enum GraphicsHeapType : uint32_t
     {
@@ -828,6 +831,12 @@ namespace Bonsai
         uint32_t height;
         uint32_t syncInterval;
         bool allowTearing;
+    };
+
+    /// @brief Graphics device description.
+    struct GraphicsDeviceDesc
+    {
+        uint32_t framesInFlight;    //< Number of buffered frames.
     };
 
     /// @brief Helper structure for storing a size with a graphics buffer.

@@ -215,6 +215,7 @@ namespace Bonsai
         virtual ~FrameContext() = default;
 
     public:
+        FrameId frameId;
         std::vector<GraphicsCommandBuffer*> commandBuffers;
     };
 

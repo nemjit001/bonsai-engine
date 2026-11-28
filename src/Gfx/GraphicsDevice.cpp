@@ -4,9 +4,9 @@
 
 namespace Bonsai
 {
-    GraphicsDevice* GraphicsDevice::TryCreate()
+    GraphicsDevice* GraphicsDevice::TryCreate(GraphicsDeviceDesc const& graphicsDeviceDesc)
     {
-        return VulkanGraphicsDevice::TryCreate();
+        return VulkanGraphicsDevice::TryCreate(graphicsDeviceDesc);
     }
 
     void GraphicsDevice::Destroy(GraphicsDevice* graphicsDevice)
