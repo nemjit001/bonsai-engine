@@ -2,7 +2,6 @@
 #ifndef BONSAI_SYNC_RENDER_WORLD_SYSTEM_HPP
 #define BONSAI_SYNC_RENDER_WORLD_SYSTEM_HPP
 
-#include <Gfx/GraphicsTypes.hpp>
 #include "Systems/ECSSystem.hpp"
 
 namespace Bonsai

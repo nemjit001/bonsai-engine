@@ -6,7 +6,6 @@
 #include <Core/Logger.hpp>
 #include "Assets/AssetImporter.hpp"
 #include "Assets/AssetManager.hpp"
-#include "Assets/Material.hpp"
 
 namespace Bonsai
 {
