@@ -281,7 +281,7 @@ namespace Bonsai
                 commandBuffer->PushConstants(_renderPipelineLayout, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment, 0, sizeof(drawParams), &drawParams);
 
                 // Draw submesh
-                commandBuffer->DrawIndexed(drawCommand.subMesh.indexCount, 1, drawCommand.subMesh.indexOffset, drawCommand.subMesh.vertexOffset, 0);
+                commandBuffer->DrawIndexed(drawCommand.subMesh.indexCount, 1, drawCommand.subMesh.indexOffset, 0, 0);
             }
 
             // End render pass

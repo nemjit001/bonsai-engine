@@ -19,7 +19,11 @@ namespace Bonsai
     void SyncRenderWorldSystem::Run([[maybe_unused]] double deltaTime, entt::registry& registry)
     {
         // Get the render world
-        RenderWorld& renderWorld = _renderManager->GetRenderWorld();
+        RenderWorld& renderWorld = _renderManager->GetRenderWorld();        
+
+        // Get window aspect ratio
+        Extent2D const windowResolution = _renderManager->GetWindowResolution();
+        float const aspectRatio = static_cast<float>(windowResolution.width) / static_cast<float>(windowResolution.height);
 
         // Get relevant ECS views
         auto const& cameraView = registry.view<TransformComponent, CameraComponent>();
@@ -116,6 +120,9 @@ namespace Bonsai
                 renderWorld.cameras.emplace_back(camera);
                 SPDLOG_TRACE("Added camera to render world (entity: {} | camera id: {})", entt::to_integral(entity), cameraId);
             }
+
+            // Update camera aspect ratio
+            cameraComponent.camera.SetAspectRatio(aspectRatio);
 
             // Get camera matrices
             glm::mat4 const viewMatrix = glm::inverse(transformComponent.GetMatrix());
