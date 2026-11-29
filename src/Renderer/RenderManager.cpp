@@ -114,6 +114,20 @@ namespace Bonsai
         Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
         SDL_DestroyWindow(_window);
     }
+    
+    void RenderManager::HandlePlatformEvent(SDL_Event const& event)
+    {
+        if (event.type == SDL_EVENT_WINDOW_RESIZED)
+        {
+            Extent2D const extent = GetWindowResolution();
+            HandleWindowResize(extent);
+        }
+        else if (event.type == SDL_EVENT_WINDOW_RESTORED)
+        {
+            Extent2D const extent = GetWindowResolution();
+            HandleWindowResize(extent);
+        }
+    }
 
     bool RenderManager::StartFrame()
     {
@@ -146,20 +160,6 @@ namespace Bonsai
         // Cleanup
         _geometryRenderer.PostRender();
         _presentRenderer.PostRender();
-    }
-
-    void RenderManager::HandlePlatformEvent(SDL_Event const& event)
-    {
-        if (event.type == SDL_EVENT_WINDOW_RESIZED)
-        {
-            Extent2D const extent = GetWindowResolution();
-            HandleWindowResize(extent);
-        }
-        else if (event.type == SDL_EVENT_WINDOW_RESTORED)
-        {
-            Extent2D const extent = GetWindowResolution();
-            HandleWindowResize(extent);
-        }
     }
 
     Extent2D RenderManager::GetWindowResolution() const

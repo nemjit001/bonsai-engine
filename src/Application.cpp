@@ -78,6 +78,7 @@ namespace Bonsai
         while (SDL_PollEvent(&event))
         {
             HandlePlatformEvent(event);
+            _inputManager.HandlePlatformEvent(event);
             _renderManager.HandlePlatformEvent(event);
         }
     }
@@ -98,9 +99,12 @@ namespace Bonsai
 
     void Application::Tick()
     {
+        // Update input state buffers
+        _inputManager.Update();
+
         // Pump platform message loop
         PumpMessages();
-        
+
         // Start a new frame
         if (!_renderManager.StartFrame()) {
             return;

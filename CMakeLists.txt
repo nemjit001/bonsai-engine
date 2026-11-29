@@ -4,7 +4,6 @@ enable_testing()
 
 # Project options
 option(BONSAI_BUILD_TESTS "Build unit tests for Bonsai" ON)
-option(BONSAI_BUILD_ENGINE "Build the Bonsai Engine library and binary targets" ON)
 
 # Include cmake helpers
 include(cmake/dependencies.cmake)
@@ -138,6 +137,7 @@ target_sources(BonsaiEngineLib
         src/Assets/AssetType.hpp
         src/Assets/Material.hpp
         src/Assets/Mesh.hpp
+        src/Input/InputManager.hpp
         src/Camera/Camera.hpp
         src/Renderer/RenderManager.hpp
         src/Renderer/RenderWorld.hpp
@@ -163,6 +163,7 @@ target_sources(BonsaiEngineLib
         src/Assets/AssetImporter.cpp
         src/Assets/Material.cpp
         src/Assets/Mesh.cpp
+        src/Input/InputManager.cpp
         src/Camera/Camera.cpp
         src/Renderer/RenderManager.cpp
         src/Renderer/RenderWorld.cpp
