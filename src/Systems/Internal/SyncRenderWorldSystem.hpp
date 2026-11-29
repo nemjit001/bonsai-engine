@@ -15,7 +15,7 @@ namespace Bonsai
     public:
         SyncRenderWorldSystem(RenderManager* renderManager);
 
-        void Run(entt::registry& registry) override final;
+        void Run(double deltaTime, entt::registry& registry) override final;
 
     private:
         RenderManager* _renderManager = nullptr;

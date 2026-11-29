@@ -4,9 +4,9 @@
 
 namespace Bonsai
 {
-    void Scene::Tick(SystemRegistry const& systemRegistry)
+    void Scene::Tick(double deltaTime, SystemRegistry const& systemRegistry)
     {
-        systemRegistry.RunSystems(_registry);
+        systemRegistry.RunSystems(deltaTime, _registry);
     }
 
     void Scene::Clear()

@@ -22,7 +22,7 @@ namespace Bonsai
         graphicsDevice->DestroyBuffer(_sceneDataUploadBuffer.buffer);
     }
 
-    void UploadRenderWorldSystem::Run([[maybe_unused]] entt::registry& registry)
+    void UploadRenderWorldSystem::Run([[maybe_unused]] double deltaTime, [[maybe_unused]] entt::registry& registry)
     {
         RenderWorld& renderWorld = _renderManager->GetRenderWorld();
         UploadGeometry(renderWorld);

@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 #include <Core/Logger.hpp>
+#include "Systems/Internal/CameraControllerSystem.hpp"
 #include "Systems/Internal/CameraInitSystem.hpp"
 #include "Systems/Internal/GeometryRenderSystem.hpp"
 #include "Systems/Internal/SyncRenderWorldSystem.hpp"
@@ -52,6 +53,7 @@ namespace Bonsai
 
         // Register ECS systems
         _systemRegistry.AddSystem<CameraInitSystem>();
+        _systemRegistry.AddSystem<CameraControllerSystem>(&_inputManager);
         _systemRegistry.AddSystem<SyncRenderWorldSystem>(&_renderManager);
         _systemRegistry.AddSystem<UploadRenderWorldSystem>(&_renderManager);
         _systemRegistry.AddSystem<GeometryRenderSystem>(&_renderManager);
@@ -97,7 +99,7 @@ namespace Bonsai
         }
     }
 
-    void Application::Tick()
+    void Application::Tick(double deltaTime)
     {
         // Update input state buffers
         _inputManager.Update();
@@ -112,7 +114,7 @@ namespace Bonsai
 
         // Tick the scene using the system registry
         Scene& scene = _sceneManager.GetActiveScene();
-        scene.Tick(_systemRegistry);
+        scene.Tick(deltaTime, _systemRegistry);
 
         // Render the current frame
         _renderManager.RenderFrame();
@@ -129,7 +131,7 @@ namespace Bonsai
         while (_isRunning)
         {
             // Tick application state
-            Tick();
+            Tick(0.001);
         }
 
         // Shut down application

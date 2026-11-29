@@ -4,12 +4,12 @@
 
 namespace Bonsai
 {
-    void SystemRegistry::RunSystems(entt::registry& registry) const
+    void SystemRegistry::RunSystems(double deltaTime, entt::registry& registry) const
     {
         for (auto const& system : _systems)
         {
             if (system != nullptr) {
-                system->Run(registry);
+                system->Run(deltaTime, registry);
             }
         }
     }

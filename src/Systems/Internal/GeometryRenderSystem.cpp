@@ -15,7 +15,7 @@ namespace Bonsai
         assert(_renderManager != nullptr && "renderManager was null!");
     }
 
-    void GeometryRenderSystem::Run(entt::registry& registry)
+    void GeometryRenderSystem::Run([[maybe_unused]] double deltaTime, entt::registry& registry)
     {
         // Get render world
         RenderWorld& renderWorld = _renderManager->GetRenderWorld();

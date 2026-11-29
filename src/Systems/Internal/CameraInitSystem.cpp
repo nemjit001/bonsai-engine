@@ -6,7 +6,7 @@
 
 namespace Bonsai
 {
-    void CameraInitSystem::Run(entt::registry& registry)
+    void CameraInitSystem::Run([[maybe_unused]] double deltaTime, entt::registry& registry)
     {
         // Get the view into the registry
         auto view = registry.view<TransformComponent, CameraComponent>();

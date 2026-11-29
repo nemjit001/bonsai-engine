@@ -21,8 +21,9 @@ namespace Bonsai
         void AddSystem(Args&&... args);
 
         /// @brief Run the registered ECS systems on a registry.
+        /// @param deltaTime Time delta between updates in seconds.
         /// @param registry Registry to run the systems on.
-        void RunSystems(entt::registry& registry) const;
+        void RunSystems(double deltaTime, entt::registry& registry) const;
 
         /// @brief Clear all systems from the registry.
         void Clear();

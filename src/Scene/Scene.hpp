@@ -13,8 +13,9 @@ namespace Bonsai
     {
     public:
         /// @brief Tick the scene using a system registry.
+        /// @param deltaTime Time delta between ticks in seconds.
         /// @param systemRegistry System registry to use for scene updates.
-        void Tick(SystemRegistry const& systemRegistry);
+        void Tick(double deltaTime, SystemRegistry const& systemRegistry);
 
         /// @brief Clear the scene data, resulting in an empty scene.
         void Clear();

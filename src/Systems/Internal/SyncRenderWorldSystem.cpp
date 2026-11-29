@@ -16,7 +16,7 @@ namespace Bonsai
         assert(_renderManager != nullptr && "renderManager was null!");
     }
 
-    void SyncRenderWorldSystem::Run(entt::registry& registry)
+    void SyncRenderWorldSystem::Run([[maybe_unused]] double deltaTime, entt::registry& registry)
     {
         // Get the render world
         RenderWorld& renderWorld = _renderManager->GetRenderWorld();

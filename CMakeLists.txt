@@ -151,6 +151,7 @@ target_sources(BonsaiEngineLib
         src/Components/TransformComponent.hpp
         src/Systems/ECSSystem.hpp
         src/Systems/SystemRegistry.hpp
+        src/Systems/Internal/CameraControllerSystem.hpp
         src/Systems/Internal/CameraInitSystem.hpp
         src/Systems/Internal/GeometryRenderSystem.hpp
         src/Systems/Internal/SyncRenderWorldSystem.hpp
@@ -174,6 +175,7 @@ target_sources(BonsaiEngineLib
         src/Components/ParentComponent.cpp
         src/Components/TransformComponent.cpp
         src/Systems/SystemRegistry.cpp
+        src/Systems/Internal/CameraControllerSystem.cpp
         src/Systems/Internal/CameraInitSystem.cpp
         src/Systems/Internal/GeometryRenderSystem.cpp
         src/Systems/Internal/SyncRenderWorldSystem.cpp
