@@ -63,7 +63,7 @@ TEST(InputManagerTests, TestButtonJustPressed)
     SDL_Event buttonEvent{};
     buttonEvent.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     buttonEvent.button.down = true;
-    buttonEvent.button.button = 0;
+    buttonEvent.button.button = 1;
 
     inputManager.HandlePlatformEvent(buttonEvent);
     EXPECT_TRUE(inputManager.IsButtonJustPressed(Bonsai::MouseButton_Left));
@@ -80,7 +80,7 @@ TEST(InputManagerTests, TestButtonPressed)
     SDL_Event buttonEvent{};
     buttonEvent.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     buttonEvent.button.down = true;
-    buttonEvent.button.button = 0;
+    buttonEvent.button.button = 1;
 
     inputManager.HandlePlatformEvent(buttonEvent);
     EXPECT_TRUE(inputManager.IsButtonPressed(Bonsai::MouseButton_Left));
@@ -97,14 +97,14 @@ TEST(InputManagerTests, TestButtonPressedThenReleased)
     SDL_Event buttonEvent{};
     buttonEvent.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     buttonEvent.button.down = true;
-    buttonEvent.button.button = 0;
+    buttonEvent.button.button = 1;
 
     inputManager.HandlePlatformEvent(buttonEvent);
     EXPECT_TRUE(inputManager.IsButtonPressed(Bonsai::MouseButton_Left));
 
     buttonEvent.type = SDL_EVENT_MOUSE_BUTTON_UP;
     buttonEvent.button.down = false;
-    buttonEvent.button.button = 0;
+    buttonEvent.button.button = 1;
 
     inputManager.Update();
     inputManager.HandlePlatformEvent(buttonEvent);
