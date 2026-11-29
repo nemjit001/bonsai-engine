@@ -1,6 +1,7 @@
 #include "Application.hpp"
 
 #include <SDL3/SDL.h>
+#include <Core/HighResTimer.hpp>
 #include <Core/Logger.hpp>
 #include "Systems/Internal/CameraControllerSystem.hpp"
 #include "Systems/Internal/CameraInitSystem.hpp"
@@ -11,9 +12,16 @@
 
 namespace Bonsai
 {
-    static constexpr char const*    DefaultWindowTitle  = "Bonsai Engine";
-    static constexpr uint32_t       DefaultWindowWidth  = 1280u;
-    static constexpr uint32_t       DefaultWindowHeight = 720u;
+    /// @brief Max delta time in seconds to use. Whenever the application hangs this is used as a safe value for time dependent updates.
+    static constexpr double MaxDeltaTimeSeconds = 1.0 / 15.0;
+    /// @brief Hang time in seconds after which the application is assumed to have encountered a hang.
+    static constexpr double ApplicationHangTime = 2.0;
+    /// @brief Default window title.
+    static constexpr char const* DefaultWindowTitle = "Bonsai Engine";
+    /// @brief Default window width in pixels.
+    static constexpr uint32_t DefaultWindowWidth = 1280u;
+    /// @brief Default window height in pixels.
+    static constexpr uint32_t DefaultWindowHeight = 720u;
 
     bool Application::Init()
     {
@@ -128,10 +136,22 @@ namespace Bonsai
         }
 
         // Enter main loop
+        HighResTimer timer{};
         while (_isRunning)
         {
+            // Tick timer state
+            timer.Tick();
+
+            // Ensure delta time is always positive and application has not encountered a hang
+            double deltaTime = std::max(timer.GetDeltaTimeSeconds(), 0.0);
+            if (deltaTime >= ApplicationHangTime)
+            {
+                SPDLOG_WARN("Application hang detected: {} seconds", deltaTime);
+                deltaTime = MaxDeltaTimeSeconds;
+            }
+
             // Tick application state
-            Tick(0.001);
+            Tick(deltaTime);
         }
 
         // Shut down application

@@ -28,11 +28,13 @@ target_sources(BonsaiCore
     BASE_DIRS src
     FILES
         src/Core/Filesystem.hpp
+        src/Core/HighResTimer.hpp
         src/Core/Logger.hpp
         src/Core/PlatformDefines.hpp
     PRIVATE
         src/Core/Filesystem.cpp
         src/Core/Logger.cpp
+        src/Core/HighResTimer.cpp
 )
 target_compile_features(BonsaiCore
     PRIVATE
