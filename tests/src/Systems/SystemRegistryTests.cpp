@@ -6,7 +6,7 @@
 class MockSystem : public Bonsai::ECSSystem
 {
 public:
-    MOCK_METHOD(void, Run, (entt::registry&), (override));
+    MOCK_METHOD(void, Run, (double, entt::registry&), (override));
 };
 
 /// @brief Wraps an ECS system.
@@ -16,9 +16,9 @@ public:
     explicit ECSSystemWrapper(Bonsai::ECSSystem* wrappee)
         : _wrappee(wrappee) {}
 
-    void Run(entt::registry& registry) override
+    void Run(double deltaTime, entt::registry& registry) override
     {
-        _wrappee->Run(registry);
+        _wrappee->Run(deltaTime, registry);
     }
 
 private:
@@ -29,7 +29,7 @@ TEST(SystemRegistryTests, TestAddSystem)
 {
     // Set up mock system state
     MockSystem mockSystem{};
-    EXPECT_CALL(mockSystem, Run(testing::_))
+    EXPECT_CALL(mockSystem, Run(testing::_, testing::_))
         .Times(1);
 
     // Create a wrapping ECS system to track mock calls
@@ -38,5 +38,5 @@ TEST(SystemRegistryTests, TestAddSystem)
 
     // Run all systems using an empty registry
     entt::registry emptyRegistry{};
-    systemRegistry.RunSystems(emptyRegistry);
+    systemRegistry.RunSystems(0.0, emptyRegistry);
 }

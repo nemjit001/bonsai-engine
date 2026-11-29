@@ -10,12 +10,13 @@ namespace Bonsai
     /// @brief Mouse buttons enumeration.
     enum MouseButton : uint32_t
     {
-        MouseButton_Left    = 0,
-        MouseButton_Middle  = 1,
-        MouseButton_Right   = 2,
-        MouseButton_4       = 3,    //< forward button
-        MouseButton_5       = 4,    //< back button
-        MouseButton_Count   = 5,    //< Number of mouse buttons in the enum.
+        MouseButton_Unknown = 0,
+        MouseButton_Left    = 1,
+        MouseButton_Middle  = 2,
+        MouseButton_Right   = 3,
+        MouseButton_4       = 4,    //< forward button
+        MouseButton_5       = 5,    //< back button
+        MouseButton_Count   = 6,    //< Number of mouse buttons in the enum.
     };
 
     /// @brief Keyboard physical key code (scan code). Allows for position independent key querying.

@@ -113,13 +113,13 @@ namespace Bonsai
                     vertex.texCoords = {}; // Optionally set during import
 
                     // Optionally read in vertex normals
-                    if (normalIndex >= 0) {
-                       vertex.normal = { attributes.normals[normalIndex], attributes.normals[normalIndex + 1], attributes.normals[normalIndex + 2] };
+                    if (index.normal_index >= 0) {
+                       vertex.normal = { attributes.normals[normalIndex + 0], attributes.normals[normalIndex + 1], attributes.normals[normalIndex + 2] };
                     }
 
                     // Optionally read in vertex texture coords
-                    if (texCoordIndex >= 0) {
-                        vertex.texCoords = { attributes.texcoords[texCoordIndex], attributes.texcoords[texCoordIndex + 1] };
+                    if (index.texcoord_index >= 0) {
+                        vertex.texCoords = { attributes.texcoords[texCoordIndex + 0], attributes.texcoords[texCoordIndex + 1] };
                     }
 
                     // Store vertex data in mesh buffers

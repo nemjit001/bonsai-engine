@@ -1,7 +1,9 @@
 #include "Application.hpp"
 
 #include <SDL3/SDL.h>
+#include <Core/HighResTimer.hpp>
 #include <Core/Logger.hpp>
+#include "Systems/Internal/CameraControllerSystem.hpp"
 #include "Systems/Internal/CameraInitSystem.hpp"
 #include "Systems/Internal/GeometryRenderSystem.hpp"
 #include "Systems/Internal/SyncRenderWorldSystem.hpp"
@@ -10,9 +12,16 @@
 
 namespace Bonsai
 {
-    static constexpr char const*    DefaultWindowTitle  = "Bonsai Engine";
-    static constexpr uint32_t       DefaultWindowWidth  = 1280u;
-    static constexpr uint32_t       DefaultWindowHeight = 720u;
+    /// @brief Max delta time in seconds to use. Whenever the application hangs this is used as a safe value for time dependent updates.
+    static constexpr double MaxDeltaTimeSeconds = 1.0 / 15.0;
+    /// @brief Hang time in seconds after which the application is assumed to have encountered a hang.
+    static constexpr double ApplicationHangTime = 2.0;
+    /// @brief Default window title.
+    static constexpr char const* DefaultWindowTitle = "Bonsai Engine";
+    /// @brief Default window width in pixels.
+    static constexpr uint32_t DefaultWindowWidth = 1280u;
+    /// @brief Default window height in pixels.
+    static constexpr uint32_t DefaultWindowHeight = 720u;
 
     bool Application::Init()
     {
@@ -52,6 +61,7 @@ namespace Bonsai
 
         // Register ECS systems
         _systemRegistry.AddSystem<CameraInitSystem>();
+        _systemRegistry.AddSystem<CameraControllerSystem>(&_inputManager);
         _systemRegistry.AddSystem<SyncRenderWorldSystem>(&_renderManager);
         _systemRegistry.AddSystem<UploadRenderWorldSystem>(&_renderManager);
         _systemRegistry.AddSystem<GeometryRenderSystem>(&_renderManager);
@@ -97,7 +107,7 @@ namespace Bonsai
         }
     }
 
-    void Application::Tick()
+    void Application::Tick(double deltaTime)
     {
         // Update input state buffers
         _inputManager.Update();
@@ -112,7 +122,7 @@ namespace Bonsai
 
         // Tick the scene using the system registry
         Scene& scene = _sceneManager.GetActiveScene();
-        scene.Tick(_systemRegistry);
+        scene.Tick(deltaTime, _systemRegistry);
 
         // Render the current frame
         _renderManager.RenderFrame();
@@ -126,10 +136,22 @@ namespace Bonsai
         }
 
         // Enter main loop
+        HighResTimer timer{};
         while (_isRunning)
         {
+            // Tick timer state
+            timer.Tick();
+
+            // Ensure delta time is always positive and application has not encountered a hang
+            double deltaTime = std::max(timer.GetDeltaTimeSeconds(), 0.0);
+            if (deltaTime >= ApplicationHangTime)
+            {
+                SPDLOG_WARN("Application hang detected: {} seconds", deltaTime);
+                deltaTime = MaxDeltaTimeSeconds;
+            }
+
             // Tick application state
-            Tick();
+            Tick(deltaTime);
         }
 
         // Shut down application

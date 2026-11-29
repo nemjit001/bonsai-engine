@@ -13,8 +13,9 @@ namespace Bonsai
         virtual ~ECSSystem() = default;
 
         /// @brief Run the ECS system on an EnTT registry.
+        /// @param deltaTime Time delta between updates in seconds.
         /// @param registry Registry to run the system on.
-        virtual void Run(entt::registry& registry) = 0;
+        virtual void Run(double deltaTime, entt::registry& registry) = 0;
     };
 } // namespace Bonsai
 

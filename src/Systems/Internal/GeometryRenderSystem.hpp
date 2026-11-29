@@ -14,7 +14,7 @@ namespace Bonsai
     public:
         GeometryRenderSystem(RenderManager* renderManager);
 
-        void Run(entt::registry& registry) override final;
+        void Run(double deltaTime, entt::registry& registry) override final;
 
     private:
         RenderManager* _renderManager = nullptr;

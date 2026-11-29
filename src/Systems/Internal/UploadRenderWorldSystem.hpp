@@ -16,7 +16,7 @@ namespace Bonsai
         UploadRenderWorldSystem(RenderManager* renderManager);
         ~UploadRenderWorldSystem() override;
 
-        void Run(entt::registry& registry) override final;
+        void Run(double deltaTime, entt::registry& registry) override final;
 
     private:
         void UploadGeometry(RenderWorld& renderWorld);

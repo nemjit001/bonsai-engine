@@ -14,6 +14,12 @@ namespace Bonsai
         glm::quat rotation      = { 1.0F, 0.0F, 0.0F, 0.0F };
         glm::vec3 scale         = { 1.0F, 1.0F, 1.0F };
 
+        glm::vec3 GetLocalForward() const;
+
+        glm::vec3 GetLocalRight() const;
+
+        glm::vec3 GetLocalUp() const;
+
         /// @brief Calculate the affine transformation matrix for this transform.
         /// @return The transformation matrix for this transform.
         glm::mat4 GetMatrix() const;

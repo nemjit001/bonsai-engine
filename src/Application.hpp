@@ -37,7 +37,8 @@ namespace Bonsai
         void HandlePlatformEvent(SDL_Event const& event);
 
         /// @brief Tick the application state.
-        void Tick();
+        /// @param deltaTime Time delta between ticks in seconds.
+        void Tick(double deltaTime);
 
     public:
         /// @brief Run the application.
