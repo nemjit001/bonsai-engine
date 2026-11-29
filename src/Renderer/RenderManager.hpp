@@ -40,16 +40,16 @@ namespace Bonsai
         /// @brief Shut down the render manager.
         void Shutdown();
 
+        /// @brief Handle a platform event.
+        /// @param event Event to handle.
+        void HandlePlatformEvent(SDL_Event const& event);
+
         /// @brief Start a frame.
         /// @return A boolean indicating successful frame start.
         bool StartFrame();
 
         /// @brief Record the render commands for the current frame.
         void RenderFrame();
-
-        /// @brief Handle a platform event.
-        /// @param event 
-        void HandlePlatformEvent(SDL_Event const& event);
 
         /// @brief Get the current window resolution.
         /// @return The current window resolution in pixels.
