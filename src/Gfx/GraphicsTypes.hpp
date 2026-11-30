@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <SDL3/SDL.h>
+#include "GraphicsHandle.hpp"
 
 namespace Bonsai
 {
@@ -842,7 +843,7 @@ namespace Bonsai
     /// @brief Helper structure for storing a size with a graphics buffer.
     struct SizedGraphicsBuffer
     {
-        GraphicsBuffer* buffer;
+        GraphicsHandle<GraphicsBuffer> buffer;
         size_t size;
     };
 

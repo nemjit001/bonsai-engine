@@ -2,8 +2,7 @@
 #ifndef BONSAI_SUBRENDERER_HPP
 #define BONSAI_SUBRENDERER_HPP
 
-#include <Gfx/GraphicsTypes.hpp>
-#include <Gfx/ShaderCompiler.hpp>
+#include <Gfx/BonsaiGraphics.hpp>
 
 namespace Bonsai
 {

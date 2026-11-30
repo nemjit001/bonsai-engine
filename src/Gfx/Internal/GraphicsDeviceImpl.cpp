@@ -12,7 +12,7 @@ namespace Bonsai
         //
     }
 
-    GraphicsTextureView* GraphicsDeviceImpl::CreateDefaultTextureView(GraphicsTexture* texture)
+    GraphicsHandle<GraphicsTextureView> GraphicsDeviceImpl::CreateDefaultTextureView(GraphicsTexture* texture)
     {
         if (texture == nullptr) {
             return nullptr;
@@ -34,76 +34,6 @@ namespace Bonsai
         textureViewDesc.subresourceRange = subresourceRange;
 
         return CreateTextureView(textureViewDesc);
-    }
-
-    void GraphicsDeviceImpl::DestroyBuffer(GraphicsBuffer* buffer)
-    {
-        if (buffer != nullptr) {
-            buffer->ReleaseRef();
-        }
-    }
-
-    void GraphicsDeviceImpl::DestroyTexture(GraphicsTexture* texture)
-    {
-        if (texture != nullptr) {
-            texture->ReleaseRef();
-        }
-    }
-    
-    void GraphicsDeviceImpl::DestroyTextureView(GraphicsTextureView* textureView)
-    {
-        if (textureView != nullptr) {
-            textureView->ReleaseRef();
-        }
-    }
-
-    void GraphicsDeviceImpl::DestroySampler(GraphicsSampler* sampler)
-    {
-        if (sampler != nullptr) {
-            sampler->ReleaseRef();
-        }
-    }
-
-    void GraphicsDeviceImpl::DestroyDescriptorSetLayout(GraphicsDescriptorSetLayout* descriptorSetLayout)
-    {
-        if (descriptorSetLayout != nullptr) {
-            descriptorSetLayout->ReleaseRef();
-        }
-    }
-
-    void GraphicsDeviceImpl::DestroyDescriptorSet(GraphicsDescriptorSet* descriptorSet)
-    {
-        if (descriptorSet != nullptr) {
-            descriptorSet->ReleaseRef();
-        }
-    }
-
-    void GraphicsDeviceImpl::DestroyPipelineLayout(GraphicsPipelineLayout* pipelineLayout)
-    {
-        if (pipelineLayout != nullptr) {
-            pipelineLayout->ReleaseRef();
-        }
-    }
-
-    void GraphicsDeviceImpl::DestroyRenderPipeline(GraphicsRenderPipeline* renderPipeline)
-    {
-        if (renderPipeline != nullptr) {
-            renderPipeline->ReleaseRef();
-        }
-    }
-
-    void GraphicsDeviceImpl::DestroyComputePipeline(GraphicsComputePipeline* computePipeline)
-    {
-        if (computePipeline != nullptr) {
-            computePipeline->ReleaseRef();
-        }
-    }
-
-    void GraphicsDeviceImpl::DestroySwapchain(GraphicsSwapchain* swapchain)
-    {
-        if (swapchain != nullptr) {
-            swapchain->ReleaseRef();
-        }
     }
 
     void GraphicsDeviceImpl::CopyToBuffer(GraphicsBuffer* buffer, void const* data, size_t size, size_t offset)
@@ -169,26 +99,28 @@ namespace Bonsai
         transferBatch->commandBuffers.push_back(commandBuffer);
     }
 
-    GraphicsTexture* GraphicsDeviceImpl::GetSwapchainBackbuffer(GraphicsSwapchain* swapchain)
+    GraphicsHandle<GraphicsTexture> GraphicsDeviceImpl::GetSwapchainBackbuffer(GraphicsSwapchain* swapchain)
     {
         if (swapchain == nullptr) {
             return nullptr;
         }
 
         // Return the backbuffer texture
-        GraphicsTexture* backbuffer = swapchain->GetBackbuffer();
+        GraphicsHandle<GraphicsTexture> backbuffer(swapchain->GetBackbuffer());
         backbuffer->AddRef();
         return backbuffer;
     }
 
-    GraphicsTextureView* GraphicsDeviceImpl::GetSwapchainBackbufferView(GraphicsSwapchain* swapchain)
+    GraphicsHandle<GraphicsTextureView> GraphicsDeviceImpl::GetSwapchainBackbufferView(GraphicsSwapchain* swapchain)
     {
         if (swapchain == nullptr) {
             return nullptr;
         }
 
         // Return the backbuffer view
-        return swapchain->GetBackbufferView();
+        GraphicsHandle<GraphicsTextureView> backbufferView(swapchain->GetBackbufferView());
+        backbufferView->AddRef();
+        return backbufferView;
     }
 
     GraphicsFormat GraphicsDeviceImpl::GetSwapchainFormat(GraphicsSwapchain* swapchain)

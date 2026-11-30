@@ -13,18 +13,7 @@ namespace Bonsai
     public:
         GraphicsDeviceImpl();
 
-        GraphicsTextureView* CreateDefaultTextureView(GraphicsTexture* texture) override;
-
-        void DestroyBuffer(GraphicsBuffer* buffer) override;
-        void DestroyTexture(GraphicsTexture* texture) override;
-        void DestroyTextureView(GraphicsTextureView* textureView) override;
-        void DestroySampler(GraphicsSampler* sampler) override;
-        void DestroyDescriptorSetLayout(GraphicsDescriptorSetLayout* descriptorSetLayout) override;
-        void DestroyDescriptorSet(GraphicsDescriptorSet* descriptorSet) override;
-        void DestroyPipelineLayout(GraphicsPipelineLayout* pipelineLayout) override;
-        void DestroyRenderPipeline(GraphicsRenderPipeline* renderPipeline) override;
-        void DestroyComputePipeline(GraphicsComputePipeline* computePipeline) override;
-        void DestroySwapchain(GraphicsSwapchain* swapchain) override;
+        GraphicsHandle<GraphicsTextureView> CreateDefaultTextureView(GraphicsTexture* texture) override;
 
         void CopyToBuffer(GraphicsBuffer* buffer, void const* data, size_t size, size_t offset) override;
         void CopyFromBuffer(GraphicsBuffer* buffer, void* outData, size_t size, size_t offset) override;
@@ -34,8 +23,8 @@ namespace Bonsai
         void SubmitFrameCommands(FrameContext* frameContext, GraphicsCommandBuffer* commandBuffer) override;
         void SubmitTransferCommands(TransferBatch* transferBatch, GraphicsCommandBuffer* commandBuffer) override;
 
-        GraphicsTexture* GetSwapchainBackbuffer(GraphicsSwapchain* swapchain) override;
-        GraphicsTextureView* GetSwapchainBackbufferView(GraphicsSwapchain* swapchain) override;
+        GraphicsHandle<GraphicsTexture> GetSwapchainBackbuffer(GraphicsSwapchain* swapchain) override;
+        GraphicsHandle<GraphicsTextureView> GetSwapchainBackbufferView(GraphicsSwapchain* swapchain) override;
         GraphicsFormat GetSwapchainFormat(GraphicsSwapchain* swapchain) override;
         Extent2D GetSwapchainExtent(GraphicsSwapchain* swapchain) override;
 

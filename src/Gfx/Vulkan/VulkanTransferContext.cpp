@@ -3,6 +3,7 @@
 #include <cassert>
 #include <volk.h>
 #include <Core/Logger.hpp>
+#include "Gfx/Internal/GraphicsCommandBufferImpl.hpp"
 #include "Gfx/Vulkan/VulkanCommandRecorder.hpp"
 #include "Gfx/Vulkan/VulkanGraphicsHelpers.hpp"
 
@@ -135,6 +136,13 @@ namespace Bonsai
         // Record transfer commands
         for (auto const& commandBuffer : transferBatch->commandBuffers)
         {
+            auto* commandBufferImpl = static_cast<GraphicsCommandBufferImpl*>(commandBuffer);
+
+            // Save tracked resources
+            auto const& trackedResources = commandBufferImpl->GetTrackedResources();
+            transferBatch->trackedResources.insert(transferBatch->trackedResources.end(), trackedResources.begin(), trackedResources.end());
+
+            // Record command buffer
             VulkanCommandRecorder::RecordCommandBuffer(transferBatch->transferCommandBuffer, commandBuffer);
             commandBuffer->Reset();
         }
@@ -181,10 +189,16 @@ namespace Bonsai
             return;
         }
 
+        // Release tracked resources
+        for (auto const& resource : transferBatch->trackedResources) {
+            resource->ReleaseRef();
+        }
+
         // Mark transfer batch as free
         _transferBatchFreeList.push_back(transferBatch->batchIndex);
 
-        // Clear recorded command buffers
+        // Clear recorded command buffers and tracked resources
+        transferBatch->trackedResources.clear();
         transferBatch->commandBuffers.clear();
 
         // Reset fence and command buffer

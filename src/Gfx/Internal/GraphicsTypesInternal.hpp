@@ -6,13 +6,14 @@
 #include <atomic>
 #include <vector>
 #include "Gfx/GraphicsCommandBuffer.hpp"
+#include "Gfx/GraphicsHandle.hpp"
 #include "Gfx/GraphicsTypes.hpp"
 
 namespace Bonsai
 {
     /// @brief The GraphicsResource base class implements lifetime management through refcounting.
     /// The class cannot be instantiated on the stack, and heap allocations must be cleaned up through releasing held references.
-    class GraphicsResource
+    class GraphicsResource : public IUnknownGraphicsResource
     {
     public:
         GraphicsResource() = default;
@@ -25,25 +26,12 @@ namespace Bonsai
         GraphicsResource& operator=(GraphicsResource const&) = delete;
 
     public:
-        /// @brief Add a reference to the refcount.
-        /// @return The new (stale) reference count.
-        virtual uint32_t AddRef() final;
-
-        /// @brief Release a reference from the refcount.
-        /// @return The new (stale) reference count.
-        virtual uint32_t ReleaseRef() final;
-
-        /// @brief Destroy all held resources immediately.
-        /// This is called internally by ReleaseRef when the refcount reaches 0.
-        /// WARNING: Calling this function may cause still ref'd resources to become invalidated.
-        virtual void Destroy() final;
-
-        /// @brief Get the refcount for this resource.
-        /// @return The current (stale) refcount.
-        virtual uint32_t GetRefCount() const final;
+        void AddRef() override final;
+        void ReleaseRef() override final;
+        uint32_t GetRefCount() const override final;
 
     private:
-        std::atomic<uint32_t> _refCount = 1; //< Initialized to 1 since on creation a reference exists.
+        std::atomic<uint32_t> _refCount = 1; //< Initialized to 1 since a reference always exists on creation.
     };
 
     /// @brief The GraphicsBuffer is a graphics resource containing buffer data.
@@ -216,6 +204,7 @@ namespace Bonsai
 
     public:
         FrameId frameId;
+        std::vector<GraphicsResource*> trackedResources;
         std::vector<GraphicsCommandBuffer*> commandBuffers;
     };
 
@@ -227,6 +216,7 @@ namespace Bonsai
         virtual ~TransferBatch() = default;
 
     public:
+        std::vector<GraphicsResource*> trackedResources;
         std::vector<GraphicsCommandBuffer*> commandBuffers;
     };
 

@@ -4,7 +4,7 @@
 
 #include <slang.h>
 #include <slang-com-ptr.h>
-#include "Core/Filesystem.hpp"
+#include <Core/Filesystem.hpp>
 
 namespace Bonsai
 {

@@ -254,55 +254,55 @@ namespace Bonsai
         );
     }
 
-    GraphicsBuffer* VulkanGraphicsDevice::CreateBuffer(GraphicsBufferDesc const& bufferDesc)
+    GraphicsHandle<GraphicsBuffer> VulkanGraphicsDevice::CreateBuffer(GraphicsBufferDesc const& bufferDesc)
     {
-        return _objectFactory->CreateBuffer(bufferDesc);
+        return GraphicsHandle<GraphicsBuffer>(_objectFactory->CreateBuffer(bufferDesc));
     }
 
-    GraphicsTexture* VulkanGraphicsDevice::CreateTexture(GraphicsTextureDesc const& textureDesc)
+    GraphicsHandle<GraphicsTexture> VulkanGraphicsDevice::CreateTexture(GraphicsTextureDesc const& textureDesc)
     {
-        return _objectFactory->CreateTexture(textureDesc);
+        return GraphicsHandle<GraphicsTexture>(_objectFactory->CreateTexture(textureDesc));
     }
 
-    GraphicsTextureView* VulkanGraphicsDevice::CreateTextureView(GraphicsTextureViewDesc const& textureViewDesc)
+    GraphicsHandle<GraphicsTextureView> VulkanGraphicsDevice::CreateTextureView(GraphicsTextureViewDesc const& textureViewDesc)
     {
-        return _objectFactory->CreateTextureView(textureViewDesc);
+        return GraphicsHandle<GraphicsTextureView>(_objectFactory->CreateTextureView(textureViewDesc));
     }
 
-    GraphicsSampler* VulkanGraphicsDevice::CreateSampler(GraphicsSamplerDesc const& samplerDesc)
+    GraphicsHandle<GraphicsSampler> VulkanGraphicsDevice::CreateSampler(GraphicsSamplerDesc const& samplerDesc)
     {
-        return _objectFactory->CreateSampler(samplerDesc);
+        return GraphicsHandle<GraphicsSampler>(_objectFactory->CreateSampler(samplerDesc));
     }
 
-    GraphicsDescriptorSetLayout* VulkanGraphicsDevice::CreateDescriptorSetLayout(GraphicsDescriptorSetLayoutDesc const& descriptorSetLayoutDesc)
+    GraphicsHandle<GraphicsDescriptorSetLayout> VulkanGraphicsDevice::CreateDescriptorSetLayout(GraphicsDescriptorSetLayoutDesc const& descriptorSetLayoutDesc)
     {
-        return _objectFactory->CreateDescriptorSetLayout(descriptorSetLayoutDesc);
+        return GraphicsHandle<GraphicsDescriptorSetLayout>(_objectFactory->CreateDescriptorSetLayout(descriptorSetLayoutDesc));
     }
 
-    GraphicsDescriptorSet* VulkanGraphicsDevice::CreateDescriptorSet(FrameContext* frameContext, GraphicsDescriptorSetDesc const& descriptorSetDesc)
+    GraphicsHandle<GraphicsDescriptorSet> VulkanGraphicsDevice::CreateDescriptorSet(FrameContext* frameContext, GraphicsDescriptorSetDesc const& descriptorSetDesc)
     {
         auto* vulkanFrameContext = static_cast<VulkanFrameContext*>(frameContext);
-        return _objectFactory->CreateDescriptorSet(vulkanFrameContext, descriptorSetDesc);
+        return GraphicsHandle<GraphicsDescriptorSet>(_objectFactory->CreateDescriptorSet(vulkanFrameContext, descriptorSetDesc));
     }
 
-    GraphicsPipelineLayout* VulkanGraphicsDevice::CreatePipelineLayout(GraphicsPipelineLayoutDesc const& pipelineLayoutDesc)
+    GraphicsHandle<GraphicsPipelineLayout> VulkanGraphicsDevice::CreatePipelineLayout(GraphicsPipelineLayoutDesc const& pipelineLayoutDesc)
     {
-        return _objectFactory->CreatePipelineLayout(pipelineLayoutDesc);
+        return GraphicsHandle<GraphicsPipelineLayout>(_objectFactory->CreatePipelineLayout(pipelineLayoutDesc));
     }
 
-    GraphicsRenderPipeline* VulkanGraphicsDevice::CreateRenderPipeline(GraphicsRenderPipelineDesc const& renderPipelineDesc)
+    GraphicsHandle<GraphicsRenderPipeline> VulkanGraphicsDevice::CreateRenderPipeline(GraphicsRenderPipelineDesc const& renderPipelineDesc)
     {
-        return _objectFactory->CreateRenderPipeline(renderPipelineDesc);
+        return GraphicsHandle<GraphicsRenderPipeline>(_objectFactory->CreateRenderPipeline(renderPipelineDesc));
     }
 
-    GraphicsComputePipeline* VulkanGraphicsDevice::CreateComputePipeline(GraphicsComputePipelineDesc const& computePipelineDesc)
+    GraphicsHandle<GraphicsComputePipeline> VulkanGraphicsDevice::CreateComputePipeline(GraphicsComputePipelineDesc const& computePipelineDesc)
     {
-        return _objectFactory->CreateComputePipeline(computePipelineDesc);
+        return GraphicsHandle<GraphicsComputePipeline>(_objectFactory->CreateComputePipeline(computePipelineDesc));
     }
 
-    GraphicsSwapchain* VulkanGraphicsDevice::CreateSwapchain(GraphicsSwapchainDesc const& swapchainDesc)
+    GraphicsHandle<GraphicsSwapchain> VulkanGraphicsDevice::CreateSwapchain(GraphicsSwapchainDesc const& swapchainDesc)
     {
-        return _objectFactory->CreateSwapchain(swapchainDesc);
+        return GraphicsHandle<GraphicsSwapchain>(_objectFactory->CreateSwapchain(swapchainDesc));
     }
 
     FrameContext* VulkanGraphicsDevice::StartFrame(GraphicsSwapchain** swapchains, size_t swapchainCount)

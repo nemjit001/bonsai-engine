@@ -53,8 +53,11 @@ target_sources(BonsaiGfx
     PUBLIC FILE_SET HEADERS
     BASE_DIRS src
     FILES
+        src/Gfx/BonsaiGraphics.hpp
         src/Gfx/GraphicsCommandBuffer.hpp
         src/Gfx/GraphicsDevice.hpp
+        src/Gfx/GraphicsHandle.hpp
+        src/Gfx/GraphicsHandle.inl
         src/Gfx/GraphicsTypes.hpp
         src/Gfx/ShaderCompiler.hpp
     PRIVATE

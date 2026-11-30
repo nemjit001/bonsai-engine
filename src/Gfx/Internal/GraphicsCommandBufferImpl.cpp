@@ -7,11 +7,13 @@ namespace Bonsai
     GraphicsCommandBufferImpl::GraphicsCommandBufferImpl()
     {
         // Ensure to reserve at least enough space for the expected number of commands
+        _trackedResources.reserve(ExpectedCommandsPerCommandBuffer); // 1 graphics resource per command? should be fine...
         _commands.reserve(ExpectedCommandsPerCommandBuffer);
     }
 
     void GraphicsCommandBufferImpl::Reset()
     {
+        _trackedResources.clear();
         _commands.clear();
     }
 
@@ -30,17 +32,17 @@ namespace Bonsai
         textureBarrierCount = std::min(textureBarrierCount, static_cast<size_t>(Graphics::MaxTextureBarriers));
 
         // Copy over barrier data
-        std::array<GraphicsBarrier, Graphics::MaxGlobalBarriers> storedGlobalBarriers;
+        std::array<GraphicsBarrier, Graphics::MaxGlobalBarriers> storedGlobalBarriers{};
         for (size_t i = 0; i < globalBarrierCount; i++) {
             storedGlobalBarriers[i] = globalBarriers[i];
         }
 
-        std::array<GraphicsBufferBarrier, Graphics::MaxBufferBarriers> storedBufferBarriers;
+        std::array<GraphicsBufferBarrier, Graphics::MaxBufferBarriers> storedBufferBarriers{};
         for (size_t i = 0; i < bufferBarrierCount; i++) {
             storedBufferBarriers[i] = bufferBarriers[i];
         }
 
-        std::array<GraphicsTextureBarrier, Graphics::MaxTextureBarriers> storedTextureBarriers;
+        std::array<GraphicsTextureBarrier, Graphics::MaxTextureBarriers> storedTextureBarriers{};
         for (size_t i = 0; i < textureBarrierCount; i++) {
             storedTextureBarriers[i] = textureBarriers[i];
         }
@@ -59,6 +61,15 @@ namespace Bonsai
         command.data.commandPipelineBarrier = commandPipelineBarrier;
 
         _commands.push_back(command);
+
+        // Track barrier resources
+        for (auto const& barrier : storedBufferBarriers) {
+            TrackResource(barrier.buffer);
+        }
+
+        for (auto const& barrier : storedTextureBarriers) {
+            TrackResource(barrier.texture);
+        }
     }
 
     void GraphicsCommandBufferImpl::CopyBufferToBuffer(
@@ -81,6 +92,8 @@ namespace Bonsai
         command.data.commandCopyBufferToBuffer = commandCopyBufferToBuffer;
 
         _commands.push_back(command);
+        TrackResource(src);
+        TrackResource(dst);
     }
 
     void GraphicsCommandBufferImpl::CopyBufferToTexture(
@@ -109,6 +122,8 @@ namespace Bonsai
         command.data.commandCopyBufferToTexture = commandCopyBufferToTexture;
 
         _commands.push_back(command);
+        TrackResource(src);
+        TrackResource(dst);
     }
 
     void GraphicsCommandBufferImpl::CopyTextureToBuffer(
@@ -137,6 +152,8 @@ namespace Bonsai
         command.data.commandCopyTextureToBuffer = commandCopyTextureToBuffer;
 
         _commands.push_back(command);
+        TrackResource(src);
+        TrackResource(dst);
     }
 
     void GraphicsCommandBufferImpl::CopyTextureToTexture(
@@ -163,6 +180,8 @@ namespace Bonsai
         command.data.commandCopyTextureToTexture = commandCopyTextureToTexture;
 
         _commands.push_back(command);
+        TrackResource(src);
+        TrackResource(dst);
     }
 
     void GraphicsCommandBufferImpl::ClearRenderTarget(
@@ -179,6 +198,7 @@ namespace Bonsai
         command.data.commandClearRenderTarget = commandClearRenderTarget;
 
         _commands.push_back(command);
+        TrackResource(textureView);
     }
 
     void GraphicsCommandBufferImpl::ClearDepthStencilTarget(
@@ -195,6 +215,7 @@ namespace Bonsai
         command.data.commandClearDepthStencilTarget = commandClearDepthStencilTarget;
 
         _commands.push_back(command);
+        TrackResource(textureView);
     }
 
     void GraphicsCommandBufferImpl::SetViewport(
@@ -285,6 +306,7 @@ namespace Bonsai
         command.data.commandBindRenderPipeline = commandBindRenderPipeline;
 
         _commands.push_back(command);
+        TrackResource(renderPipeline);
     }
 
     void GraphicsCommandBufferImpl::BindComputePipeline(
@@ -299,6 +321,7 @@ namespace Bonsai
         command.data.commandBindComputePipeline = commandBindComputePipeline;
 
         _commands.push_back(command);
+        TrackResource(computePipeline);
     }
 
     void GraphicsCommandBufferImpl::PushConstants(
@@ -314,7 +337,7 @@ namespace Bonsai
 
         // Reinterpret data as byte buffer
         uint8_t const* bytes = reinterpret_cast<uint8_t const*>(data);
-        std::array<uint8_t, Graphics::MaxPushConstantsSize> pushConstantData;
+        std::array<uint8_t, Graphics::MaxPushConstantsSize> pushConstantData{};
         for (size_t i = 0; i < size; i++) {
             pushConstantData[i] = bytes[i];
         }
@@ -332,6 +355,7 @@ namespace Bonsai
         command.data.commandPushConstants = commandPushConstants;
 
         _commands.push_back(command);
+        TrackResource(pipelineLayout);
     }
 
     void GraphicsCommandBufferImpl::BindRenderDescriptorSets(
@@ -345,7 +369,7 @@ namespace Bonsai
         descriptorSetCount = std::min(descriptorSetCount, static_cast<size_t>(Graphics::MaxBoundDescriptorSets));
 
         // Copy over descriptor set data
-        std::array<GraphicsDescriptorSet*, Graphics::MaxBoundDescriptorSets> boundDescriptorSets;
+        std::array<GraphicsDescriptorSet*, Graphics::MaxBoundDescriptorSets> boundDescriptorSets{};
         for (size_t i = 0; i < descriptorSetCount; i++) {
             boundDescriptorSets[i] = descriptorSets[i];
         }
@@ -362,6 +386,12 @@ namespace Bonsai
         command.data.commandBindDescriptorSets = commandBindDescriptorSets;
 
         _commands.push_back(command);
+
+        // Track resources
+        TrackResource(pipelineLayout);
+        for (auto const& descriptorSet : boundDescriptorSets) {
+            TrackResource(descriptorSet);
+        }
     }
 
     void GraphicsCommandBufferImpl::BindComputeDescriptorSets(
@@ -375,7 +405,7 @@ namespace Bonsai
         descriptorSetCount = std::min(descriptorSetCount, static_cast<size_t>(Graphics::MaxBoundDescriptorSets));
 
         // Copy over descriptor set data
-        std::array<GraphicsDescriptorSet*, Graphics::MaxBoundDescriptorSets> boundDescriptorSets;
+        std::array<GraphicsDescriptorSet*, Graphics::MaxBoundDescriptorSets> boundDescriptorSets{};
         for (size_t i = 0; i < descriptorSetCount; i++) {
             boundDescriptorSets[i] = descriptorSets[i];
         }
@@ -392,6 +422,12 @@ namespace Bonsai
         command.data.commandBindDescriptorSets = commandBindDescriptorSets;
 
         _commands.push_back(command);
+
+        // Track resources
+        TrackResource(pipelineLayout);
+        for (auto const& descriptorSet : boundDescriptorSets) {
+            TrackResource(descriptorSet);
+        }
     }
 
     void GraphicsCommandBufferImpl::BindVertexBuffers(
@@ -405,8 +441,8 @@ namespace Bonsai
         bufferCount = std::min(bufferCount, static_cast<size_t>(Graphics::MaxVertexInputBindings));
 
         // Copy over binding data
-        std::array<GraphicsBuffer*, Graphics::MaxVertexInputBindings> vertexBuffers;
-        std::array<size_t, Graphics::MaxVertexInputBindings> vertexOffsets;
+        std::array<GraphicsBuffer*, Graphics::MaxVertexInputBindings> vertexBuffers{};
+        std::array<size_t, Graphics::MaxVertexInputBindings> vertexOffsets{};
         for (size_t i = 0; i < bufferCount; i++)
         {
             vertexBuffers[i] = buffers[i];
@@ -425,6 +461,11 @@ namespace Bonsai
         command.data.commandBindVertexBuffers = commandBindVertexBuffers;
 
         _commands.push_back(command);
+
+        // Track vertex buffer resources
+        for (auto const& buffer : vertexBuffers) {
+            TrackResource(buffer);
+        }
     }
 
     void GraphicsCommandBufferImpl::BindIndexBuffer(
@@ -443,6 +484,7 @@ namespace Bonsai
         command.data.commandBindIndexBuffer = commandBindIndexBuffer;
 
         _commands.push_back(command);
+        TrackResource(buffer);
     }
 
     void GraphicsCommandBufferImpl::Draw(
@@ -505,6 +547,7 @@ namespace Bonsai
         command.data.commandDrawIndexedIndirect = commandDrawIndexedIndirect;
 
         _commands.push_back(command);
+        TrackResource(buffer);
     }
 
     void GraphicsCommandBufferImpl::Dispatch(
@@ -539,6 +582,7 @@ namespace Bonsai
         command.data.commandDispatchIndirect = commandDispatchIndirect;
 
         _commands.push_back(command);
+        TrackResource(buffer);
     }
 
     void GraphicsCommandBufferImpl::BeginRendering(
@@ -552,7 +596,7 @@ namespace Bonsai
         renderAttachmentCount = std::min(renderAttachmentCount, static_cast<size_t>(Graphics::MaxRenderTargets));
 
         // Copy over render attachment data
-        std::array<GraphicsRenderAttachmentInfo, Graphics::MaxRenderTargets> boundRenderAttachments;
+        std::array<GraphicsRenderAttachmentInfo, Graphics::MaxRenderTargets> boundRenderAttachments{};
         for (size_t i = 0; i < renderAttachmentCount; i++) {
             boundRenderAttachments[i] = renderAttachments[i];
         }
@@ -575,6 +619,19 @@ namespace Bonsai
         command.data.commandBeginRendering = commandBeginRendering;
 
         _commands.push_back(command);
+
+        // Track resources
+        for (auto const& attachment : boundRenderAttachments)
+        {
+            TrackResource(attachment.renderTarget);
+            TrackResource(attachment.resolveTarget);
+        }
+
+        if (hasDepthStencilAttachment)
+        {
+            TrackResource(depthStencilAttachment->renderTarget);
+            TrackResource(depthStencilAttachment->resolveTarget);
+        }
     }
 
     void GraphicsCommandBufferImpl::EndRendering()
@@ -583,5 +640,15 @@ namespace Bonsai
         command.type = GraphicsCommandType_EndRendering;
 
         _commands.push_back(command);
+    }
+
+    void GraphicsCommandBufferImpl::TrackResource(GraphicsResource* resource)
+    {
+        if (resource == nullptr) {
+            return;
+        }
+
+        resource->AddRef();
+        _trackedResources.push_back(resource);
     }
 } // namespace Bonsai

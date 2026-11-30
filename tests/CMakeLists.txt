@@ -12,6 +12,7 @@ target_sources(BonsaiEngineTests
     PRIVATE
         src/SanityTests.cpp
         src/Gfx/GraphicsDeviceTests.cpp
+        src/Gfx/GraphicsHandleTests.cpp
         src/Gfx/ShaderCompilerTests.cpp
         src/Assets/AssetManagerTests.cpp
         src/Assets/MeshTests.cpp

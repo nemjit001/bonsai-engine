@@ -2,8 +2,6 @@
 
 #include <Core/Filesystem.hpp>
 #include <Core/Logger.hpp>
-#include <Gfx/GraphicsDevice.hpp>
-#include <Gfx/ShaderCompiler.hpp>
 
 namespace Bonsai
 {
@@ -105,12 +103,14 @@ namespace Bonsai
         _presentRenderer.Shutdown();
         _geometryRenderer.Shutdown();
 
-        // Clean up shared render states
+        // Clean up shared render state
         DestroyRenderTargets();
-        DestroyRenderWorld(_renderWorld);
+
+        // Clear render world
+        _renderWorld.Clear();
 
         // Clean up device and swapchain
-        _graphicsDevice->DestroySwapchain(_swapchain);
+        _swapchain.Reset();
         Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
         SDL_DestroyWindow(_window);
     }
@@ -191,7 +191,7 @@ namespace Bonsai
         }
 
         _graphicsDevice->WaitForIdle();
-        _graphicsDevice->ResizeSwapchain(_swapchain, windowSize.width, windowSize.height);
+        _graphicsDevice->ResizeSwapchain(_swapchain.Get(), windowSize.width, windowSize.height);
         CreateRenderTargets(windowSize);
     }
 
@@ -219,7 +219,7 @@ namespace Bonsai
         colorTargetDesc.usage = GraphicsTextureUsage_RenderTarget | GraphicsTextureUsage_SampledImage;
 
         _colorTarget.target = _graphicsDevice->CreateTexture(colorTargetDesc);
-        _colorTarget.targetView = _graphicsDevice->CreateDefaultTextureView(_colorTarget.target);
+        _colorTarget.targetView = _graphicsDevice->CreateDefaultTextureView(_colorTarget.target.Get());
         if (_colorTarget.target == nullptr || _colorTarget.targetView == nullptr)
         {
             DestroyRenderTargets();
@@ -240,7 +240,7 @@ namespace Bonsai
         depthStencilTargetDesc.usage = GraphicsTextureUsage_DepthStencilTarget;
 
         _depthStencilTarget.target = _graphicsDevice->CreateTexture(depthStencilTargetDesc);
-        _depthStencilTarget.targetView = _graphicsDevice->CreateDefaultTextureView(_depthStencilTarget.target);
+        _depthStencilTarget.targetView = _graphicsDevice->CreateDefaultTextureView(_depthStencilTarget.target.Get());
         if (_depthStencilTarget.target == nullptr || _depthStencilTarget.targetView == nullptr)
         {
             DestroyRenderTargets();
@@ -250,27 +250,12 @@ namespace Bonsai
         return true;
     }
 
-    void RenderManager::DestroyRenderWorld(RenderWorld const& renderWorld)
-    {
-        for (auto const& renderMesh : renderWorld.renderMeshes)
-        {
-            _graphicsDevice->DestroyBuffer(renderMesh.vertexBuffer);
-            _graphicsDevice->DestroyBuffer(renderMesh.indexBuffer);
-        }
-
-        _graphicsDevice->DestroyBuffer(renderWorld.cameraBuffer.buffer);
-        _graphicsDevice->DestroyBuffer(renderWorld.meshBuffer.buffer);
-        _graphicsDevice->DestroyBuffer(renderWorld.subMeshBuffer.buffer);
-        _graphicsDevice->DestroyBuffer(renderWorld.materialBuffer.buffer);
-        _graphicsDevice->DestroyBuffer(renderWorld.renderObjectBuffer.buffer);
-    }
-
     void RenderManager::DestroyRenderTargets()
     {
-        _graphicsDevice->DestroyTextureView(_depthStencilTarget.targetView);
-        _graphicsDevice->DestroyTexture(_depthStencilTarget.target);
+        _depthStencilTarget.targetView.Reset();
+        _depthStencilTarget.target.Reset();
 
-        _graphicsDevice->DestroyTextureView(_colorTarget.targetView);
-        _graphicsDevice->DestroyTexture(_colorTarget.target);
+        _colorTarget.targetView.Reset();
+        _colorTarget.target.Reset();
     }
 } // namespace Bonsai
