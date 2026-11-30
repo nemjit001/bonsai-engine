@@ -204,6 +204,7 @@ namespace Bonsai
 
     public:
         FrameId frameId;
+        std::vector<GraphicsResource*> trackedResources;
         std::vector<GraphicsCommandBuffer*> commandBuffers;
     };
 
@@ -215,6 +216,7 @@ namespace Bonsai
         virtual ~TransferBatch() = default;
 
     public:
+        std::vector<GraphicsResource*> trackedResources;
         std::vector<GraphicsCommandBuffer*> commandBuffers;
     };
 

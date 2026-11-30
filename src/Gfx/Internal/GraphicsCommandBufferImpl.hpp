@@ -6,6 +6,7 @@
 #include <vector>
 #include "Gfx/GraphicsCommandBuffer.hpp"
 #include "Gfx/Internal/GraphicsCommands.hpp"
+#include "Gfx/Internal/GraphicsTypesInternal.hpp"
 
 namespace Bonsai
 {
@@ -193,16 +194,24 @@ namespace Bonsai
 
         /// @brief Check if the command buffer is ready for recording new commands.
         /// @return The command buffer ready state.
-        bool IsReady() const { return _commands.empty(); }
+        bool IsReady() const { return _trackedResources.empty() && _commands.empty(); }
+
+        /// @brief Get the tracked graphics resources for the command buffer.
+        /// @return The list of tracked graphics resources.
+        std::vector<GraphicsResource*> const& GetTrackedResources() const { return _trackedResources; }
 
         /// @brief Get the recorded commands for the command buffer.
         /// @return The list of recorded commands.
         std::vector<GraphicsCommand> const& GetRecordedCommands() const { return _commands; }
 
     private:
+        void TrackResource(GraphicsResource* resource);
+
+    private:
         /// @brief Expected number of commands recorded per command buffer.
         static constexpr uint32_t ExpectedCommandsPerCommandBuffer = 512;
 
+        std::vector<GraphicsResource*> _trackedResources; //< Graphics resources in use by this command buffer.
         std::vector<GraphicsCommand> _commands; //< Commands recorded in command buffer
     };
 } // namespace Bonsai

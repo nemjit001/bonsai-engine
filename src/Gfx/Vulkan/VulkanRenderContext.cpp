@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <volk.h>
+#include "Gfx/Internal/GraphicsCommandBufferImpl.hpp"
 #include "Gfx/Vulkan/VulkanCommandRecorder.hpp"
 #include "Gfx/Vulkan/VulkanGraphicsHelpers.hpp"
 #include "Gfx/Vulkan/VulkanSwapchain.hpp"
@@ -183,8 +184,15 @@ namespace Bonsai
         // Record frame commands
         for (auto const& commandBuffer : frameContext->commandBuffers)
         {
-            VulkanCommandRecorder::RecordCommandBuffer(frameContext->frameCommandBuffer, commandBuffer);
-            commandBuffer->Reset();
+            auto* commandBufferImpl = static_cast<GraphicsCommandBufferImpl*>(commandBuffer);
+
+            // Save tracked resources
+            auto const& trackedResources = commandBufferImpl->GetTrackedResources();
+            frameContext->trackedResources.insert(frameContext->trackedResources.end(), trackedResources.begin(), trackedResources.end());
+
+            // Record command buffer
+            VulkanCommandRecorder::RecordCommandBuffer(frameContext->frameCommandBuffer, commandBufferImpl);
+            commandBufferImpl->Reset();
         }
 
         // Prepare all swapchains for presentation
@@ -263,15 +271,16 @@ namespace Bonsai
             return false;
         }
 
-        return true;
-    }
+        // Release tracked resources
+        for (auto const& resource : frameContext.trackedResources) {
+            resource->ReleaseRef();
+        }
 
-    bool VulkanRenderContext::prepareFrame(VulkanFrameContext& frameContext)
-    {
-        // Set frame id
-        frameContext.frameId = _currentFrameIndex;
+        // Reset descriptor set allocator
+        frameContext.descriptorSetAllocator->Reset();
 
-        // Clear old command buffers
+        // Clear tracked resources and command buffers
+        frameContext.trackedResources.clear();
         frameContext.commandBuffers.clear();
 
         // Clear old swapchain data
@@ -281,8 +290,13 @@ namespace Bonsai
         frameContext.swapchainInfo.dstWaitStageMasks.clear();
         frameContext.swapchainInfo.imageIndices.clear();
 
-        // Reset descriptor set allocator
-        frameContext.descriptorSetAllocator->Reset();
+        return true;
+    }
+
+    bool VulkanRenderContext::prepareFrame(VulkanFrameContext& frameContext)
+    {
+        // Set frame id
+        frameContext.frameId = _currentFrameIndex;
 
         // Reset fence and command buffer
         if (VK_CHECK_FAILED(vkResetFences(_device, 1, &frameContext.frameReadyFence))

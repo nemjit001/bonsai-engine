@@ -3,7 +3,6 @@
 #define BONSAI_GRAPHICS_DEVICE_HPP
 
 #include "Gfx/GraphicsCommandBuffer.hpp"
-#include "Gfx/GraphicsHandle.hpp"
 #include "Gfx/GraphicsTypes.hpp"
 
 namespace Bonsai
