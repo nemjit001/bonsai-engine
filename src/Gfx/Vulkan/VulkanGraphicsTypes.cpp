@@ -6,6 +6,7 @@ namespace Bonsai
 {
     VulkanBuffer::VulkanBuffer(VkDevice device, VkDeviceMemory memory, VkBuffer buffer)
         :
+        GraphicsBuffer(),
         _device(device),
         _memory(memory),
         _buffer(buffer)
@@ -21,6 +22,7 @@ namespace Bonsai
 
     VulkanTexture::VulkanTexture(VkDevice device, VkDeviceMemory memory, VkImage image)
         :
+        GraphicsTexture(),
         _device(device),
         _memory(memory),
         _image(image)
@@ -36,6 +38,7 @@ namespace Bonsai
 
     VulkanTextureView::VulkanTextureView(VkDevice device, VkImageView imageView)
         :
+        GraphicsTextureView(),
         _device(device),
         _imageView(imageView)
     {
@@ -49,6 +52,7 @@ namespace Bonsai
     
     VulkanSampler::VulkanSampler(VkDevice device, VkSampler sampler)
         :
+        GraphicsSampler(),
         _device(device),
         _sampler(sampler)
     {
@@ -62,6 +66,7 @@ namespace Bonsai
 
     VulkanDescriptorSetLayout::VulkanDescriptorSetLayout(VkDevice device, VkDescriptorSetLayout _descriptorSetLayout)
         :
+        GraphicsDescriptorSetLayout(),
         _device(device),
         _descriptorSetLayout(_descriptorSetLayout)
     {
@@ -75,6 +80,7 @@ namespace Bonsai
 
     VulkanDescriptorSet::VulkanDescriptorSet(VkDescriptorSet descriptorSet)
         :
+        GraphicsDescriptorSet(),
         _descriptorSet(descriptorSet)
     {
         //
@@ -87,6 +93,7 @@ namespace Bonsai
 
     VulkanPipelineLayout::VulkanPipelineLayout(VkDevice device, VkPipelineLayout pipelineLayout)
         :
+        GraphicsPipelineLayout(),
         _device(device),
         _pipelineLayout(pipelineLayout)
     {
@@ -100,6 +107,7 @@ namespace Bonsai
 
     VulkanRenderPipeline::VulkanRenderPipeline(VkDevice device, VkPipeline pipeline)
         :
+        GraphicsRenderPipeline(),
         _device(device),
         _pipeline(pipeline)
     {
@@ -113,6 +121,7 @@ namespace Bonsai
 
     VulkanComputePipeline::VulkanComputePipeline(VkDevice device, VkPipeline pipeline)
         :
+        GraphicsComputePipeline(),
         _device(device),
         _pipeline(pipeline)
     {

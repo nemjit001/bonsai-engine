@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 #include "Gfx/GraphicsDevice.hpp"
 #include "Gfx/ShaderCompiler.hpp"
-#include "Gfx/Internal/GraphicsTypesInternal.hpp"
 
 class GraphicsDeviceTests : public testing::Test
 {
@@ -38,15 +37,6 @@ protected:
     inline static Bonsai::ShaderCompiler* _shaderCompiler = nullptr;
 };
 
-TEST_F(GraphicsDeviceTests, TestCreateRefcountedResource)
-{
-    auto resource = new Bonsai::GraphicsResource();
-    ASSERT_EQ(resource->GetRefCount(), 1);
-    ASSERT_EQ(resource->AddRef(), 2);
-    ASSERT_EQ(resource->ReleaseRef(), 1);
-    ASSERT_EQ(resource->ReleaseRef(), 0);
-}
-
 TEST_F(GraphicsDeviceTests, TestCreateGraphicsBuffer)
 {
     // Attempt to create a storage buffer
@@ -55,10 +45,8 @@ TEST_F(GraphicsDeviceTests, TestCreateGraphicsBuffer)
     bufferDesc.size = 1024u;
     bufferDesc.usage = Bonsai::GraphicsBufferUsage_TransferDst | Bonsai::GraphicsBufferUsage_StorageBuffer;
 
-    auto buffer = _graphicsDevice->CreateBuffer(bufferDesc);
+    auto const buffer = _graphicsDevice->CreateBuffer(bufferDesc);
     ASSERT_NE(buffer, nullptr);
-
-    _graphicsDevice->DestroyBuffer(buffer);
 }
 
 TEST_F(GraphicsDeviceTests, TestCreateGraphicsTextureAndView)
@@ -76,12 +64,12 @@ TEST_F(GraphicsDeviceTests, TestCreateGraphicsTextureAndView)
     textureDesc.tilingMode = Bonsai::GraphicsTextureTiling_Optimal;
     textureDesc.usage = Bonsai::GraphicsTextureUsage_TransferDst | Bonsai::GraphicsTextureUsage_StorageImage;
 
-    auto texture = _graphicsDevice->CreateTexture(textureDesc);
+    auto const texture = _graphicsDevice->CreateTexture(textureDesc);
     ASSERT_NE(texture, nullptr);
 
     // Attempt to create a view into the texture
     Bonsai::GraphicsTextureViewDesc textureViewDesc{};
-    textureViewDesc.texture = texture;
+    textureViewDesc.texture = texture.Get();
     textureViewDesc.viewType = Bonsai::GraphicsTextureViewType_2D;
     textureViewDesc.viewFormat = textureDesc.textureFormat;
     textureViewDesc.subresourceRange.aspectMask = Bonsai::GraphicsTextureAspect_Color;
@@ -90,11 +78,8 @@ TEST_F(GraphicsDeviceTests, TestCreateGraphicsTextureAndView)
     textureViewDesc.subresourceRange.baseArrayLayer = 0;
     textureViewDesc.subresourceRange.layerCount = Bonsai::Graphics::RemainingArrayLayers;
 
-    auto view = _graphicsDevice->CreateTextureView(textureViewDesc);
+    auto const view = _graphicsDevice->CreateTextureView(textureViewDesc);
     ASSERT_NE(view, nullptr);
-
-    _graphicsDevice->DestroyTexture(texture);
-    _graphicsDevice->DestroyTextureView(view);
 }
 
 TEST_F(GraphicsDeviceTests, TestCreateGraphicsSampler)
@@ -114,10 +99,8 @@ TEST_F(GraphicsDeviceTests, TestCreateGraphicsSampler)
     samplerDesc.mipLodBias = 0.0F;
     samplerDesc.borderColor = Bonsai::GraphicsBorderColor_TransparentBlack_Float;
 
-    auto sampler = _graphicsDevice->CreateSampler(samplerDesc);
+    auto const sampler = _graphicsDevice->CreateSampler(samplerDesc);
     ASSERT_NE(sampler, nullptr);
-
-    _graphicsDevice->DestroySampler(sampler);
 }
 
 TEST_F(GraphicsDeviceTests, TestCreateDescriptorSetLayout)
@@ -134,10 +117,8 @@ TEST_F(GraphicsDeviceTests, TestCreateDescriptorSetLayout)
     descriptorSetLayoutDesc.bindingCount = std::size(bindings);
     descriptorSetLayoutDesc.bindings = bindings;
 
-    auto* descriptorSetLayout = _graphicsDevice->CreateDescriptorSetLayout(descriptorSetLayoutDesc);
+    auto const descriptorSetLayout = _graphicsDevice->CreateDescriptorSetLayout(descriptorSetLayoutDesc);
     ASSERT_NE(descriptorSetLayout, nullptr);
-
-    _graphicsDevice->DestroyDescriptorSetLayout(descriptorSetLayout);
 }
 
 TEST_F(GraphicsDeviceTests, TestCreateDescriptorSet)
@@ -152,7 +133,7 @@ TEST_F(GraphicsDeviceTests, TestCreateDescriptorSet)
     descriptorSetLayoutDesc.bindingCount = std::size(bindings);
     descriptorSetLayoutDesc.bindings = bindings;
 
-    auto* descriptorSetLayout = _graphicsDevice->CreateDescriptorSetLayout(descriptorSetLayoutDesc);
+    auto const descriptorSetLayout = _graphicsDevice->CreateDescriptorSetLayout(descriptorSetLayoutDesc);
     ASSERT_NE(descriptorSetLayout, nullptr);
 
     // Set up buffer
@@ -161,7 +142,7 @@ TEST_F(GraphicsDeviceTests, TestCreateDescriptorSet)
     storageBufferDesc.size = 1024;
     storageBufferDesc.usage = Bonsai::GraphicsBufferUsage_UniformBuffer;
 
-    auto* buffer = _graphicsDevice->CreateBuffer(storageBufferDesc);
+    auto const buffer = _graphicsDevice->CreateBuffer(storageBufferDesc);
     ASSERT_NE(buffer, nullptr);
 
     // Start a new frame
@@ -170,7 +151,7 @@ TEST_F(GraphicsDeviceTests, TestCreateDescriptorSet)
 
     // Create buffer descriptor set
     Bonsai::GraphicsDescriptorBufferInfo bufferDescriptorInfo{};
-    bufferDescriptorInfo.buffer = buffer;
+    bufferDescriptorInfo.buffer = buffer.Get();
     bufferDescriptorInfo.offset = 0;
     bufferDescriptorInfo.range = Bonsai::Graphics::WholeSize;
 
@@ -183,18 +164,14 @@ TEST_F(GraphicsDeviceTests, TestCreateDescriptorSet)
     bufferDescriptorBinding.imageInfos = nullptr;
     
     Bonsai::GraphicsDescriptorSetDesc descriptorSetDesc{};
-    descriptorSetDesc.descriptorSetLayout = descriptorSetLayout;
+    descriptorSetDesc.descriptorSetLayout = descriptorSetLayout.Get();
     descriptorSetDesc.bindingCount = 1;
     descriptorSetDesc.bindings = &bufferDescriptorBinding;
     
-    auto* descriptorSet = _graphicsDevice->CreateDescriptorSet(frame, descriptorSetDesc);
+    auto const descriptorSet = _graphicsDevice->CreateDescriptorSet(frame, descriptorSetDesc);
     ASSERT_NE(descriptorSet, nullptr);
     
     _graphicsDevice->SubmitFrame(frame);
-
-    _graphicsDevice->DestroyDescriptorSet(descriptorSet);
-    _graphicsDevice->DestroyBuffer(buffer);
-    _graphicsDevice->DestroyDescriptorSetLayout(descriptorSetLayout);
 }
 
 TEST_F(GraphicsDeviceTests, TestCreateRenderPipeline)
@@ -210,7 +187,7 @@ TEST_F(GraphicsDeviceTests, TestCreateRenderPipeline)
     pipelineLayoutDesc.pushConstantRangeCount = 0;
     pipelineLayoutDesc.pushConstantRanges = nullptr;
 
-    auto pipelineLayout = _graphicsDevice->CreatePipelineLayout(pipelineLayoutDesc);
+    auto const pipelineLayout = _graphicsDevice->CreatePipelineLayout(pipelineLayoutDesc);
     ASSERT_NE(pipelineLayout, nullptr);
 
     // Set up vertex input
@@ -223,7 +200,7 @@ TEST_F(GraphicsDeviceTests, TestCreateRenderPipeline)
 
     // Create render pipeline
     Bonsai::GraphicsRenderPipelineDesc renderPipelineDesc{};
-    renderPipelineDesc.pipelineLayout = pipelineLayout;
+    renderPipelineDesc.pipelineLayout = pipelineLayout.Get();
 
     renderPipelineDesc.vertexShaderEntrypoint = "VSMain"_entrypoint;
     renderPipelineDesc.fragmentShaderEntrypoint = "PSMain"_entrypoint;
@@ -265,11 +242,8 @@ TEST_F(GraphicsDeviceTests, TestCreateRenderPipeline)
     renderPipelineDesc.renderTargetFormats[0] = Bonsai::GraphicsFormat_RGBA8_UNorm_SRGB;
     renderPipelineDesc.depthStencilFormat = Bonsai::GraphicsFormat_D24_UNorm_S8_UInt;
 
-    auto renderPipeline = _graphicsDevice->CreateRenderPipeline(renderPipelineDesc);
+    auto const renderPipeline = _graphicsDevice->CreateRenderPipeline(renderPipelineDesc);
     ASSERT_NE(renderPipeline, nullptr);
-
-    _graphicsDevice->DestroyRenderPipeline(renderPipeline);
-    _graphicsDevice->DestroyPipelineLayout(pipelineLayout);
 }
 
 TEST_F(GraphicsDeviceTests, TestCreateComputePipeline)
@@ -285,20 +259,17 @@ TEST_F(GraphicsDeviceTests, TestCreateComputePipeline)
     pipelineLayoutDesc.pushConstantRangeCount = 0;
     pipelineLayoutDesc.pushConstantRanges = nullptr;
 
-    auto pipelineLayout = _graphicsDevice->CreatePipelineLayout(pipelineLayoutDesc);
+    auto const pipelineLayout = _graphicsDevice->CreatePipelineLayout(pipelineLayoutDesc);
     ASSERT_NE(pipelineLayout, nullptr);
 
     // Create compute pipeline
     Bonsai::GraphicsComputePipelineDesc computePipelineDesc{};
-    computePipelineDesc.pipelineLayout = pipelineLayout;
+    computePipelineDesc.pipelineLayout = pipelineLayout.Get();
     computePipelineDesc.computeShaderEntrypoint = "CSMain"_entrypoint;
     computePipelineDesc.computeShaderBytecode = Bonsai::GraphicsShaderBytecode{ bytecode->getBufferPointer(), bytecode->getBufferSize() };
 
-    auto computePipeline = _graphicsDevice->CreateComputePipeline(computePipelineDesc);
+    auto const computePipeline = _graphicsDevice->CreateComputePipeline(computePipelineDesc);
     ASSERT_NE(computePipeline, nullptr);
-
-    _graphicsDevice->DestroyComputePipeline(computePipeline);
-    _graphicsDevice->DestroyPipelineLayout(pipelineLayout);
 }
 
 TEST_F(GraphicsDeviceTests, TestStartAndSubmitEmptyTransferBatch)
@@ -322,19 +293,19 @@ TEST_F(GraphicsDeviceTests, TestStartAndSubmitSimpleTransferBatch)
     bufferDesc.heapType = Bonsai::GraphicsHeapType_Upload; // Require host visibility
     bufferDesc.size = BufferSize;
     bufferDesc.usage = Bonsai::GraphicsBufferUsage_TransferSrc;
-    auto* srcBuffer = _graphicsDevice->CreateBuffer(bufferDesc);
+    auto const srcBuffer = _graphicsDevice->CreateBuffer(bufferDesc);
 
     // Create transfer buffer
     bufferDesc.heapType = Bonsai::GraphicsHeapType_ReadBack;
     bufferDesc.usage = Bonsai::GraphicsBufferUsage_TransferDst;
-    auto* dstBuffer = _graphicsDevice->CreateBuffer(bufferDesc);
+    auto const dstBuffer = _graphicsDevice->CreateBuffer(bufferDesc);
 
     // Set up src buffer contents
     uint32_t srcBufferData[BufferElementCount]{};
     for (size_t i = 0; i < BufferElementCount; i++) {
         srcBufferData[i] = static_cast<uint32_t>(i);
     }
-    _graphicsDevice->CopyToBuffer(srcBuffer, srcBufferData, BufferSize, 0);
+    _graphicsDevice->CopyToBuffer(srcBuffer.Get(), srcBufferData, BufferSize, 0);
 
     // Verify buffers are valid
     ASSERT_NE(srcBuffer, nullptr);
@@ -346,7 +317,7 @@ TEST_F(GraphicsDeviceTests, TestStartAndSubmitSimpleTransferBatch)
     // Record transfer commands
     Bonsai::GraphicsCommandBuffer* commandBuffer = _graphicsDevice->BeginCommandBuffer();
     ASSERT_NE(commandBuffer, nullptr);
-    commandBuffer->CopyBufferToBuffer(srcBuffer, dstBuffer, BufferSize, 0, 0);
+    commandBuffer->CopyBufferToBuffer(srcBuffer.Get(), dstBuffer.Get(), BufferSize, 0, 0);
     _graphicsDevice->SubmitTransferCommands(batch, commandBuffer);
 
     // Submit transfer batch
@@ -355,12 +326,8 @@ TEST_F(GraphicsDeviceTests, TestStartAndSubmitSimpleTransferBatch)
 
     // Verify destination buffer contents
     uint32_t dstBufferData[BufferElementCount]{};
-    _graphicsDevice->CopyFromBuffer(dstBuffer, dstBufferData, BufferSize, 0);
+    _graphicsDevice->CopyFromBuffer(dstBuffer.Get(), dstBufferData, BufferSize, 0);
     for (size_t i = 0; i < BufferElementCount; i++) {
         ASSERT_EQ(srcBufferData[i], dstBufferData[i]);
     }
-
-    // Cleanup
-    _graphicsDevice->DestroyBuffer(srcBuffer);
-    _graphicsDevice->DestroyBuffer(dstBuffer);
 }

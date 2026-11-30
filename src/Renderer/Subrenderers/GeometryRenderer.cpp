@@ -1,7 +1,6 @@
 #include "GeometryRenderer.hpp"
 
 #include <Core/Logger.hpp>
-#include <Gfx/GraphicsDevice.hpp>
 #include "Assets/Mesh.hpp"
 #include "Renderer/RenderManager.hpp"
 #include "Renderer/RenderWorld.hpp"
@@ -73,7 +72,7 @@ namespace Bonsai
 
         // Create unlit render pipeline
         GraphicsRenderPipelineDesc unlitPipelineDesc{};
-        unlitPipelineDesc.pipelineLayout = _renderPipelineLayout;
+        unlitPipelineDesc.pipelineLayout = _renderPipelineLayout.Get();
         unlitPipelineDesc.vertexShaderEntrypoint = "VSUnlitMain"_entrypoint;
         unlitPipelineDesc.fragmentShaderEntrypoint = "PSUnlitMain"_entrypoint;
         unlitPipelineDesc.vertexShaderBytecode = GraphicsShaderBytecode{ unlitShader->getBufferPointer(), unlitShader->getBufferSize() };
@@ -107,10 +106,9 @@ namespace Bonsai
 
     void GeometryRenderer::Shutdown()
     {
-        GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        graphicsDevice->DestroyRenderPipeline(_unlitRenderPipeline);
-        graphicsDevice->DestroyPipelineLayout(_renderPipelineLayout);
-        graphicsDevice->DestroyDescriptorSetLayout(_sceneDataDescriptorSetLayout);
+        _unlitRenderPipeline.Reset();
+        _renderPipelineLayout.Reset();
+        _sceneDataDescriptorSetLayout.Reset();
     }
 
     void GeometryRenderer::PrepareRender(FrameContext* frameContext, RenderWorld const& renderWorld)
@@ -120,27 +118,27 @@ namespace Bonsai
 
         // Create scene descriptor set
         GraphicsDescriptorBufferInfo meshBufferInfo{};
-        meshBufferInfo.buffer = renderWorld.meshBuffer.buffer;
+        meshBufferInfo.buffer = renderWorld.meshBuffer.buffer.Get();
         meshBufferInfo.offset = 0;
         meshBufferInfo.range = renderWorld.meshBuffer.size;
 
         GraphicsDescriptorBufferInfo subMeshBufferInfo{};
-        subMeshBufferInfo.buffer = renderWorld.subMeshBuffer.buffer;
+        subMeshBufferInfo.buffer = renderWorld.subMeshBuffer.buffer.Get();
         subMeshBufferInfo.offset = 0;
         subMeshBufferInfo.range = renderWorld.subMeshBuffer.size;
 
         GraphicsDescriptorBufferInfo materialBufferInfo{};
-        materialBufferInfo.buffer = renderWorld.materialBuffer.buffer;
+        materialBufferInfo.buffer = renderWorld.materialBuffer.buffer.Get();
         materialBufferInfo.offset = 0;
         materialBufferInfo.range = renderWorld.materialBuffer.size;
         
         GraphicsDescriptorBufferInfo cameraBufferInfo{};
-        cameraBufferInfo.buffer = renderWorld.cameraBuffer.buffer;
+        cameraBufferInfo.buffer = renderWorld.cameraBuffer.buffer.Get();
         cameraBufferInfo.offset = 0;
         cameraBufferInfo.range = renderWorld.cameraBuffer.size;
 
         GraphicsDescriptorBufferInfo renderObjectBufferInfo{};
-        renderObjectBufferInfo.buffer = renderWorld.renderObjectBuffer.buffer;
+        renderObjectBufferInfo.buffer = renderWorld.renderObjectBuffer.buffer.Get();
         renderObjectBufferInfo.offset = 0;
         renderObjectBufferInfo.range =  renderWorld.renderObjectBuffer.size;
 
@@ -153,7 +151,7 @@ namespace Bonsai
         };
 
         GraphicsDescriptorSetDesc sceneDescriptorSetDesc{};
-        sceneDescriptorSetDesc.descriptorSetLayout = _sceneDataDescriptorSetLayout;
+        sceneDescriptorSetDesc.descriptorSetLayout = _sceneDataDescriptorSetLayout.Get();
         sceneDescriptorSetDesc.bindingCount = std::size(sceneDescriptorSetBindings);
         sceneDescriptorSetDesc.bindings = sceneDescriptorSetBindings;
 
@@ -176,7 +174,7 @@ namespace Bonsai
         // Prepare render targets for write
         {
             GraphicsTextureBarrier colorTargetWriteBarrier{};
-            colorTargetWriteBarrier.texture = colorTarget.target;
+            colorTargetWriteBarrier.texture = colorTarget.target.Get();
             colorTargetWriteBarrier.srcLayout = GraphicsTextureLayout_Undefined;
             colorTargetWriteBarrier.srcResourceState = GraphicsResourceState_RenderTarget_Read;
             colorTargetWriteBarrier.dstLayout = GraphicsTextureLayout_RenderTarget;
@@ -188,7 +186,7 @@ namespace Bonsai
             colorTargetWriteBarrier.subresource.layerCount = 1;
 
             GraphicsTextureBarrier depthStencilTargetWriteBarrier{};
-            depthStencilTargetWriteBarrier.texture = depthStencilTarget.target;
+            depthStencilTargetWriteBarrier.texture = depthStencilTarget.target.Get();
             depthStencilTargetWriteBarrier.srcLayout = GraphicsTextureLayout_Undefined;
             depthStencilTargetWriteBarrier.srcResourceState = GraphicsResourceState_DepthStencilTarget_Read;
             depthStencilTargetWriteBarrier.dstLayout = GraphicsTextureLayout_DepthStencilTarget;
@@ -207,13 +205,13 @@ namespace Bonsai
         {
             // Begin render pass
             GraphicsRenderAttachmentInfo colorAttachmentInfo{};
-            colorAttachmentInfo.renderTarget = colorTarget.targetView;
+            colorAttachmentInfo.renderTarget = colorTarget.targetView.Get();
             colorAttachmentInfo.loadOp = GraphicsLoadOp_Clear;
             colorAttachmentInfo.storeOp = GraphicsStoreOp_Store;
             colorAttachmentInfo.clearValue.color = GraphicsClearColorValue{{ 0.25F, 0.25F, 0.25F, 0.25F }};
 
             GraphicsRenderAttachmentInfo depthStencilAttachmentInfo{};
-            depthStencilAttachmentInfo.renderTarget = depthStencilTarget.targetView;
+            depthStencilAttachmentInfo.renderTarget = depthStencilTarget.targetView.Get();
             depthStencilAttachmentInfo.loadOp = GraphicsLoadOp_Clear;
             depthStencilAttachmentInfo.storeOp = GraphicsStoreOp_DontCare;
             depthStencilAttachmentInfo.clearValue.depthStencil = GraphicsClearDepthStencilValue{ 1.0F, 0u };
@@ -241,8 +239,8 @@ namespace Bonsai
             commandBuffer->SetScissorRect(scissorRect);
 
             // Bind pipeline state
-            commandBuffer->BindRenderPipeline(_unlitRenderPipeline);
-            commandBuffer->BindRenderDescriptorSets(_renderPipelineLayout, 0, &_sceneDataDescriptorSet, 1);
+            commandBuffer->BindRenderPipeline(_unlitRenderPipeline.Get());
+            commandBuffer->BindRenderDescriptorSets(_renderPipelineLayout.Get(), 0, &_sceneDataDescriptorSet, 1);
 
             // Record draw commands
             uint32_t lastObjectId = UINT32_MAX;
@@ -266,7 +264,7 @@ namespace Bonsai
                 {
                     size_t offsets[] = { 0 };
                     commandBuffer->BindVertexBuffers(0, &drawCommand.renderMesh.vertexBuffer, 1, offsets);
-                    commandBuffer->BindIndexBuffer(drawCommand.renderMesh.indexBuffer, 0, GraphicsIndexType_UInt32);
+                    commandBuffer->BindIndexBuffer(drawCommand.renderMesh.indexBuffer.Get(), 0, GraphicsIndexType_UInt32);
 
                     lastObjectId = objectId;
                 }
@@ -278,7 +276,7 @@ namespace Bonsai
                 drawParams.meshId = meshId;
                 drawParams.subMeshId = subMeshId;
 
-                commandBuffer->PushConstants(_renderPipelineLayout, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment, 0, sizeof(drawParams), &drawParams);
+                commandBuffer->PushConstants(_renderPipelineLayout.Get(), GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment, 0, sizeof(drawParams), &drawParams);
 
                 // Draw submesh
                 commandBuffer->DrawIndexed(drawCommand.subMesh.indexCount, 1, drawCommand.subMesh.indexOffset, 0, 0);
@@ -294,7 +292,6 @@ namespace Bonsai
 
     void GeometryRenderer::PostRender()
     {
-        GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        graphicsDevice->DestroyDescriptorSet(_sceneDataDescriptorSet);
+        _sceneDataDescriptorSet.Reset();
     }
 } // namespace Bonsai

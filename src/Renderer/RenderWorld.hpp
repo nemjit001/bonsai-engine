@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <vector>
 #include <entt/entt.hpp>
-#include <Gfx/GraphicsTypes.hpp>
+#include <Gfx/BonsaiGraphics.hpp>
 #include "Assets/AssetHandle.hpp"
 #include "Assets/Material.hpp"
 #include "Assets/Mesh.hpp"
@@ -27,8 +27,8 @@ namespace Bonsai
         uint32_t subMeshCount;
         uint32_t materialOffset;
         uint32_t materialCount;
-        GraphicsBuffer* vertexBuffer;
-        GraphicsBuffer* indexBuffer;
+        GraphicsHandle<GraphicsBuffer> vertexBuffer;
+        GraphicsHandle<GraphicsBuffer> indexBuffer;
     };
 
     /// @brief Sort key for geometry draws in the render queue.
@@ -56,6 +56,9 @@ namespace Bonsai
     /// @brief The RenderWorld contains GPU render data.
     class RenderWorld
     {
+    public:
+        void Clear();
+
     public:
         //-- Geometry storage --//
         std::unordered_map<AssetHandle<Mesh>, MeshId> geometryCache;

@@ -2,7 +2,7 @@
 #ifndef BONSAI_UPLOAD_RENDER_WORLD_SYSTEM_HPP
 #define BONSAI_UPLOAD_RENDER_WORLD_SYSTEM_HPP
 
-#include <Gfx/GraphicsTypes.hpp>
+#include <Gfx/BonsaiGraphics.hpp>
 #include "Systems/ECSSystem.hpp"
 
 namespace Bonsai

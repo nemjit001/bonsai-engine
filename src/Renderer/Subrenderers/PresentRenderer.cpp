@@ -1,7 +1,6 @@
 #include "PresentRenderer.hpp"
 
 #include <Core/Logger.hpp>
-#include <Gfx/GraphicsDevice.hpp>
 #include "Renderer/RenderManager.hpp"
 
 namespace Bonsai
@@ -14,7 +13,7 @@ namespace Bonsai
         
         // Get graphics device and swapchain
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        GraphicsSwapchain* swapchain = _renderManager->GetSwapchain();
+        GraphicsHandle<GraphicsSwapchain> swapchain = _renderManager->GetSwapchain();
 
         // Create fullscreen sampler
         GraphicsSamplerDesc fullscreenSamplerDesc{};
@@ -23,7 +22,7 @@ namespace Bonsai
         fullscreenSamplerDesc.mipmapMode = GraphicsSamplerMipmapMode_Linear;
 
         _fullscreenSampler = graphicsDevice->CreateSampler(fullscreenSamplerDesc);
-        if (!_fullscreenSampler) {
+        if (_fullscreenSampler == nullptr) {
             return false;
         }
 
@@ -61,7 +60,7 @@ namespace Bonsai
 
         // Create present render pipeline
         GraphicsRenderPipelineDesc presentPipelineDesc{};
-        presentPipelineDesc.pipelineLayout = _presentPipelineLayout;
+        presentPipelineDesc.pipelineLayout = _presentPipelineLayout.Get();
         presentPipelineDesc.vertexShaderEntrypoint = "VSFullscreenQuadMain"_entrypoint;
         presentPipelineDesc.fragmentShaderEntrypoint = "PSFullscreenQuadMain"_entrypoint;
         presentPipelineDesc.vertexShaderBytecode = GraphicsShaderBytecode{ presentShader->getBufferPointer(), presentShader->getBufferSize() };
@@ -75,7 +74,7 @@ namespace Bonsai
         presentPipelineDesc.blendState.renderTargets[0].blendEnable = false;
         presentPipelineDesc.blendState.renderTargets[0].colorWriteMask = GraphicsColorComponent_All;
         presentPipelineDesc.renderTargetCount = 1;
-        presentPipelineDesc.renderTargetFormats[0] = graphicsDevice->GetSwapchainFormat(swapchain);
+        presentPipelineDesc.renderTargetFormats[0] = graphicsDevice->GetSwapchainFormat(swapchain.Get());
         presentPipelineDesc.depthStencilFormat = GraphicsFormat_Unknown;
 
         _presentRenderPipeline = graphicsDevice->CreateRenderPipeline(presentPipelineDesc);
@@ -88,11 +87,10 @@ namespace Bonsai
 
     void PresentRenderer::Shutdown()
     {
-        GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        graphicsDevice->DestroyRenderPipeline(_presentRenderPipeline);
-        graphicsDevice->DestroyPipelineLayout(_presentPipelineLayout);
-        graphicsDevice->DestroyDescriptorSetLayout(_presentDescriptorSetLayout);
-        graphicsDevice->DestroySampler(_fullscreenSampler);
+        _presentRenderPipeline.Reset();
+        _presentPipelineLayout.Reset();
+        _presentDescriptorSetLayout.Reset();
+        _fullscreenSampler.Reset();
     }
 
     void PresentRenderer::PrepareRender(FrameContext* frameContext, RenderWorld const&)
@@ -103,8 +101,8 @@ namespace Bonsai
 
         // Create present descriptor set
         GraphicsDescriptorImageInfo screenTextureImageInfo{};
-        screenTextureImageInfo.sampler = _fullscreenSampler;
-        screenTextureImageInfo.textureView = colorTarget.targetView;
+        screenTextureImageInfo.sampler = _fullscreenSampler.Get();
+        screenTextureImageInfo.textureView = colorTarget.targetView.Get();
         screenTextureImageInfo.textureLayout = GraphicsTextureLayout_ShaderReadOnly;
 
         GraphicsDescriptorSetBinding presentDescriptorSetBindings[] = {
@@ -112,7 +110,7 @@ namespace Bonsai
         };
 
         GraphicsDescriptorSetDesc presentDescriptorSetDesc{};
-        presentDescriptorSetDesc.descriptorSetLayout = _presentDescriptorSetLayout;
+        presentDescriptorSetDesc.descriptorSetLayout = _presentDescriptorSetLayout.Get();
         presentDescriptorSetDesc.bindingCount = std::size(presentDescriptorSetBindings);
         presentDescriptorSetDesc.bindings = presentDescriptorSetBindings;
 
@@ -126,11 +124,11 @@ namespace Bonsai
     {
         // Get graphics device and swapchain
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        GraphicsSwapchain* swapchain = _renderManager->GetSwapchain();
+        GraphicsHandle<GraphicsSwapchain> swapchain = _renderManager->GetSwapchain();
 
         // Get color target and swap extent
         RenderTarget const& colorTarget = _renderManager->GetColorTarget();
-        Extent2D swapExtent = graphicsDevice->GetSwapchainExtent(swapchain);
+        Extent2D swapExtent = graphicsDevice->GetSwapchainExtent(swapchain.Get());
 
         // Get command buffer
         GraphicsCommandBuffer* commandBuffer = graphicsDevice->BeginCommandBuffer();
@@ -138,7 +136,7 @@ namespace Bonsai
         // Prepare color target for read
         {
             GraphicsTextureBarrier colorTargetShaderReadBarrier{};
-            colorTargetShaderReadBarrier.texture = colorTarget.target;
+            colorTargetShaderReadBarrier.texture = colorTarget.target.Get();
             colorTargetShaderReadBarrier.srcLayout = GraphicsTextureLayout_RenderTarget;
             colorTargetShaderReadBarrier.srcResourceState = GraphicsResourceState_RenderTarget_Write;
             colorTargetShaderReadBarrier.dstLayout = GraphicsTextureLayout_ShaderReadOnly;
@@ -156,9 +154,9 @@ namespace Bonsai
         // Swap present pass
         {
             // Begin render pass
-            GraphicsTextureView* swapTextureView = graphicsDevice->GetSwapchainBackbufferView(swapchain);
+            GraphicsHandle<GraphicsTextureView> swapTextureView = graphicsDevice->GetSwapchainBackbufferView(swapchain.Get());
             GraphicsRenderAttachmentInfo colorAttachmentInfo{};
-            colorAttachmentInfo.renderTarget = swapTextureView;
+            colorAttachmentInfo.renderTarget = swapTextureView.Get();
             colorAttachmentInfo.loadOp = GraphicsLoadOp_DontCare; // Render to fullscreen quad doesn't care about previous contents
             colorAttachmentInfo.storeOp = GraphicsStoreOp_Store;
             colorAttachmentInfo.clearValue.color = GraphicsClearColorValue{{ 0.0F, 0.0F, 0.0F, 0.0F }};
@@ -186,8 +184,8 @@ namespace Bonsai
             commandBuffer->SetScissorRect(scissorRect);
 
             // Bind pipeline state and draw
-            commandBuffer->BindRenderPipeline(_presentRenderPipeline);
-            commandBuffer->BindRenderDescriptorSets(_presentPipelineLayout, 0, &_presentDescriptorSet, 1);
+            commandBuffer->BindRenderPipeline(_presentRenderPipeline.Get());
+            commandBuffer->BindRenderDescriptorSets(_presentPipelineLayout.Get(), 0, &_presentDescriptorSet, 1);
             commandBuffer->Draw(3, 1, 0, 0);
 
             // End render pass
@@ -200,7 +198,6 @@ namespace Bonsai
 
     void PresentRenderer::PostRender()
     {
-        GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        graphicsDevice->DestroyDescriptorSet(_presentDescriptorSet);
+        _presentDescriptorSet.Reset();
     }
 } // namespace Bonsai

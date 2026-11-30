@@ -3,7 +3,7 @@
 #define BONSAI_RENDER_MANAGER_HPP
 
 #include <SDL3/SDL.h>
-#include <Gfx/GraphicsTypes.hpp>
+#include <Gfx/BonsaiGraphics.hpp>
 #include "Renderer/RenderWorld.hpp"
 #include "Renderer/Subrenderers/GeometryRenderer.hpp"
 #include "Renderer/Subrenderers/PresentRenderer.hpp"
@@ -24,8 +24,8 @@ namespace Bonsai
     /// @brief The RenderTarget contains a texture/view pair for rendering to.
     struct RenderTarget
     {
-        GraphicsTexture* target;
-        GraphicsTextureView* targetView;
+        GraphicsHandle<GraphicsTexture> target;
+        GraphicsHandle<GraphicsTextureView> targetView;
     };
 
     /// @brief The RenderManager manages high level render resource management and frame execution.
@@ -69,7 +69,7 @@ namespace Bonsai
 
         /// @brief Get the swapchain for the render manager.
         /// @return The stored swapchain.
-        GraphicsSwapchain* GetSwapchain() { return _swapchain; }
+        GraphicsHandle<GraphicsSwapchain> GetSwapchain() { return _swapchain; }
 
         /// @brief Get the color target for rendering.
         /// @return The color target.
@@ -93,10 +93,6 @@ namespace Bonsai
         /// @return A boolean indicating success.
         bool CreateRenderTargets(Extent2D const& extent);
 
-        /// @brief Destroy a render world and clean up resources.
-        /// @param renderWorld Render world to destroy.
-        void DestroyRenderWorld(RenderWorld const& renderWorld);
-
         /// @brief Destroy render targets.
         void DestroyRenderTargets();
 
@@ -104,7 +100,7 @@ namespace Bonsai
         uint32_t _framesInFlight = 0;
         SDL_Window* _window = nullptr;
         GraphicsDevice* _graphicsDevice = nullptr;
-        GraphicsSwapchain* _swapchain = nullptr;
+        GraphicsHandle<GraphicsSwapchain> _swapchain = nullptr;
         FrameContext* _activeFrame = nullptr;
         RenderWorld _renderWorld;
 

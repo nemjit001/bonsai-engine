@@ -51,16 +51,16 @@ namespace Bonsai
         /// @return The newly created Vulkan graphics device, or nullptr on failure.
         [[nodiscard]] static VulkanGraphicsDevice* TryCreate(GraphicsDeviceDesc const& graphicsDeviceDesc);
 
-        [[nodiscard]] GraphicsBuffer* CreateBuffer(GraphicsBufferDesc const& bufferDesc) override final;
-        [[nodiscard]] GraphicsTexture* CreateTexture(GraphicsTextureDesc const& textureDesc) override final;
-        [[nodiscard]] GraphicsTextureView* CreateTextureView(GraphicsTextureViewDesc const& textureViewDesc) override final;
-        [[nodiscard]] GraphicsSampler* CreateSampler(GraphicsSamplerDesc const& samplerDesc) override final;
-        [[nodiscard]] GraphicsDescriptorSetLayout* CreateDescriptorSetLayout(GraphicsDescriptorSetLayoutDesc const& descriptorSetLayoutDesc) override final;
-        [[nodiscard]] GraphicsDescriptorSet* CreateDescriptorSet(FrameContext* frameContext, GraphicsDescriptorSetDesc const& descriptorSetDesc) override final;
-        [[nodiscard]] GraphicsPipelineLayout* CreatePipelineLayout(GraphicsPipelineLayoutDesc const& pipelineLayoutDesc) override final;
-        [[nodiscard]] GraphicsRenderPipeline* CreateRenderPipeline(GraphicsRenderPipelineDesc const& renderPipelineDesc) override final;
-        [[nodiscard]] GraphicsComputePipeline* CreateComputePipeline(GraphicsComputePipelineDesc const& computePipelineDesc) override final;
-        [[nodiscard]] GraphicsSwapchain* CreateSwapchain(GraphicsSwapchainDesc const& swapchainDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsBuffer> CreateBuffer(GraphicsBufferDesc const& bufferDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsTexture> CreateTexture(GraphicsTextureDesc const& textureDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsTextureView> CreateTextureView(GraphicsTextureViewDesc const& textureViewDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsSampler> CreateSampler(GraphicsSamplerDesc const& samplerDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsDescriptorSetLayout> CreateDescriptorSetLayout(GraphicsDescriptorSetLayoutDesc const& descriptorSetLayoutDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsDescriptorSet> CreateDescriptorSet(FrameContext* frameContext, GraphicsDescriptorSetDesc const& descriptorSetDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsPipelineLayout> CreatePipelineLayout(GraphicsPipelineLayoutDesc const& pipelineLayoutDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsRenderPipeline> CreateRenderPipeline(GraphicsRenderPipelineDesc const& renderPipelineDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsComputePipeline> CreateComputePipeline(GraphicsComputePipelineDesc const& computePipelineDesc) override final;
+        [[nodiscard]] GraphicsHandle<GraphicsSwapchain> CreateSwapchain(GraphicsSwapchainDesc const& swapchainDesc) override final;
 
         [[nodiscard]] FrameContext* StartFrame(GraphicsSwapchain** swapchains, size_t swapchainCount) override final;
         void SubmitFrame(FrameContext* frameContext) override final;
