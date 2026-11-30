@@ -33,6 +33,20 @@ namespace Bonsai
             && _owner != nullptr
             && _owner->AssetExists(*this);
     }
+
+    template<typename AssetType>
+    AssetType* AssetHandle<AssetType>::operator->()
+    {
+        auto const ptr = this->Get();
+        return ptr.get();
+    }
+
+    template<typename AssetType>
+    AssetType const* AssetHandle<AssetType>::operator->() const
+    {
+        auto const ptr = this->Get();
+        return ptr.get();
+    }
 } // namespace Bonsai
 
 #endif //BONSAI_ASSET_HANDLE_INL

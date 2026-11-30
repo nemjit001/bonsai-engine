@@ -56,18 +56,25 @@ namespace Bonsai
             Material newMaterial(albedo, metallic, roughness);
 
             // Set optional diffuse texture
-            if (!material.diffuse_texname.empty()) {
-                newMaterial.SetDiffuseTexture(assetManager.Load<Texture>(basePath / material.diffuse_texname));
+            if (!material.diffuse_texname.empty())
+            {
+                auto diffuseTexture = assetManager.Load<Texture>(basePath / material.diffuse_texname);
+                diffuseTexture->SetColorSpace(TextureColorSpace::sRGB);
+                newMaterial.SetDiffuseTexture(diffuseTexture);
             }
 
             // Set optional metallic texture
             if (!material.metallic_texname.empty()) {
-                newMaterial.SetMetallicTexture(assetManager.Load<Texture>(basePath / material.metallic_texname));
+                auto metallicTexture = assetManager.Load<Texture>(basePath / material.metallic_texname);
+                metallicTexture->SetColorSpace(TextureColorSpace::Linear);
+                newMaterial.SetMetallicTexture(metallicTexture);
             }
 
             // Set optional roughness texture
             if (!material.roughness_texname.empty()) {
-               newMaterial.SetRoughnessTexture(assetManager.Load<Texture>(basePath / material.roughness_texname));
+                auto roughnessTexture = assetManager.Load<Texture>(basePath / material.roughness_texname);
+                roughnessTexture->SetColorSpace(TextureColorSpace::Linear);
+                newMaterial.SetRoughnessTexture(roughnessTexture);
             }
 
             // Create new material in asset manager and store in material vector

@@ -41,6 +41,9 @@ namespace Bonsai
         /// @return 
         bool IsValid() const;
 
+        AssetType* operator->();
+        AssetType const* operator->() const;
+
         bool operator==(AssetHandle<AssetType> const& rhs) const noexcept { return this->_id == rhs._id && this->_owner == rhs._owner; }
         bool operator!=(AssetHandle<AssetType> const& rhs) const noexcept { return !(*this == rhs); }
 
