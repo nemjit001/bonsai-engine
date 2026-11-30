@@ -17,7 +17,9 @@ namespace Bonsai
     class AssetImporter
     {
         static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
-        
+    private:
+        AssetImporter() = default;
+
     public:
         /// @brief Import an asset type using this importer.
         /// @param assetManager Asset manager to use for loading asset dependencies.

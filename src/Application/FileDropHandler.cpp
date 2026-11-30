@@ -15,8 +15,10 @@ namespace Bonsai
 
             // Load asset in asset manager
             AssetHandle<Mesh> meshHandle = assetManager.Load<Mesh>(path);
-            if (!meshHandle.IsValid()) {
+            if (!meshHandle.IsValid())
+            {
                 SPDLOG_WARN("Failed to load mesh asset file!");
+                return;
             }
 
             // Get the active scene and registry

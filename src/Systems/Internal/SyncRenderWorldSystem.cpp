@@ -97,9 +97,9 @@ namespace Bonsai
 
                 MaterialId const materialId = renderMesh.materialOffset + i;
                 Shader::Material& materialData = renderWorld.materials[materialId];
-                materialData.albedo = material->GetAlbedo();
-                materialData.metallic = material->GetMetallic();
-                materialData.roughness = material->GetRoughness();
+                materialData.albedo = material->GetAlbedoValue();
+                materialData.metallic = material->GetMetallicValue();
+                materialData.roughness = material->GetRoughnessValue();
             }
         }
 
