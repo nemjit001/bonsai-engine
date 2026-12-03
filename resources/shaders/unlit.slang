@@ -24,7 +24,7 @@ struct PixelOutput
     float4 color : SV_Target0;
 };
 
-[[vk::push_constant]] ConstantBuffer<DrawParams> _drawParams : register(b0, space1);
+[[vk::push_constant]] ConstantBuffer<DrawParams> _drawParams;
 
 [shader("vertex")]
 VertexOutput VSUnlitMain(VertexInput input)
@@ -55,8 +55,16 @@ PixelOutput PSUnlitMain(VertexOutput input)
     SubMesh subMesh = _subMeshes[mesh.subMeshOffset + _drawParams.subMeshId];
     Material material = _materials[mesh.materialOffset + subMesh.materialId];
 
+    // Sample albedo map
+    float4 albedo = float4(material.albedo, 1.0);
+    if (material.albedoMap.samplerId != UNUSED_RESOURCE_ID && material.albedoMap.textureId != UNUSED_RESOURCE_ID) {
+        SamplerState sampler = _samplerHeap[material.albedoMap.samplerId];
+        Texture2D albedoMap = _textureHeap2D[material.albedoMap.textureId];
+        albedo = albedoMap.Sample(sampler, input.texCoords);
+    }
+
     // Output unlit pixel color
     PixelOutput result = (PixelOutput)0;
-    result.color = float4(material.albedo, 1.0);
+    result.color = float4(albedo.xyz, 1.0);
     return result;
 }

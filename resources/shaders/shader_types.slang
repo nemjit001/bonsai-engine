@@ -1,5 +1,13 @@
 module shader_types;
 
+public static const uint32_t UNUSED_RESOURCE_ID = ~0u;
+
+public struct TextureBinding
+{
+    public uint samplerId;
+    public uint textureId;
+};
+
 public struct Camera
 {
     public float4x4 viewProjectMatrix;
@@ -25,6 +33,10 @@ public struct Material
     public float3 albedo;
     public float metallic;
     public float roughness;
+    public TextureBinding albedoMap;
+    public TextureBinding normalMap;
+    public TextureBinding metallicMap;
+    public TextureBinding roughnessMap;
 };
 
 public struct RenderObject

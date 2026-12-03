@@ -131,7 +131,10 @@ namespace Bonsai
     AppResult Application::Run()
     {
         // Initialize application
-        if (!Init()) {
+        if (!Init())
+        {
+            SPDLOG_CRITICAL("Failed to initialize Bonsai");
+            Shutdown();
             return AppResult_BadInit;
         }
 

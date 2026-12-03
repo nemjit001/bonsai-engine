@@ -58,23 +58,49 @@ namespace Bonsai
             // Set optional diffuse texture
             if (!material.diffuse_texname.empty())
             {
+                SPDLOG_TRACE("Importing diffuse texture: {}", material.diffuse_texname);
                 auto diffuseTexture = assetManager.Load<Texture>(basePath / material.diffuse_texname);
-                diffuseTexture->SetColorSpace(TextureColorSpace::sRGB);
-                newMaterial.SetDiffuseTexture(diffuseTexture);
+                if (diffuseTexture.IsValid())
+                {
+                    diffuseTexture->SetColorSpace(TextureColorSpace::sRGB);
+                    newMaterial.SetDiffuseTexture(diffuseTexture);
+                }
+            }
+
+            // Set optional normal texture
+            if (!material.normal_texname.empty())
+            {
+                SPDLOG_TRACE("Importing normal texture: {}", material.normal_texname);
+                auto normalTexture = assetManager.Load<Texture>(basePath / material.normal_texname);
+                if (normalTexture.IsValid())
+                {
+                    normalTexture->SetColorSpace(TextureColorSpace::Linear);
+                    newMaterial.SetRoughnessTexture(normalTexture);
+                }
             }
 
             // Set optional metallic texture
-            if (!material.metallic_texname.empty()) {
+            if (!material.metallic_texname.empty())
+            {
+                SPDLOG_TRACE("Importing metallic texture: {}", material.metallic_texname);
                 auto metallicTexture = assetManager.Load<Texture>(basePath / material.metallic_texname);
-                metallicTexture->SetColorSpace(TextureColorSpace::Linear);
-                newMaterial.SetMetallicTexture(metallicTexture);
+                if (metallicTexture.IsValid())
+                {
+                    metallicTexture->SetColorSpace(TextureColorSpace::Linear);
+                    newMaterial.SetMetallicTexture(metallicTexture);
+                }
             }
 
             // Set optional roughness texture
-            if (!material.roughness_texname.empty()) {
+            if (!material.roughness_texname.empty())
+            {
+                SPDLOG_TRACE("Importing roughness texture: {}", material.roughness_texname);
                 auto roughnessTexture = assetManager.Load<Texture>(basePath / material.roughness_texname);
-                roughnessTexture->SetColorSpace(TextureColorSpace::Linear);
-                newMaterial.SetRoughnessTexture(roughnessTexture);
+                if (roughnessTexture.IsValid())
+                {
+                    roughnessTexture->SetColorSpace(TextureColorSpace::Linear);
+                    newMaterial.SetRoughnessTexture(roughnessTexture);
+                }
             }
 
             // Create new material in asset manager and store in material vector

@@ -8,6 +8,14 @@ namespace Bonsai
         geometryCache.clear();
         renderMeshes.clear();
 
+        // Clear sampler cache
+        samplerCache.clear();
+        samplers.clear();
+
+        // Clear texture cache
+        textureCache.clear();
+        textures.clear();
+
         // Clear entity mappings
         entityToCamera.clear();
         entityToRenderObject.clear();

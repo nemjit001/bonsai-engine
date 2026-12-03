@@ -355,7 +355,7 @@ namespace Bonsai
             for (size_t i = 0; i < commandData.descriptorSetCount; i++)
             {
                 auto* vulkanDescriptorSet = static_cast<VulkanDescriptorSet*>(commandData.descriptorSets[i]);
-                descriptorSets[i] = vulkanDescriptorSet->GetDescriptorSet();
+                descriptorSets[i] = vulkanDescriptorSet != nullptr ? vulkanDescriptorSet->GetDescriptorSet() : VK_NULL_HANDLE;
             }
 
             vkCmdBindDescriptorSets(
@@ -377,7 +377,7 @@ namespace Bonsai
             for (size_t i = 0; i < commandData.descriptorSetCount; i++)
             {
                 auto* vulkanDescriptorSet = static_cast<VulkanDescriptorSet*>(commandData.descriptorSets[i]);
-                descriptorSets[i] = vulkanDescriptorSet->GetDescriptorSet();
+                descriptorSets[i] = vulkanDescriptorSet != nullptr ? vulkanDescriptorSet->GetDescriptorSet() : VK_NULL_HANDLE;
             }
 
             vkCmdBindDescriptorSets(

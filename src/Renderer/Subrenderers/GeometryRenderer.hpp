@@ -19,11 +19,13 @@ namespace Bonsai
         RenderManager* _renderManager = nullptr;
 
         //-- Render data --//
+        GraphicsHandle<GraphicsDescriptorSetLayout> _bindlessDescriptorSetLayout = nullptr;
         GraphicsHandle<GraphicsDescriptorSetLayout> _sceneDataDescriptorSetLayout = nullptr;
         GraphicsHandle<GraphicsPipelineLayout> _renderPipelineLayout = nullptr;
         GraphicsHandle<GraphicsRenderPipeline> _unlitRenderPipeline = nullptr;
 
         //-- Transient data --//
+        GraphicsHandle<GraphicsDescriptorSet> _bindlessDescriptorSet = nullptr;
         GraphicsHandle<GraphicsDescriptorSet> _sceneDataDescriptorSet = nullptr;
     };
 } // namespace Bonsai
