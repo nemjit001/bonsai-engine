@@ -1,6 +1,7 @@
 #include "CameraControllerSystem.hpp"
 
 #include <cassert>
+#include <Core/Logger.hpp>
 #include "Input/InputManager.hpp"
 #include "Components/CameraComponent.hpp"
 #include "Components/TransformComponent.hpp"
@@ -21,8 +22,13 @@ namespace Bonsai
 
         // Get components for first camera
         entt::entity const firstCamera = cameraView.front();
-        auto& transformComponent = registry.get<TransformComponent>(firstCamera);
+        if (firstCamera == entt::null)
+        {
+            SPDLOG_WARN("No camera entity in the scene!");
+            return;
+        }
 
+        auto& transformComponent = registry.get<TransformComponent>(firstCamera);
         if (_inputManager->IsButtonPressed(MouseButton_Right))
         {
             Move(deltaTime, transformComponent);

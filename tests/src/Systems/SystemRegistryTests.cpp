@@ -34,9 +34,9 @@ TEST(SystemRegistryTests, TestAddSystem)
 
     // Create a wrapping ECS system to track mock calls
     Bonsai::SystemRegistry systemRegistry{};
-    systemRegistry.AddSystem<ECSSystemWrapper>(&mockSystem);
+    systemRegistry.AddSystem<Bonsai::Schedule::Init, ECSSystemWrapper>(&mockSystem);
 
     // Run all systems using an empty registry
     entt::registry emptyRegistry{};
-    systemRegistry.RunSystems(0.0, emptyRegistry);
+    systemRegistry.RunSystems(Bonsai::Schedule::Init, 0.0, emptyRegistry);
 }

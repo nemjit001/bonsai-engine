@@ -6,17 +6,10 @@
 
 namespace Bonsai
 {
-    class SystemRegistry;
-
     /// @brief The Scene contains an ECS registry that holds all entities in the scene.
     class Scene
     {
     public:
-        /// @brief Tick the scene using a system registry.
-        /// @param deltaTime Time delta between ticks in seconds.
-        /// @param systemRegistry System registry to use for scene updates.
-        void Tick(double deltaTime, SystemRegistry const& systemRegistry);
-
         /// @brief Clear the scene data, resulting in an empty scene.
         void Clear();
 

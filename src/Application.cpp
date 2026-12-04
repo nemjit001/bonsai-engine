@@ -60,11 +60,15 @@ namespace Bonsai
         }
 
         // Register ECS systems
-        _systemRegistry.AddSystem<CameraInitSystem>();
-        _systemRegistry.AddSystem<CameraControllerSystem>(&_inputManager);
-        _systemRegistry.AddSystem<SyncRenderWorldSystem>(&_renderManager);
-        _systemRegistry.AddSystem<UploadRenderWorldSystem>(&_renderManager);
-        _systemRegistry.AddSystem<GeometryRenderSystem>(&_renderManager);
+        _systemRegistry.AddSystem<Schedule::Init, CameraInitSystem>();
+        _systemRegistry.AddSystem<Schedule::Tick, CameraControllerSystem>(&_inputManager);
+        _systemRegistry.AddSystem<Schedule::Extract, SyncRenderWorldSystem>(&_renderManager);
+        _systemRegistry.AddSystem<Schedule::PreRender, UploadRenderWorldSystem>(&_renderManager);
+        _systemRegistry.AddSystem<Schedule::Render, GeometryRenderSystem>(&_renderManager);
+
+        // Run init systems once
+        Scene& scene = _sceneManager.GetActiveScene();
+        _systemRegistry.RunSystems(Schedule::Init, 0.0, scene.GetRegistry());
 
         // Initialized!
         SPDLOG_INFO("Initialized Bonsai!");
@@ -109,23 +113,27 @@ namespace Bonsai
 
     void Application::Tick(double deltaTime)
     {
-        // Update input state buffers
+        // Tick input manager & pump platform message loop
         _inputManager.Update();
-
-        // Pump platform message loop
         PumpMessages();
 
-        // Start a new frame
-        if (!_renderManager.StartFrame()) {
-            return;
-        }
-
-        // Tick the scene using the system registry
+        // Run update systems
         Scene& scene = _sceneManager.GetActiveScene();
-        scene.Tick(deltaTime, _systemRegistry);
+        _systemRegistry.RunSystems(Schedule::PreTick, deltaTime, scene.GetRegistry());
+        _systemRegistry.RunSystems(Schedule::Tick, deltaTime, scene.GetRegistry());
+        _systemRegistry.RunSystems(Schedule::PostTick, deltaTime, scene.GetRegistry());
+        _systemRegistry.RunSystems(Schedule::Extract, deltaTime, scene.GetRegistry());
 
-        // Render the current frame
-        _renderManager.RenderFrame();
+        // Render frame
+        if (_renderManager.StartFrame())
+        {
+            // Run render systems
+            _systemRegistry.RunSystems(Schedule::PreRender, deltaTime, scene.GetRegistry());
+            _systemRegistry.RunSystems(Schedule::Render, deltaTime, scene.GetRegistry());
+
+            // Render the current frame
+            _renderManager.RenderFrame();
+        }
     }
 
     AppResult Application::Run()
