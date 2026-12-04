@@ -11,11 +11,14 @@
 #include "Assets/AssetHandle.hpp"
 #include "Assets/Material.hpp"
 #include "Assets/Mesh.hpp"
+#include "Assets/Texture.hpp"
 #include "Renderer/ShaderTypes.hpp"
 
 namespace Bonsai
 {
     using MeshId = uint32_t;
+    using SamplerId = uint32_t;
+    using TextureId = uint32_t;
     using MaterialId = uint32_t;
     using CameraId = uint32_t;
     using RenderObjectId = uint32_t;
@@ -29,6 +32,13 @@ namespace Bonsai
         uint32_t materialCount;
         GraphicsHandle<GraphicsBuffer> vertexBuffer;
         GraphicsHandle<GraphicsBuffer> indexBuffer;
+    };
+
+    /// @brief Bonsai texture representation for rendering.
+    struct RenderTexture
+    {
+        GraphicsHandle<GraphicsTexture> texture;
+        GraphicsHandle<GraphicsTextureView> view;
     };
 
     /// @brief Sort key for geometry draws in the render queue.
@@ -57,6 +67,7 @@ namespace Bonsai
     class RenderWorld
     {
     public:
+        /// @brief Clear the render world data.
         void Clear();
 
     public:
@@ -64,18 +75,26 @@ namespace Bonsai
         std::unordered_map<AssetHandle<Mesh>, MeshId> geometryCache;
         std::vector<RenderMesh> renderMeshes;
 
-        //-- entity storage --//
+        //-- Sampler storage --//
+        std::unordered_map<AssetHandle<Texture>, SamplerId> samplerCache;        
+        std::vector<GraphicsHandle<GraphicsSampler>> samplers;
+
+        //-- Texture storage --//
+        std::unordered_map<AssetHandle<Texture>, TextureId> textureCache;
+        std::vector<RenderTexture> textures;
+
+        //-- Entity storage --//
         std::unordered_map<entt::entity, CameraId> entityToCamera;
         std::unordered_map<entt::entity, RenderObjectId> entityToRenderObject;
 
-        //-- host side data buffers --//
+        //-- Host side data buffers --//
         std::vector<Shader::Mesh> meshes;                   //< Mesh shader data
         std::vector<Shader::SubMesh> subMeshes;             //< SubMesh shader data
         std::vector<Shader::Material> materials;            //< Material shader data
         std::vector<Shader::Camera> cameras;                //< Camera shader data
         std::vector<Shader::RenderObject> renderObjects;    //< Render object shader data
 
-        //-- device side data buffers --//
+        //-- Device side data buffers --//
         SizedGraphicsBuffer meshBuffer;
         SizedGraphicsBuffer subMeshBuffer;
         SizedGraphicsBuffer materialBuffer;

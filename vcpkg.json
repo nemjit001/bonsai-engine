@@ -5,6 +5,7 @@
     "entt",
     "shader-slang",
     "spdlog",
+    "stb",
     "tinyobjloader"
   ]
 }

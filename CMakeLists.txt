@@ -14,8 +14,9 @@ find_package(cereal CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(EnTT CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
-find_package(spdlog CONFIG REQUIRED)
 find_package(slang CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
+find_package(Stb REQUIRED)
 find_package(tinyobjloader CONFIG REQUIRED)
 find_package(volk CONFIG REQUIRED)
 
@@ -142,6 +143,7 @@ target_sources(BonsaiEngineLib
         src/Assets/AssetType.hpp
         src/Assets/Material.hpp
         src/Assets/Mesh.hpp
+        src/Assets/Texture.hpp
         src/Input/InputManager.hpp
         src/Camera/Camera.hpp
         src/Renderer/RenderManager.hpp
@@ -169,6 +171,11 @@ target_sources(BonsaiEngineLib
         src/Assets/AssetImporter.cpp
         src/Assets/Material.cpp
         src/Assets/Mesh.cpp
+        src/Assets/Texture.cpp
+        src/Assets/Importers/StbImageTextureImporter.cpp
+        src/Assets/Importers/StbImageTextureImporter.hpp
+        src/Assets/Importers/TinyObjMeshImporter.cpp
+        src/Assets/Importers/TinyObjMeshImporter.hpp
         src/Input/InputManager.cpp
         src/Camera/Camera.cpp
         src/Renderer/RenderManager.cpp
@@ -204,6 +211,10 @@ target_link_libraries(BonsaiEngineLib
         cereal::cereal
         EnTT::EnTT
         SDL3::SDL3
+)
+target_include_directories(BonsaiEngineLib
+    PRIVATE
+        ${Stb_INCLUDE_DIR}
 )
 
 # Set up bonsai engine binary target

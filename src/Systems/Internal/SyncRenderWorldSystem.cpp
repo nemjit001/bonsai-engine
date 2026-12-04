@@ -95,11 +95,16 @@ namespace Bonsai
             {
                 auto const material = materials[i].Get();
 
+                // TODO(nemjit001): Read texture bindings from texture & sampler caches using texture handles
                 MaterialId const materialId = renderMesh.materialOffset + i;
                 Shader::Material& materialData = renderWorld.materials[materialId];
-                materialData.albedo = material->GetAlbedo();
-                materialData.metallic = material->GetMetallic();
-                materialData.roughness = material->GetRoughness();
+                materialData.albedo = material->GetAlbedoValue();
+                materialData.metallic = material->GetMetallicValue();
+                materialData.roughness = material->GetRoughnessValue();
+                materialData.albedoMap = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
+                materialData.normalMap = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
+                materialData.metallicMap = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
+                materialData.roughnessMap = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
             }
         }
 

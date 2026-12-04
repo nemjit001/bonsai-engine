@@ -17,6 +17,22 @@ namespace Bonsai
         // Get graphics device
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
 
+        // Create bindless descriptor set layout
+        // FIXME(nemjit001): Determine sane upper bound for bindless descriptor sizes (query device?)
+        GraphicsDescriptorSetLayoutBinding bindlessDescriptorBindings[] = {
+            GraphicsDescriptorSetLayoutBinding{ 0, GraphicsDescriptorType_Sampler, 4096, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
+            GraphicsDescriptorSetLayoutBinding{ 1, GraphicsDescriptorType_SampledImage, 4096, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
+        };
+
+        GraphicsDescriptorSetLayoutDesc bindlessDescriptorSetLayoutDesc{};
+        bindlessDescriptorSetLayoutDesc.bindingCount = std::size(bindlessDescriptorBindings);
+        bindlessDescriptorSetLayoutDesc.bindings = bindlessDescriptorBindings;
+
+        _bindlessDescriptorSetLayout = graphicsDevice->CreateDescriptorSetLayout(bindlessDescriptorSetLayoutDesc);
+        if (_bindlessDescriptorSetLayout == nullptr) {
+            return false;
+        }
+
         // Create scene data descriptor set layout
         GraphicsDescriptorSetLayoutBinding sceneDataDescriptorBindings[] = {
             GraphicsDescriptorSetLayoutBinding{ 0, GraphicsDescriptorType_StorageBuffer, 1, GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment , nullptr },
@@ -41,9 +57,10 @@ namespace Bonsai
             GraphicsPushConstantRange{ GraphicsShaderStage_Vertex | GraphicsShaderStage_Fragment, 0, sizeof(Shader::DrawParams) },
         };
 
+        GraphicsDescriptorSetLayout* setLayouts[] = { _bindlessDescriptorSetLayout.Get(), _sceneDataDescriptorSetLayout.Get() };
         GraphicsPipelineLayoutDesc renderPipelineLayoutDesc{};
-        renderPipelineLayoutDesc.descriptorSetLayoutCount = 1;
-        renderPipelineLayoutDesc.descriptorSetLayouts = &_sceneDataDescriptorSetLayout;
+        renderPipelineLayoutDesc.descriptorSetLayoutCount = std::size(setLayouts);
+        renderPipelineLayoutDesc.descriptorSetLayouts = setLayouts;
         renderPipelineLayoutDesc.pushConstantRangeCount = std::size(pushConstantRanges);
         renderPipelineLayoutDesc.pushConstantRanges = pushConstantRanges;
 
@@ -109,6 +126,7 @@ namespace Bonsai
         _unlitRenderPipeline.Reset();
         _renderPipelineLayout.Reset();
         _sceneDataDescriptorSetLayout.Reset();
+        _bindlessDescriptorSetLayout.Reset();
     }
 
     void GeometryRenderer::PrepareRender(FrameContext* frameContext, RenderWorld const& renderWorld)
@@ -116,48 +134,115 @@ namespace Bonsai
         // Get graphics device
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
 
+        // Create bindless descriptor set
+        {
+            // Set up sampler bindings
+            size_t const samplerHeapSize = renderWorld.samplers.size();
+            std::vector<GraphicsDescriptorImageInfo> samplerDescriptorInfos(samplerHeapSize);
+            for (size_t i = 0; i < samplerHeapSize; i++)
+            {
+                GraphicsHandle<GraphicsSampler> const sampler = renderWorld.samplers[i];
+
+                GraphicsDescriptorImageInfo samplerDescriptorInfo{};
+                samplerDescriptorInfo.sampler = sampler.Get();
+                samplerDescriptorInfo.textureLayout = GraphicsTextureLayout_Undefined;
+                samplerDescriptorInfo.textureView = nullptr;
+
+                samplerDescriptorInfos[i] = samplerDescriptorInfo;
+            }
+
+            // Set up texture bindings
+            size_t const textureHeapSize = renderWorld.textures.size();
+            std::vector<GraphicsDescriptorImageInfo> textureDescriptorInfos(textureHeapSize);
+            for (size_t i = 0; i < textureHeapSize; i++)
+            {
+                GraphicsHandle<GraphicsTextureView> const textureView = renderWorld.textures[i].view;
+
+                GraphicsDescriptorImageInfo textureDescriptorInfo{};
+                textureDescriptorInfo.sampler = nullptr;
+                textureDescriptorInfo.textureLayout = GraphicsTextureLayout_ShaderReadOnly;
+                textureDescriptorInfo.textureView = textureView.Get();
+
+                textureDescriptorInfos[i] = textureDescriptorInfo;
+            }
+
+            if (samplerHeapSize > 0 && textureHeapSize > 0)
+            {
+                // Create bindless descriptor set with heap data
+                GraphicsDescriptorSetBinding sceneDescriptorSetBindings[] = {
+                    GraphicsDescriptorSetBinding{ 0, 0, static_cast<uint32_t>(samplerHeapSize), GraphicsDescriptorType_Sampler, nullptr, samplerDescriptorInfos.data() },
+                    GraphicsDescriptorSetBinding{ 1, 0, static_cast<uint32_t>(textureHeapSize), GraphicsDescriptorType_SampledImage, nullptr, textureDescriptorInfos.data() },
+                };
+
+                GraphicsDescriptorSetDesc bindlessDescriptorSetDesc{};
+                bindlessDescriptorSetDesc.descriptorSetLayout = _bindlessDescriptorSetLayout.Get();
+                bindlessDescriptorSetDesc.bindingCount = std::size(sceneDescriptorSetBindings);
+                bindlessDescriptorSetDesc.bindings = sceneDescriptorSetBindings;
+
+                _bindlessDescriptorSet = graphicsDevice->CreateDescriptorSet(frameContext, bindlessDescriptorSetDesc);
+                if (_bindlessDescriptorSet == nullptr) {
+                    SPDLOG_WARN("Failed to create bindless descriptor set");
+                }
+            }
+            else
+            {
+                // Create empty dummy empty descriptor set
+                GraphicsDescriptorSetDesc bindlessDescriptorSetDesc{};
+                bindlessDescriptorSetDesc.descriptorSetLayout = _bindlessDescriptorSetLayout.Get();
+                bindlessDescriptorSetDesc.bindingCount = 0;
+                bindlessDescriptorSetDesc.bindings = nullptr;
+
+                _bindlessDescriptorSet = graphicsDevice->CreateDescriptorSet(frameContext, bindlessDescriptorSetDesc);
+                if (_bindlessDescriptorSet == nullptr) {
+                    SPDLOG_WARN("Failed to create dummy empty bindless descriptor set");
+                }
+            }
+        }
+
         // Create scene descriptor set
-        GraphicsDescriptorBufferInfo meshBufferInfo{};
-        meshBufferInfo.buffer = renderWorld.meshBuffer.buffer.Get();
-        meshBufferInfo.offset = 0;
-        meshBufferInfo.range = renderWorld.meshBuffer.size;
+        {
+            GraphicsDescriptorBufferInfo meshBufferInfo{};
+            meshBufferInfo.buffer = renderWorld.meshBuffer.buffer.Get();
+            meshBufferInfo.offset = 0;
+            meshBufferInfo.range = renderWorld.meshBuffer.size;
 
-        GraphicsDescriptorBufferInfo subMeshBufferInfo{};
-        subMeshBufferInfo.buffer = renderWorld.subMeshBuffer.buffer.Get();
-        subMeshBufferInfo.offset = 0;
-        subMeshBufferInfo.range = renderWorld.subMeshBuffer.size;
+            GraphicsDescriptorBufferInfo subMeshBufferInfo{};
+            subMeshBufferInfo.buffer = renderWorld.subMeshBuffer.buffer.Get();
+            subMeshBufferInfo.offset = 0;
+            subMeshBufferInfo.range = renderWorld.subMeshBuffer.size;
 
-        GraphicsDescriptorBufferInfo materialBufferInfo{};
-        materialBufferInfo.buffer = renderWorld.materialBuffer.buffer.Get();
-        materialBufferInfo.offset = 0;
-        materialBufferInfo.range = renderWorld.materialBuffer.size;
-        
-        GraphicsDescriptorBufferInfo cameraBufferInfo{};
-        cameraBufferInfo.buffer = renderWorld.cameraBuffer.buffer.Get();
-        cameraBufferInfo.offset = 0;
-        cameraBufferInfo.range = renderWorld.cameraBuffer.size;
+            GraphicsDescriptorBufferInfo materialBufferInfo{};
+            materialBufferInfo.buffer = renderWorld.materialBuffer.buffer.Get();
+            materialBufferInfo.offset = 0;
+            materialBufferInfo.range = renderWorld.materialBuffer.size;
+            
+            GraphicsDescriptorBufferInfo cameraBufferInfo{};
+            cameraBufferInfo.buffer = renderWorld.cameraBuffer.buffer.Get();
+            cameraBufferInfo.offset = 0;
+            cameraBufferInfo.range = renderWorld.cameraBuffer.size;
 
-        GraphicsDescriptorBufferInfo renderObjectBufferInfo{};
-        renderObjectBufferInfo.buffer = renderWorld.renderObjectBuffer.buffer.Get();
-        renderObjectBufferInfo.offset = 0;
-        renderObjectBufferInfo.range =  renderWorld.renderObjectBuffer.size;
+            GraphicsDescriptorBufferInfo renderObjectBufferInfo{};
+            renderObjectBufferInfo.buffer = renderWorld.renderObjectBuffer.buffer.Get();
+            renderObjectBufferInfo.offset = 0;
+            renderObjectBufferInfo.range =  renderWorld.renderObjectBuffer.size;
 
-        GraphicsDescriptorSetBinding sceneDescriptorSetBindings[] = {
-            GraphicsDescriptorSetBinding{ 0, 0, 1, GraphicsDescriptorType_StorageBuffer, &meshBufferInfo, nullptr },
-            GraphicsDescriptorSetBinding{ 1, 0, 1, GraphicsDescriptorType_StorageBuffer, &subMeshBufferInfo, nullptr },
-            GraphicsDescriptorSetBinding{ 2, 0, 1, GraphicsDescriptorType_StorageBuffer, &materialBufferInfo, nullptr },
-            GraphicsDescriptorSetBinding{ 3, 0, 1, GraphicsDescriptorType_StorageBuffer, &cameraBufferInfo, nullptr },
-            GraphicsDescriptorSetBinding{ 4, 0, 1, GraphicsDescriptorType_StorageBuffer, &renderObjectBufferInfo, nullptr },
-        };
+            GraphicsDescriptorSetBinding sceneDescriptorSetBindings[] = {
+                GraphicsDescriptorSetBinding{ 0, 0, 1, GraphicsDescriptorType_StorageBuffer, &meshBufferInfo, nullptr },
+                GraphicsDescriptorSetBinding{ 1, 0, 1, GraphicsDescriptorType_StorageBuffer, &subMeshBufferInfo, nullptr },
+                GraphicsDescriptorSetBinding{ 2, 0, 1, GraphicsDescriptorType_StorageBuffer, &materialBufferInfo, nullptr },
+                GraphicsDescriptorSetBinding{ 3, 0, 1, GraphicsDescriptorType_StorageBuffer, &cameraBufferInfo, nullptr },
+                GraphicsDescriptorSetBinding{ 4, 0, 1, GraphicsDescriptorType_StorageBuffer, &renderObjectBufferInfo, nullptr },
+            };
 
-        GraphicsDescriptorSetDesc sceneDescriptorSetDesc{};
-        sceneDescriptorSetDesc.descriptorSetLayout = _sceneDataDescriptorSetLayout.Get();
-        sceneDescriptorSetDesc.bindingCount = std::size(sceneDescriptorSetBindings);
-        sceneDescriptorSetDesc.bindings = sceneDescriptorSetBindings;
+            GraphicsDescriptorSetDesc sceneDescriptorSetDesc{};
+            sceneDescriptorSetDesc.descriptorSetLayout = _sceneDataDescriptorSetLayout.Get();
+            sceneDescriptorSetDesc.bindingCount = std::size(sceneDescriptorSetBindings);
+            sceneDescriptorSetDesc.bindings = sceneDescriptorSetBindings;
 
-        _sceneDataDescriptorSet = graphicsDevice->CreateDescriptorSet(frameContext, sceneDescriptorSetDesc);
-        if (_sceneDataDescriptorSet == nullptr) {
-            SPDLOG_WARN("Failed to create scene descriptor set");
+            _sceneDataDescriptorSet = graphicsDevice->CreateDescriptorSet(frameContext, sceneDescriptorSetDesc);
+            if (_sceneDataDescriptorSet == nullptr) {
+                SPDLOG_WARN("Failed to create scene descriptor set");
+            }
         }
     }
 
@@ -240,7 +325,9 @@ namespace Bonsai
 
             // Bind pipeline state
             commandBuffer->BindRenderPipeline(_unlitRenderPipeline.Get());
-            commandBuffer->BindRenderDescriptorSets(_renderPipelineLayout.Get(), 0, &_sceneDataDescriptorSet, 1);
+
+            GraphicsDescriptorSet* descriptorSets[] = { _bindlessDescriptorSet.Get(), _sceneDataDescriptorSet.Get() };
+            commandBuffer->BindRenderDescriptorSets(_renderPipelineLayout.Get(), 0, descriptorSets, 2);
 
             // Record draw commands
             uint32_t lastObjectId = UINT32_MAX;
@@ -293,5 +380,6 @@ namespace Bonsai
     void GeometryRenderer::PostRender()
     {
         _sceneDataDescriptorSet.Reset();
+        _bindlessDescriptorSet.Reset();
     }
 } // namespace Bonsai

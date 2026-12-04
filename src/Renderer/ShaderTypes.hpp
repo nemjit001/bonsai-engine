@@ -7,6 +7,16 @@
 
 namespace Bonsai::Shader
 {
+    /// @brief Unused resource binding ID.
+    static constexpr uint32_t UNUSED_RESOURCE_ID = ~0u;
+
+    /// @brief Texture binding shader data.
+    struct TextureBinding
+    {
+        alignas(4) uint32_t samplerId;
+        alignas(4) uint32_t textureId;
+    };
+
     /// @brief The Camera is a shader type that contains camera data.
     struct Camera
     {
@@ -36,6 +46,10 @@ namespace Bonsai::Shader
         alignas(16) glm::vec3 albedo;
         alignas(4) float metallic;
         alignas(4) float roughness;
+        alignas(4) TextureBinding albedoMap;
+        alignas(4) TextureBinding normalMap;
+        alignas(4) TextureBinding metallicMap;
+        alignas(4) TextureBinding roughnessMap;
     };
 
     /// @brief The RenderObject is a shader type that contains render object data.

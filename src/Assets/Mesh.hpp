@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <vector>
 #include <Math/Math.hpp>
-#include "Assets/AssetType.hpp"
 #include "Assets/AssetHandle.hpp"
+#include "Assets/AssetType.hpp"
 #include "Assets/Material.hpp"
 
 namespace Bonsai

@@ -44,7 +44,6 @@ namespace Bonsai
         if (_graphicsDevice == nullptr)
         {
             SPDLOG_ERROR("Failed to create graphics device");
-            SDL_DestroyWindow(_window);
             return false;
         }
 
@@ -63,8 +62,6 @@ namespace Bonsai
         if (_swapchain == nullptr)
         {
             SPDLOG_ERROR("Failed to create graphics swapchain");
-            GraphicsDevice::Destroy(_graphicsDevice);
-            SDL_DestroyWindow(_window);
             return false;
         }
 
@@ -72,8 +69,6 @@ namespace Bonsai
         if (!CreateRenderTargets(Extent2D{ initInfo.defaultWindowWidth, initInfo.defaultWindowHeight }))
         {
             SPDLOG_ERROR("Failed to create render targets");
-            GraphicsDevice::Destroy(_graphicsDevice);
-            SDL_DestroyWindow(_window);
             return false;
         }
 
@@ -85,8 +80,6 @@ namespace Bonsai
         {
             SPDLOG_ERROR("Failed to initialize sub renderers");
             ShaderCompiler::Destroy(shaderCompiler);
-            GraphicsDevice::Destroy(_graphicsDevice);
-            SDL_DestroyWindow(_window);
             return false;
         }
 
@@ -96,21 +89,26 @@ namespace Bonsai
 
     void RenderManager::Shutdown()
     {
-        // Wait for device to be idle
-        _graphicsDevice->WaitForIdle();
+        if (_graphicsDevice != nullptr)
+        {
+            // Wait for device to be idle
+            _graphicsDevice->WaitForIdle();
 
-        // Shut down sub renderers
-        _presentRenderer.Shutdown();
-        _geometryRenderer.Shutdown();
+            // Shut down sub renderers
+            _presentRenderer.Shutdown();
+            _geometryRenderer.Shutdown();
 
-        // Clean up shared render state
-        DestroyRenderTargets();
+            // Clean up shared render state
+            DestroyRenderTargets();
 
-        // Clear render world
-        _renderWorld.Clear();
+            // Clear render world
+            _renderWorld.Clear();
 
-        // Clean up device and swapchain
-        _swapchain.Reset();
+            // Destroy swapchain
+            _swapchain.Reset();
+        }
+
+        // Clean up device and window
         Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
         SDL_DestroyWindow(_window);
     }
