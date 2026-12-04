@@ -42,7 +42,7 @@ namespace Bonsai
 
     public:
         /// @brief Run the application.
-        /// @return 
+        /// @return The application result.
         AppResult Run();
 
     private:
