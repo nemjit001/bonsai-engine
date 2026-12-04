@@ -158,11 +158,11 @@ target_sources(BonsaiEngineLib
         src/Components/TransformComponent.hpp
         src/Systems/ECSSystem.hpp
         src/Systems/SystemRegistry.hpp
-        src/Systems/Internal/CameraControllerSystem.hpp
-        src/Systems/Internal/CameraInitSystem.hpp
-        src/Systems/Internal/GeometryRenderSystem.hpp
-        src/Systems/Internal/SyncRenderWorldSystem.hpp
-        src/Systems/Internal/UploadRenderWorldSystem.hpp
+        src/Systems/InitSystems/CameraInitSystem.hpp
+        src/Systems/TickSystems/CameraControllerSystem.hpp
+        src/Systems/ExtractSystems/SyncRenderWorldSystem.hpp
+        src/Systems/PreRenderSystems/UploadRenderWorldSystem.hpp
+        src/Systems/RenderSystems/GeometryRenderSystem.hpp
         src/Scene/Scene.hpp
         src/Scene/SceneManager.hpp
         src/Application/FileDropHandler.hpp
@@ -187,11 +187,11 @@ target_sources(BonsaiEngineLib
         src/Components/ParentComponent.cpp
         src/Components/TransformComponent.cpp
         src/Systems/SystemRegistry.cpp
-        src/Systems/Internal/CameraControllerSystem.cpp
-        src/Systems/Internal/CameraInitSystem.cpp
-        src/Systems/Internal/GeometryRenderSystem.cpp
-        src/Systems/Internal/SyncRenderWorldSystem.cpp
-        src/Systems/Internal/UploadRenderWorldSystem.cpp
+        src/Systems/InitSystems/CameraInitSystem.cpp
+        src/Systems/TickSystems/CameraControllerSystem.cpp
+        src/Systems/ExtractSystems/SyncRenderWorldSystem.cpp
+        src/Systems/PreRenderSystems/UploadRenderWorldSystem.cpp
+        src/Systems/RenderSystems/GeometryRenderSystem.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp
         src/Application/FileDropHandler.cpp

@@ -3,11 +3,11 @@
 #include <SDL3/SDL.h>
 #include <Core/HighResTimer.hpp>
 #include <Core/Logger.hpp>
-#include "Systems/Internal/CameraControllerSystem.hpp"
-#include "Systems/Internal/CameraInitSystem.hpp"
-#include "Systems/Internal/GeometryRenderSystem.hpp"
-#include "Systems/Internal/SyncRenderWorldSystem.hpp"
-#include "Systems/Internal/UploadRenderWorldSystem.hpp"
+#include "Systems/InitSystems/CameraInitSystem.hpp"
+#include "Systems/TickSystems/CameraControllerSystem.hpp"
+#include "Systems/ExtractSystems/SyncRenderWorldSystem.hpp"
+#include "Systems/PreRenderSystems/UploadRenderWorldSystem.hpp"
+#include "Systems/RenderSystems/GeometryRenderSystem.hpp"
 #include "Application/FileDropHandler.hpp"
 
 namespace Bonsai
