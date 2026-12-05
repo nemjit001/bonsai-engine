@@ -19,8 +19,6 @@ namespace Bonsai
         void Run(double deltaTime, entt::registry& registry) override final;
 
     private:
-        void UploadGeometry(RenderWorld& renderWorld);
-
         void UploadSceneData(RenderWorld& renderWorld);
 
     private:
