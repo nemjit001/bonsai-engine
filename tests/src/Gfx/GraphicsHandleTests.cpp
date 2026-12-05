@@ -8,6 +8,7 @@ TEST(GraphicsHandleTests, TestNullHandle)
     EXPECT_EQ(handle.GetRefCount(), 0);
     EXPECT_EQ(handle.Get(), nullptr);
     EXPECT_EQ(handle, nullptr);
+    EXPECT_EQ(!handle, handle == nullptr);
 }
 
 TEST(GraphicsHandleTests, TestTrivialHandle)
@@ -16,6 +17,7 @@ TEST(GraphicsHandleTests, TestTrivialHandle)
     EXPECT_EQ(handle.GetRefCount(), 1);
     EXPECT_NE(handle.Get(), nullptr);
     EXPECT_NE(handle, nullptr);
+    EXPECT_FALSE(!handle);
 
     // Test scoping rules
     {

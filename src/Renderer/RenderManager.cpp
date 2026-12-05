@@ -16,25 +16,6 @@ namespace Bonsai
         _framesInFlight = std::clamp(initInfo.framesInFlight, MinFramesInFlight, MaxFramesInFlight);
         SPDLOG_TRACE("Using {} buffered frames", _framesInFlight);
 
-        // Set the window flags
-        SDL_WindowFlags const windowFlags = SDL_WINDOW_RESIZABLE
-            | SDL_WINDOW_HIGH_PIXEL_DENSITY
-            | SDL_WINDOW_VULKAN; // FIXME(nemjit001): Determine window flags based on render backend
-
-        // Create the window
-        SPDLOG_TRACE("Creating application window");
-        _window = SDL_CreateWindow(
-            initInfo.defaultWindowTitle,
-            initInfo.defaultWindowWidth,
-            initInfo.defaultWindowHeight,
-            windowFlags
-        );
-        if (_window == nullptr)
-        {
-            SPDLOG_ERROR("Failed to create application window");
-            return false;
-        }
-
         // Create a graphics device
         SPDLOG_TRACE("Creating graphics device");
         GraphicsDeviceDesc graphicsDeviceDesc{};
@@ -47,131 +28,76 @@ namespace Bonsai
             return false;
         }
 
-        // Create a swapchain
-        SPDLOG_TRACE("Creating graphics swapchain");
-        GraphicsSwapchainDesc swapchainDesc{};
-        swapchainDesc.window = _window;
-        swapchainDesc.preferredformat = GraphicsFormat_RGBA8_UNorm_SRGB;
-        swapchainDesc.fallbackFormat = GraphicsFormat_BGRA8_UNorm_SRGB;
-        swapchainDesc.width = initInfo.defaultWindowWidth;
-        swapchainDesc.height = initInfo.defaultWindowHeight;
-        swapchainDesc.syncInterval = 0;
-        swapchainDesc.allowTearing = false;
-
-        _swapchain = _graphicsDevice->CreateSwapchain(swapchainDesc);
-        if (_swapchain == nullptr)
+        // Create window
+        std::optional<Window> window = CreateWindow(initInfo.defaultWindowTitle, initInfo.defaultWindowWidth, initInfo.defaultWindowHeight);
+        if (!window.has_value())
         {
-            SPDLOG_ERROR("Failed to create graphics swapchain");
+            SPDLOG_ERROR("Failed to create window");
             return false;
         }
+        _window = window.value();
 
-        // Create up render targets
-        if (!CreateRenderTargets(Extent2D{ initInfo.defaultWindowWidth, initInfo.defaultWindowHeight }))
-        {
-            SPDLOG_ERROR("Failed to create render targets");
-            return false;
-        }
-
-        // Initialize sub renderers
-        ShaderCompiler* shaderCompiler = ShaderCompiler::TryCreate();
-        shaderCompiler->SetCompileTarget(ShaderCompileTarget_Vulkan13); // FIXME(nemjit001): Set shader compile target based on selected render backend
-        if (!_geometryRenderer.Initialize(this, shaderCompiler)
-            || !_presentRenderer.Initialize(this, shaderCompiler))
-        {
-            SPDLOG_ERROR("Failed to initialize sub renderers");
-            ShaderCompiler::Destroy(shaderCompiler);
-            return false;
-        }
-
-        ShaderCompiler::Destroy(shaderCompiler);
         return true;
     }
 
     void RenderManager::Shutdown()
     {
-        if (_graphicsDevice != nullptr)
-        {
-            // Wait for device to be idle
+        // Wait for device to be idle
+        if (_graphicsDevice != nullptr) {
             _graphicsDevice->WaitForIdle();
-
-            // Shut down sub renderers
-            _presentRenderer.Shutdown();
-            _geometryRenderer.Shutdown();
-
-            // Clean up shared render state
-            DestroyRenderTargets();
-
-            // Clear render world
-            _renderWorld.Clear();
-
-            // Destroy swapchain
-            _swapchain.Reset();
         }
 
-        // Clean up device and window
+        _renderWorld.Clear();
+        DestroyWindow(_window);
         Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
-        SDL_DestroyWindow(_window);
     }
     
     void RenderManager::HandlePlatformEvent(SDL_Event const& event)
     {
-        if (event.type == SDL_EVENT_WINDOW_RESIZED)
+        switch (event.type)
         {
-            Extent2D const extent = GetWindowResolution();
-            HandleWindowResize(extent);
-        }
-        else if (event.type == SDL_EVENT_WINDOW_RESTORED)
-        {
-            Extent2D const extent = GetWindowResolution();
-            HandleWindowResize(extent);
+        case SDL_EVENT_WINDOW_RESIZED: {
+            if (event.window.windowID == _window.platformWindowId)
+            {
+                Extent2D const extent = GetWindowSize(_window);
+                HandleWindowResize(_window, extent);
+            }
+        } break;
+        case SDL_EVENT_WINDOW_MINIMIZED: {
+            if (event.window.windowID == _window.platformWindowId) {
+                HandleWindowResize(_window, {0, 0});
+            }
+        } break;
+        case SDL_EVENT_WINDOW_RESTORED: {
+            if (event.window.windowID == _window.platformWindowId)
+            {
+                Extent2D const extent = GetWindowSize(_window);
+                HandleWindowResize(_window, extent);
+            }
+        } break;
+        default:
+            break;
         }
     }
 
     bool RenderManager::StartFrame()
     {
-        // Try to start a new frame
-        _activeFrame = _graphicsDevice->StartFrame(&_swapchain, 1);
-        if (!_activeFrame) {
+        // Cannot start a frame fora minimized window
+        if (_window.isMinimized) {
             return false;
         }
 
-        return true;
+        GraphicsSwapchain* swapchains[] = { _window.swapchain.Get(), };
+        _activeFrame = _graphicsDevice->StartFrame(swapchains, 1);
+        return _activeFrame != nullptr;
     }
 
     void RenderManager::RenderFrame()
     {
-        // Get render extent and render world
-        Extent2D const renderExtent = GetWindowResolution();
-        RenderWorld const& renderWorld = GetRenderWorld();
-
-        // Prepare for render
-        _geometryRenderer.PrepareRender(_activeFrame, renderWorld);
-        _presentRenderer.PrepareRender(_activeFrame, renderWorld);
-
-        // Render
-        _geometryRenderer.Render(_activeFrame, renderExtent, renderWorld);
-        _presentRenderer.Render(_activeFrame, renderExtent, renderWorld);
-
-        // Submit the active frame
         _graphicsDevice->SubmitFrame(_activeFrame);
-
-        // Cleanup
-        _geometryRenderer.PostRender();
-        _presentRenderer.PostRender();
+        _activeFrame = nullptr;
     }
-
-    Extent2D RenderManager::GetWindowResolution() const
-    {
-        int32_t width = 0;
-        int32_t height = 0;
-        SDL_GetWindowSizeInPixels(_window, &width, &height);
-
-        return Extent2D {
-            static_cast<uint32_t>(width),
-            static_cast<uint32_t>(height),
-        };
-    }
-
+    
     uint32_t RenderManager::GetFramesInFlight() const
     {
         return _framesInFlight;
@@ -182,78 +108,70 @@ namespace Bonsai
         return _graphicsDevice->GetFrameId(_activeFrame);
     }
 
-    void RenderManager::HandleWindowResize(Extent2D const& windowSize)
+    std::optional<Window> RenderManager::CreateWindow(char const* title, uint32_t width, uint32_t height)
     {
-        if (windowSize.width == 0 || windowSize.height == 0) {
+        SPDLOG_TRACE("Creating window \"{}\" ({}x{})", title, width, height);
+        SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE
+            | SDL_WINDOW_HIGH_PIXEL_DENSITY
+            | SDL_WINDOW_VULKAN; // TODO(nemjit001): Set based on graphics backend
+
+        SDL_Window* platformWindow = SDL_CreateWindow(title, static_cast<int>(width), static_cast<int>(height), flags);
+        if (platformWindow == nullptr) {
+            return {};
+        }
+
+        GraphicsSwapchainDesc swapchainDesc{};
+        swapchainDesc.window = platformWindow;
+        swapchainDesc.preferredformat = GraphicsFormat_RGBA8_UNorm_SRGB;
+        swapchainDesc.fallbackFormat = GraphicsFormat_BGRA8_UNorm_SRGB;
+        swapchainDesc.width = width;
+        swapchainDesc.height = height;
+        swapchainDesc.syncInterval = 0;
+        swapchainDesc.allowTearing = false;
+
+        GraphicsHandle<GraphicsSwapchain> swapchain = _graphicsDevice->CreateSwapchain(swapchainDesc);
+        if (!swapchain)
+        {
+            SDL_DestroyWindow(platformWindow);
+            return {};
+        }
+
+        Window window{};
+        window.isMinimized = false;
+        window.platformWindowId = SDL_GetWindowID(platformWindow);
+        window.platformWindow = platformWindow;
+        window.swapchain = swapchain;
+
+        return window;
+    }
+
+    void RenderManager::DestroyWindow(Window& window)
+    {
+        window.swapchain.Reset();
+        SDL_DestroyWindow(window.platformWindow);
+    }
+
+    Extent2D RenderManager::GetWindowSize(Window const& window) const
+    {
+        if (window.platformWindow == nullptr) {
+            return { 0u, 0u };
+        }
+
+        int width = 0;
+        int height = 0;
+        SDL_GetWindowSizeInPixels(window.platformWindow, &width, &height);
+        return Extent2D{ static_cast<uint32_t>(width), static_cast<uint32_t>(height) };
+    }
+
+    void RenderManager::HandleWindowResize(Window& window, Extent2D const& windowSize)
+    {
+        if (windowSize.width == 0 || windowSize.height == 0)
+        {
+            window.isMinimized = true;
             return;
         }
 
         _graphicsDevice->WaitForIdle();
-        _graphicsDevice->ResizeSwapchain(_swapchain.Get(), windowSize.width, windowSize.height);
-        CreateRenderTargets(windowSize);
-    }
-
-    bool RenderManager::CreateRenderTargets(Extent2D const& extent)
-    {
-        SPDLOG_TRACE("Creating render targets");
-        if (extent.width == 0 || extent.height == 0) {
-            return false;
-        }
-
-        // Ensure old targets are destroyed
-        DestroyRenderTargets();
-
-        // Create color target
-        GraphicsTextureDesc colorTargetDesc{};
-        colorTargetDesc.heapType = GraphicsHeapType_Default;
-        colorTargetDesc.textureType = GraphicsTextureType_2D;
-        colorTargetDesc.textureFormat = GraphicsFormat_RGBA16_SFloat;
-        colorTargetDesc.width = extent.width;
-        colorTargetDesc.height = extent.height;
-        colorTargetDesc.depthOrLayers = 1;
-        colorTargetDesc.mipLevels = 1;
-        colorTargetDesc.sampleCount = 1;
-        colorTargetDesc.tilingMode = GraphicsTextureTiling_Optimal;
-        colorTargetDesc.usage = GraphicsTextureUsage_RenderTarget | GraphicsTextureUsage_SampledImage;
-
-        _colorTarget.target = _graphicsDevice->CreateTexture(colorTargetDesc);
-        _colorTarget.targetView = _graphicsDevice->CreateDefaultTextureView(_colorTarget.target.Get());
-        if (_colorTarget.target == nullptr || _colorTarget.targetView == nullptr)
-        {
-            DestroyRenderTargets();
-            return false;
-        }
-
-        // Create depth stencil target
-        GraphicsTextureDesc depthStencilTargetDesc{};
-        depthStencilTargetDesc.heapType = GraphicsHeapType_Default;
-        depthStencilTargetDesc.textureType = GraphicsTextureType_2D;
-        depthStencilTargetDesc.textureFormat = GraphicsFormat_D24_UNorm_S8_UInt;
-        depthStencilTargetDesc.width = extent.width;
-        depthStencilTargetDesc.height = extent.height;
-        depthStencilTargetDesc.depthOrLayers = 1;
-        depthStencilTargetDesc.mipLevels = 1;
-        depthStencilTargetDesc.sampleCount = 1;
-        depthStencilTargetDesc.tilingMode = GraphicsTextureTiling_Optimal;
-        depthStencilTargetDesc.usage = GraphicsTextureUsage_DepthStencilTarget;
-
-        _depthStencilTarget.target = _graphicsDevice->CreateTexture(depthStencilTargetDesc);
-        _depthStencilTarget.targetView = _graphicsDevice->CreateDefaultTextureView(_depthStencilTarget.target.Get());
-        if (_depthStencilTarget.target == nullptr || _depthStencilTarget.targetView == nullptr)
-        {
-            DestroyRenderTargets();
-            return false;
-        }
-
-        return true;
-    }
-
-    void RenderManager::DestroyRenderTargets()
-    {
-        _depthStencilTarget.targetView.Reset();
-        _depthStencilTarget.target.Reset();
-
-        _colorTarget.targetView.Reset();
-        _colorTarget.target.Reset();
+        _graphicsDevice->ResizeSwapchain(window.swapchain.Get(), windowSize.width, windowSize.height);
     }
 } // namespace Bonsai

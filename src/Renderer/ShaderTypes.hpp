@@ -63,9 +63,9 @@ namespace Bonsai::Shader
     struct DrawParams
     {
         alignas(4) uint32_t cameraId;
-        alignas(4) uint32_t objectId;
         alignas(4) uint32_t meshId;
         alignas(4) uint32_t subMeshId;
+        alignas(4) uint32_t objectId;
     };
 } // namespace Bonsai::Shader
 

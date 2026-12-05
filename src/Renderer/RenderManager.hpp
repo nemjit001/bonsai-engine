@@ -2,16 +2,13 @@
 #ifndef BONSAI_RENDER_MANAGER_HPP
 #define BONSAI_RENDER_MANAGER_HPP
 
+#include <optional>
 #include <SDL3/SDL.h>
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Renderer/RenderWorld.hpp"
-#include "Renderer/Subrenderers/GeometryRenderer.hpp"
-#include "Renderer/Subrenderers/PresentRenderer.hpp"
 
 namespace Bonsai
 {
-    class ShaderCompiler;
-
     /// @brief Render manager initialization info.
     struct RenderManagerInitInfo
     {
@@ -21,11 +18,13 @@ namespace Bonsai
         uint32_t framesInFlight;
     };
 
-    /// @brief The RenderTarget contains a texture/view pair for rendering to.
-    struct RenderTarget
+    /// @brief Window state for the render manager.
+    struct Window
     {
-        GraphicsHandle<GraphicsTexture> target;
-        GraphicsHandle<GraphicsTextureView> targetView;
+        bool isMinimized;
+        SDL_WindowID platformWindowId;
+        SDL_Window* platformWindow;
+        GraphicsHandle<GraphicsSwapchain> swapchain;
     };
 
     /// @brief The RenderManager manages high level render resource management and frame execution.
@@ -51,10 +50,6 @@ namespace Bonsai
         /// @brief Record the render commands for the current frame.
         void RenderFrame();
 
-        /// @brief Get the current window resolution.
-        /// @return The current window resolution in pixels.
-        Extent2D GetWindowResolution() const;
-
         /// @brief Get the number of frames in flight.
         /// @return The number of buffered frames.
         uint32_t GetFramesInFlight() const;
@@ -67,50 +62,41 @@ namespace Bonsai
         /// @return The stored graphics device.
         GraphicsDevice* GetGraphicsDevice() { return _graphicsDevice; }
 
-        /// @brief Get the swapchain for the render manager.
-        /// @return The stored swapchain.
-        GraphicsHandle<GraphicsSwapchain> GetSwapchain() { return _swapchain; }
-
-        /// @brief Get the color target for rendering.
-        /// @return The color target.
-        RenderTarget const& GetColorTarget() const { return _colorTarget; }
-
-        /// @brief Get the depth stencil target for rendering.
-        /// @return The depth stencil target.
-        RenderTarget const& GetDepthStencilTarget() const { return _depthStencilTarget; }
+        /// @brief Get the window size for the default window.
+        /// @return The window size in pixels.
+        Extent2D GetWindowSize() const { return GetWindowSize(_window); }
 
         /// @brief Get the active render world.
         /// @return The render world.
-        RenderWorld& GetRenderWorld() { return _renderWorld; }
+        RenderWorld& GetRenderWorld() { return _renderWorld; };
 
     private:
+        /// @brief Create a window for the render manager.
+        /// @param title Window title.
+        /// @param width Window width.
+        /// @param height Window height.
+        /// @return A created window on success.
+        std::optional<Window> CreateWindow(char const* title, uint32_t width, uint32_t height);
+
+        /// @brief Destroy a window.
+        /// @param window Window to destroy.
+        void DestroyWindow(Window& window);
+
+        /// @brief Get the window size for a window.
+        /// @param window Window to query the size for.
+        /// @return The window size in pixels.
+        Extent2D GetWindowSize(Window const& window) const;
+
         /// @brief Handle a window resize in the render manager.
         /// @param windowSize New window size.
-        void HandleWindowResize(Extent2D const& windowSize);
-
-        /// @brief Create render targets.
-        /// @param extent Render target extent.
-        /// @return A boolean indicating success.
-        bool CreateRenderTargets(Extent2D const& extent);
-
-        /// @brief Destroy render targets.
-        void DestroyRenderTargets();
+        void HandleWindowResize(Window& window, Extent2D const& windowSize);
 
     private:
         uint32_t _framesInFlight = 0;
-        SDL_Window* _window = nullptr;
         GraphicsDevice* _graphicsDevice = nullptr;
-        GraphicsHandle<GraphicsSwapchain> _swapchain = nullptr;
         FrameContext* _activeFrame = nullptr;
-        RenderWorld _renderWorld;
-
-        //-- Render targets --//
-        RenderTarget _colorTarget;
-        RenderTarget _depthStencilTarget;
-
-        //-- Sub renderers --//
-        GeometryRenderer _geometryRenderer;
-        PresentRenderer _presentRenderer;
+        Window _window = {};
+        RenderWorld _renderWorld = {};
     };
 } // namespace Bonsai
 
