@@ -146,6 +146,7 @@ target_sources(BonsaiEngineLib
         src/Assets/Texture.hpp
         src/Input/InputManager.hpp
         src/Camera/Camera.hpp
+        src/Renderer/GeometryCache.hpp
         src/Renderer/RenderManager.hpp
         src/Renderer/RenderWorld.hpp
         src/Renderer/ShaderTypes.hpp
@@ -175,6 +176,7 @@ target_sources(BonsaiEngineLib
         src/Assets/Importers/TinyObjMeshImporter.hpp
         src/Input/InputManager.cpp
         src/Camera/Camera.cpp
+        src/Renderer/GeometryCache.cpp
         src/Renderer/RenderManager.cpp
         src/Renderer/RenderWorld.cpp
         src/Components/CameraComponent.cpp

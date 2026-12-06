@@ -27,7 +27,9 @@ namespace Bonsai::Shader
     struct Mesh
     {
         alignas(4) uint32_t subMeshOffset;
+        alignas(4) uint32_t subMeshCount;
         alignas(4) uint32_t materialOffset;
+        alignas(4) uint32_t materialCount;
     };
 
     /// @brief The SubMesh is a shader type that contains sub-mesh data.

@@ -1,0 +1,258 @@
+#include "GeometryCache.hpp"
+
+#include <Core/Logger.hpp>
+
+namespace Bonsai
+{
+    MeshId GeometryCache::AddMesh(AssetHandle<Mesh> const& mesh)
+    {
+        if (!mesh.IsValid()) {
+            return INVALID_MESH_ID;
+        }
+
+        // Get mesh sub-mesh info
+        auto const& subMeshes = mesh->GetSubmeshes();
+        auto const& materials = mesh->GetMaterials();
+        size_t const subMeshCount = subMeshes.size();
+        size_t const materialCount = materials.size();
+
+        // Get mesh and sub-mesh ids
+        MeshId const meshId = AssignMeshId(mesh);
+        SubMeshId const subMeshOffset = GetFreeSubMeshRange(subMeshCount);
+
+        // Set up render mesh
+        RenderMesh& renderMesh = _renderMeshes[meshId];
+        renderMesh.vertexCount = static_cast<uint32_t>(mesh->GetVertices().size());
+        renderMesh.indexCount = static_cast<uint32_t>(mesh->GetIndices().size());
+        renderMesh.vertexBuffer = nullptr;
+        renderMesh.indexBuffer = nullptr;
+
+        // Store mesh data
+        Shader::Mesh& meshData = _meshData[meshId];
+        meshData.subMeshOffset = subMeshOffset;
+        meshData.subMeshCount = static_cast<uint32_t>(subMeshCount);
+        meshData.materialOffset = Shader::UNUSED_RESOURCE_ID; // Material offsets are written/updated by the material cache
+        meshData.materialCount = static_cast<uint32_t>(materialCount);
+
+        // Store sub-mesh data
+        for (size_t i = 0; i < subMeshCount; i++)
+        {
+            Shader::SubMesh& subMeshData = _subMeshData[subMeshOffset + i];
+            subMeshData.materialId = subMeshes[i].materialId;
+            subMeshData.vertexOffset = subMeshes[i].vertexOffset;
+            subMeshData.indexOffset = subMeshes[i].indexOffset;
+            subMeshData.vertexCount = subMeshes[i].vertexCount;
+            subMeshData.indexCount = subMeshes[i].indexCount;
+        }
+
+        return meshId;
+    }
+
+    void GeometryCache::RemoveMesh(AssetHandle<Mesh> const& mesh)
+    {
+        auto const iter = _meshToRenderMesh.find(mesh);
+        if (iter == _meshToRenderMesh.end()) {
+            return;
+        }
+
+        // Release render mesh device buffers
+        RenderMesh& renderMesh = _renderMeshes[iter->second];
+        renderMesh.vertexBuffer.Reset();
+        renderMesh.indexBuffer.Reset();
+
+        // Remove sub-meshes
+        Shader::Mesh const& meshData = _meshData[iter->second];
+        RemoveSubMeshes(meshData.subMeshOffset, meshData.subMeshCount);
+
+        // Mark mesh id as free
+        _meshFreeList.push_back(iter->second);
+        _meshToRenderMesh.erase(iter);
+    }
+
+    bool GeometryCache::HasMesh(AssetHandle<Mesh> const& mesh)
+    {
+        return _meshToRenderMesh.find(mesh) != _meshToRenderMesh.end();
+    }
+    
+    std::optional<RenderMesh> GeometryCache::GetRenderMesh(AssetHandle<Mesh> const& mesh) const
+    {
+        auto const iter = _meshToRenderMesh.find(mesh);
+        if (iter == _meshToRenderMesh.end()) {
+            return {};
+        }
+
+        return _renderMeshes[iter->second];
+    }
+
+    std::optional<SubMeshDrawRange> GeometryCache::GetSubMeshDrawRange(AssetHandle<Mesh> const& mesh, SubMeshId subMeshId) const
+    {
+        auto const iter = _meshToRenderMesh.find(mesh);
+        if (iter == _meshToRenderMesh.end()) {
+            return {}; // Mesh does not exist in cache
+        }
+
+        Shader::Mesh const& meshData = _meshData[iter->second];
+        if (subMeshId >= meshData.subMeshCount) {
+            return {}; // Out of range for sub mesh list
+        }
+
+        // Return sub mesh range
+        Shader::SubMesh const& subMeshData = _subMeshData[meshData.subMeshOffset + subMeshId];
+        return SubMeshDrawRange{
+            subMeshData.vertexOffset,
+            subMeshData.indexOffset,
+            subMeshData.vertexCount,
+            subMeshData.indexCount,
+        };
+    }
+    
+    size_t GeometryCache::GetMeshBufferSize() const
+    {
+        return sizeof(Shader::Mesh) * _meshData.size();
+    }
+    
+    size_t GeometryCache::GetSubMeshBufferSize() const
+    {
+        return sizeof(Shader::SubMesh) * _subMeshData.size();
+    }
+
+    void GeometryCache::Clear()
+    {
+        // Clear mesh mappings
+        _meshToRenderMesh.clear();
+        _renderMeshes.clear();
+
+        // Clear host side data
+        _meshData.clear();
+        _subMeshData.clear();
+
+        // Release device side data
+        _meshBuffer.buffer.Reset();
+        _subMeshBuffer.buffer.Reset();
+    }
+
+    void GeometryCache::UpdateMeshBufferSizes(GraphicsDevice* graphicsDevice)
+    {
+        size_t const meshBufferSize = GetMeshBufferSize();
+        size_t const subMeshBufferSize = GetSubMeshBufferSize();
+
+        if (meshBufferSize > _meshBuffer.size)
+        {
+            GraphicsBufferDesc meshBufferDesc{};
+            meshBufferDesc.heapType = GraphicsHeapType_Default;
+            meshBufferDesc.size = std::max(meshBufferSize, sizeof(Shader::Mesh)); // Ensure at least 1 entry to avoid null buffers
+            meshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+            _meshBuffer.buffer = graphicsDevice->CreateBuffer(meshBufferDesc);
+            _meshBuffer.size = meshBufferDesc.size;
+        }
+
+        if (subMeshBufferSize > _subMeshBuffer.size)
+        {
+            GraphicsBufferDesc subMeshBufferDesc{};
+            subMeshBufferDesc.heapType = GraphicsHeapType_Default;
+            subMeshBufferDesc.size = std::max(subMeshBufferSize, sizeof(Shader::SubMesh)); // Ensure at least 1 entry to avoid null buffers
+            subMeshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+            _subMeshBuffer.buffer = graphicsDevice->CreateBuffer(subMeshBufferDesc);
+            _subMeshBuffer.size = subMeshBufferDesc.size;
+        }
+    }
+
+    MeshId GeometryCache::AssignMeshId(AssetHandle<Mesh> const& mesh)
+    {
+        if (!_meshFreeList.empty())
+        {
+            MeshId const meshId = _meshFreeList.back();
+            _meshFreeList.pop_back();
+            _meshToRenderMesh.insert({ mesh, meshId });
+            return meshId;
+        }
+        
+        MeshId const meshId = _maxMeshId;
+        _meshToRenderMesh.insert({ mesh, meshId });
+        _maxMeshId += 1;
+
+        _renderMeshes.resize(_maxMeshId);
+        _meshData.resize(_maxMeshId);
+        return meshId;
+    }
+
+    SubMeshId GeometryCache::GetFreeSubMeshRange(size_t subMeshCount)
+    {
+        // Find first-fit range for storing sub-meshes
+        for (auto& range : _subMeshFreeList)
+        {
+            // Check if sub-mesh count fits into range
+            if (range.count >= subMeshCount)
+            {
+                // Get sub-mesh offset and leftover count
+                SubMeshId const subMeshOffset = range.startOffset;
+                size_t const leftOverCount = range.count - subMeshCount;
+                if (leftOverCount > 0)
+                {
+                    // Store still free range back at original location
+                    SubMeshFreeRange splitRange{};
+                    splitRange.startOffset = static_cast<SubMeshId>(range.startOffset + subMeshCount);
+                    splitRange.count = leftOverCount;
+
+                    range = splitRange;
+                }
+
+                return subMeshOffset;
+            }
+        }
+
+        // Fall back to reallocating enough space
+        SubMeshId const subMeshOffset = static_cast<SubMeshId>(_subMeshData.size());
+        _subMeshData.resize(_subMeshData.size() + subMeshCount);
+        return subMeshOffset;
+    }
+
+    void GeometryCache::RemoveSubMeshes(SubMeshId offset, size_t subMeshCount)
+    {
+        _subMeshFreeList.push_back(SubMeshFreeRange{ offset, subMeshCount });
+        CompactSubMeshFreeList();
+    }
+
+    void GeometryCache::CompactSubMeshFreeList()
+    {
+        // Sort free list by start offsets
+        std::sort(
+            _subMeshFreeList.begin(),
+            _subMeshFreeList.end(),
+            [](SubMeshFreeRange const& a, SubMeshFreeRange const& b) {
+                return a.startOffset < b.startOffset;
+            }
+        );
+
+        // Merge adjacent free ranges until no ranges can be merged anymore
+        while (true)
+        {
+            bool hasMergedRanges = false;
+            size_t const freeRangeCount = _subMeshFreeList.size();
+            for (size_t i = 0; i < freeRangeCount - 1; i++)
+            {
+                // Get neighboring ranges
+                SubMeshFreeRange const& current = _subMeshFreeList[i];
+                SubMeshFreeRange const& next = _subMeshFreeList[i + 1];
+
+                // Merge adjacent ranges
+                if ((current.startOffset + current.count) == next.startOffset) {
+                    SubMeshFreeRange merged{};
+                    merged.startOffset = current.startOffset;
+                    merged.count = current.count + next.count;
+
+                    _subMeshFreeList[i] = merged; // Store merged range
+                    _subMeshFreeList.erase(_subMeshFreeList.begin() + i + 1); // Erase next range
+                    hasMergedRanges = true;
+                    break; // Break because of iterator invalidation
+                }
+            }
+
+            if (!hasMergedRanges) {
+                break;
+            }
+        }
+    }
+} // namespace Bonsai
