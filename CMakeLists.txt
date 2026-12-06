@@ -31,6 +31,7 @@ target_sources(BonsaiCore
         src/Core/Filesystem.hpp
         src/Core/HighResTimer.hpp
         src/Core/Logger.hpp
+        src/Core/Memory.hpp
         src/Core/PlatformDefines.hpp
     PRIVATE
         src/Core/Filesystem.cpp
@@ -149,6 +150,7 @@ target_sources(BonsaiEngineLib
         src/Renderer/GeometryCache.hpp
         src/Renderer/RenderManager.hpp
         src/Renderer/RenderWorld.hpp
+        src/Renderer/UploadPool.hpp
         src/Renderer/ShaderTypes.hpp
         src/Components/CameraComponent.hpp
         src/Components/MeshComponent.hpp
@@ -179,6 +181,7 @@ target_sources(BonsaiEngineLib
         src/Renderer/GeometryCache.cpp
         src/Renderer/RenderManager.cpp
         src/Renderer/RenderWorld.cpp
+        src/Renderer/UploadPool.cpp
         src/Components/CameraComponent.cpp
         src/Components/MeshComponent.cpp
         src/Components/ParentComponent.cpp

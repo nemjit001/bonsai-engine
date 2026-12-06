@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Renderer/RenderWorld.hpp"
+#include "Renderer/UploadPool.hpp"
 
 namespace Bonsai
 {
@@ -70,6 +71,10 @@ namespace Bonsai
         /// @return The render world.
         RenderWorld& GetRenderWorld() { return _renderWorld; };
 
+        /// @brief Get the resource upload pool.
+        /// @return The upload pool.
+        UploadPool& GetUploadPool() { return _uploadPool; }
+
     private:
         /// @brief Create a window for the render manager.
         /// @param title Window title.
@@ -95,8 +100,10 @@ namespace Bonsai
         uint32_t _framesInFlight = 0;
         GraphicsDevice* _graphicsDevice = nullptr;
         FrameContext* _activeFrame = nullptr;
+        UploadMarker _uploadMarker = 0;
         Window _window = {};
         RenderWorld _renderWorld = {};
+        UploadPool _uploadPool = {};
     };
 } // namespace Bonsai
 

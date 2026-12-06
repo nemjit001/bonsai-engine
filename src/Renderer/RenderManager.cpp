@@ -37,6 +37,13 @@ namespace Bonsai
         }
         _window = window.value();
 
+        // Initialize upload pool
+        if (!_uploadPool.Initialize(_graphicsDevice))
+        {
+            SPDLOG_ERROR("Failed to initialize upload pool");
+            return false;
+        }
+
         return true;
     }
 
@@ -47,6 +54,7 @@ namespace Bonsai
             _graphicsDevice->WaitForIdle();
         }
 
+        _uploadPool.Shutdown();
         _renderWorld.Clear();
         DestroyWindow(_window);
         Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
@@ -89,12 +97,14 @@ namespace Bonsai
 
         GraphicsSwapchain* swapchains[] = { _window.swapchain.Get(), };
         _activeFrame = _graphicsDevice->StartFrame(swapchains, 1);
+        _uploadMarker = _uploadPool.GetUploadMarker();
         return _activeFrame != nullptr;
     }
 
     void RenderManager::RenderFrame()
     {
         _graphicsDevice->SubmitFrame(_activeFrame);
+        _uploadPool.FreeToUploadMarker(_uploadMarker);
         _activeFrame = nullptr;
     }
     

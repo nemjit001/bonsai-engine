@@ -1,0 +1,105 @@
+#include "UploadPool.hpp"
+
+#include <Core/Logger.hpp>
+
+namespace Bonsai
+{
+    bool UploadPool::Initialize(GraphicsDevice* graphicsDevice)
+    {
+        _graphicsDevice = graphicsDevice;
+        if (!_graphicsDevice) {
+            return false;
+        }
+
+        GraphicsBufferDesc uploadBufferDesc{};
+        uploadBufferDesc.heapType = GraphicsHeapType_Upload;
+        uploadBufferDesc.size = UploadBufferSize;
+        uploadBufferDesc.usage = GraphicsBufferUsage_TransferSrc;
+
+        _uploadBuffer = _graphicsDevice->CreateBuffer(uploadBufferDesc);
+        if (!_uploadBuffer) {
+            return false;
+        }
+
+        return true;
+    }
+    
+    void UploadPool::Shutdown()
+    {
+        _uploadBuffer.Reset();
+    }
+
+    UploadMarker UploadPool::GetUploadMarker()
+    {
+        // The current upload buffer pointer marks the start of the new upload region
+        return _uploadBufferPointer;
+    }
+
+    void UploadPool::FreeToUploadMarker(UploadMarker marker)
+    {
+        // Bump start offset to marker
+        _uploadStartOffset = marker;
+    }
+
+    bool UploadPool::UploadToBuffer(GraphicsCommandBuffer* commandBuffer, GraphicsBuffer* target, void const* data, size_t size, size_t offset)
+    {
+        if (!IsUploadSupported(size))
+        {
+            size_t const availableSize = GetAvailableSize();
+            SPDLOG_WARN("Aborting upload: requested upload size not supported by upload buffer! (requested: {} | available: {})", size, availableSize);
+            return false;
+        }
+
+        // Copy to target buffer using ringbuffer
+        size_t uploadStartOffset = CopyToUploadBuffer(data, size);
+        if (uploadStartOffset >= _uploadBufferPointer) {
+            // Copy partial buffer to target
+            size_t const partialSize = UploadBufferSize - uploadStartOffset;
+            commandBuffer->CopyBufferToBuffer(_uploadBuffer.Get(), target, partialSize, uploadStartOffset, offset);
+
+            // Reset upload start offset
+            uploadStartOffset = 0;
+
+            // Update offset and size
+            size = size - partialSize;
+            offset += partialSize;
+        }
+
+        commandBuffer->CopyBufferToBuffer(_uploadBuffer.Get(), target, size, uploadStartOffset, offset);
+        return true;
+    }
+    
+    size_t UploadPool::GetAvailableSize() const
+    {
+        size_t const usedEntries = (_uploadBufferPointer - (_uploadStartOffset + UploadBufferSize)) % UploadBufferSize;
+        return UploadBufferSize - usedEntries;
+    }
+
+    bool UploadPool::IsUploadSupported(size_t size) const
+    {
+        size_t const availableSize = GetAvailableSize();
+        return size < UploadBufferSize && size < availableSize;
+    }
+
+    size_t UploadPool::CopyToUploadBuffer(void const* data, size_t size)
+    {
+        size_t const uploadBufferStartOffset = _uploadBufferPointer;
+        if (_uploadBufferPointer + size >= UploadBufferSize) {
+            // Copy partial data to upload buffer
+            size_t const partialSize = UploadBufferSize - _uploadBufferPointer;
+            _graphicsDevice->CopyToBuffer(_uploadBuffer.Get(), data, partialSize, _uploadBufferPointer);
+
+            // Reset upload buffer pointer to start of upload buffer
+            _uploadBufferPointer = 0;
+
+            // Update data and size
+            data = reinterpret_cast<void const*>(reinterpret_cast<uintptr_t>(data) + partialSize);
+            size = size - partialSize;
+        }
+
+        // Copy to upload buffer
+        _graphicsDevice->CopyToBuffer(_uploadBuffer.Get(), data, size, _uploadBufferPointer);
+        _uploadBufferPointer = (_uploadBufferPointer + size) % UploadBufferSize;
+        return uploadBufferStartOffset;
+    }
+} // namespace Bonsai
