@@ -150,8 +150,8 @@ target_sources(BonsaiEngineLib
         src/Renderer/GeometryCache.hpp
         src/Renderer/RenderManager.hpp
         src/Renderer/RenderWorld.hpp
-        src/Renderer/UploadPool.hpp
         src/Renderer/ShaderTypes.hpp
+        src/Renderer/UploadPool.hpp
         src/Components/CameraComponent.hpp
         src/Components/MeshComponent.hpp
         src/Components/ParentComponent.hpp
@@ -161,6 +161,7 @@ target_sources(BonsaiEngineLib
         src/Systems/InitSystems/CameraInitSystem.hpp
         src/Systems/TickSystems/CameraControllerSystem.hpp
         src/Systems/ExtractSystems/SyncRenderWorldSystem.hpp
+        src/Systems/PreRenderSystems/UploadGeometrySystem.hpp
         src/Systems/PreRenderSystems/UploadRenderWorldSystem.hpp
         src/Systems/RenderSystems/GeometryRenderSystem.hpp
         src/Scene/Scene.hpp
@@ -190,6 +191,7 @@ target_sources(BonsaiEngineLib
         src/Systems/InitSystems/CameraInitSystem.cpp
         src/Systems/TickSystems/CameraControllerSystem.cpp
         src/Systems/ExtractSystems/SyncRenderWorldSystem.cpp
+        src/Systems/PreRenderSystems/UploadGeometrySystem.cpp
         src/Systems/PreRenderSystems/UploadRenderWorldSystem.cpp
         src/Systems/RenderSystems/GeometryRenderSystem.cpp
         src/Scene/Scene.cpp

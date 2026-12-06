@@ -7,6 +7,7 @@
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Assets/AssetHandle.hpp"
 #include "Assets/Mesh.hpp"
+#include "Renderer/UploadPool.hpp"
 #include "Renderer/ShaderTypes.hpp"
 
 namespace Bonsai
@@ -66,14 +67,6 @@ namespace Bonsai
         /// @return Them optional sub-mesh draw range.
         std::optional<SubMeshDrawRange> GetSubMeshDrawRange(AssetHandle<Mesh> const& mesh, SubMeshId subMeshId) const;
 
-        /// @brief Get the host side mesh data.
-        /// @return The host side mesh data pointer.
-        Shader::Mesh const* GetMeshData() const { return _meshData.data(); }
-
-        /// @brief Get the host side sub-mesh data.
-        /// @return The host side sub-mesh data pointer.
-        Shader::SubMesh const* GetSubMeshData() const { return _subMeshData.data(); }
-
         /// @brief Get the size of the mesh buffer in bytes.
         /// @return The mesh buffer size.
         size_t GetMeshBufferSize() const;
@@ -93,6 +86,11 @@ namespace Bonsai
         /// @brief Update the mesh buffer sizes, possible reallocating the buffers.
         /// @param graphicsDevice Graphics device to use for buffer creation.
         void UpdateMeshBufferSizes(GraphicsDevice* graphicsDevice);
+
+        /// @brief Upload geometry data using an upload pool.
+        /// @param uploadPool Upload pool to use for geometry data upload.
+        /// @param commandBuffer Command buffer to use for transfer commands.
+        void UploadMeshData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer);
 
         /// @brief Clear the geometry cache data.
         void Clear();

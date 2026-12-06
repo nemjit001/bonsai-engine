@@ -1,6 +1,7 @@
 #include "GeometryCache.hpp"
 
 #include <Core/Logger.hpp>
+#include <Core/Memory.hpp>
 
 namespace Bonsai
 {
@@ -116,6 +117,106 @@ namespace Bonsai
         return sizeof(Shader::SubMesh) * _subMeshData.size();
     }
 
+    void GeometryCache::UpdateMeshBufferSizes(GraphicsDevice* graphicsDevice)
+    {
+        // Create render mesh buffers
+        for (auto const& [ mesh, meshId ] : _meshToRenderMesh)
+        {
+            // Get mesh buffers
+            auto const& vertices = mesh->GetVertices();
+            auto const& indices = mesh->GetIndices();
+
+            size_t const vertexBufferSize = sizeof(Vertex) * vertices.size();
+            size_t const indexBufferSize = sizeof(uint32_t) * indices.size();
+
+            // Create render mesh buffers if they don't exist
+            RenderMesh& renderMesh = _renderMeshes[meshId];
+            if (renderMesh.vertexBuffer == nullptr || renderMesh.indexBuffer == nullptr)
+            {
+                GraphicsBufferDesc vertexBufferDesc{};
+                vertexBufferDesc.heapType = GraphicsHeapType_Default;
+                vertexBufferDesc.size = vertexBufferSize;
+                vertexBufferDesc.usage = GraphicsBufferUsage_VertexBuffer | GraphicsBufferUsage_TransferDst;
+
+                GraphicsBufferDesc indexBufferDesc{};
+                indexBufferDesc.heapType = GraphicsHeapType_Default;
+                indexBufferDesc.size = indexBufferSize;
+                indexBufferDesc.usage = GraphicsBufferUsage_IndexBuffer | GraphicsBufferUsage_TransferDst;
+
+                renderMesh.vertexBuffer = graphicsDevice->CreateBuffer(vertexBufferDesc);
+                renderMesh.indexBuffer = graphicsDevice->CreateBuffer(indexBufferDesc);
+                SPDLOG_TRACE("Allocated mesh buffers for mesh {} (vertex buffer size: {} MiB | index buffer size: {} MiB)",
+                    meshId,
+                    BONSAI_BYTES_TO_MiB(vertexBufferSize),
+                    BONSAI_BYTES_TO_MiB(indexBufferSize)
+                );
+            }
+        }
+
+        size_t const meshBufferSize = GetMeshBufferSize();
+        if (meshBufferSize > _meshBuffer.size)
+        {
+            GraphicsBufferDesc meshBufferDesc{};
+            meshBufferDesc.heapType = GraphicsHeapType_Default;
+            meshBufferDesc.size = std::max(meshBufferSize, sizeof(Shader::Mesh)); // Ensure at least 1 entry to avoid null buffers
+            meshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+            _meshBuffer.buffer = graphicsDevice->CreateBuffer(meshBufferDesc);
+            _meshBuffer.size = meshBufferDesc.size;
+        }
+
+        size_t const subMeshBufferSize = GetSubMeshBufferSize();
+        if (subMeshBufferSize > _subMeshBuffer.size)
+        {
+            GraphicsBufferDesc subMeshBufferDesc{};
+            subMeshBufferDesc.heapType = GraphicsHeapType_Default;
+            subMeshBufferDesc.size = std::max(subMeshBufferSize, sizeof(Shader::SubMesh)); // Ensure at least 1 entry to avoid null buffers
+            subMeshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
+
+            _subMeshBuffer.buffer = graphicsDevice->CreateBuffer(subMeshBufferDesc);
+            _subMeshBuffer.size = subMeshBufferDesc.size;
+        }
+    }
+    
+    void GeometryCache::UploadMeshData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer)
+    {
+        for (auto const& [ meshHandle, meshId ] : _meshToRenderMesh)
+        {
+            // Skip uploading meshes that have not changed
+            auto mesh = meshHandle.Get();
+            if (!mesh->GetDirtyFlag()) {
+                continue;
+            }
+            
+            // Check if render mesh is ready for upload
+            RenderMesh const& renderMesh = _renderMeshes[meshId];
+            if (renderMesh.vertexBuffer == nullptr || renderMesh.indexBuffer == nullptr) {
+                continue;
+            }
+
+            // Get mesh geometry buffers
+            auto const& vertices = mesh->GetVertices();
+            auto const& indices = mesh->GetIndices();
+            size_t const vertexBufferSize = sizeof(Vertex) * vertices.size();
+            size_t const indexBufferSize = sizeof(uint32_t) * indices.size();
+
+            // Upload mesh geometry
+            uploadPool.UploadToBuffer(commandBuffer, renderMesh.vertexBuffer.Get(), vertices.data(), vertexBufferSize, 0);
+            uploadPool.UploadToBuffer(commandBuffer, renderMesh.indexBuffer.Get(), indices.data(), indexBufferSize, 0);
+
+            // Upload updated mesh ranges
+            Shader::Mesh const& meshData = _meshData[meshId];
+            size_t const meshDataOffset = sizeof(Shader::Mesh) * meshId;
+            size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * meshData.subMeshOffset;
+            size_t const subMeshCopySize = sizeof(Shader::SubMesh) * meshData.subMeshCount;
+            uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), _meshData.data(), sizeof(Shader::Mesh), meshDataOffset);
+            uploadPool.UploadToBuffer(commandBuffer, _subMeshBuffer.buffer.Get(), _subMeshData.data(),  subMeshCopySize, subMeshDataOffset);
+
+            // Finished with host-side mesh upload!
+            mesh->SetDirtyFlag(false);
+        }
+    }
+
     void GeometryCache::Clear()
     {
         // Clear mesh mappings
@@ -129,34 +230,6 @@ namespace Bonsai
         // Release device side data
         _meshBuffer.buffer.Reset();
         _subMeshBuffer.buffer.Reset();
-    }
-
-    void GeometryCache::UpdateMeshBufferSizes(GraphicsDevice* graphicsDevice)
-    {
-        size_t const meshBufferSize = GetMeshBufferSize();
-        size_t const subMeshBufferSize = GetSubMeshBufferSize();
-
-        if (meshBufferSize > _meshBuffer.size)
-        {
-            GraphicsBufferDesc meshBufferDesc{};
-            meshBufferDesc.heapType = GraphicsHeapType_Default;
-            meshBufferDesc.size = std::max(meshBufferSize, sizeof(Shader::Mesh)); // Ensure at least 1 entry to avoid null buffers
-            meshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            _meshBuffer.buffer = graphicsDevice->CreateBuffer(meshBufferDesc);
-            _meshBuffer.size = meshBufferDesc.size;
-        }
-
-        if (subMeshBufferSize > _subMeshBuffer.size)
-        {
-            GraphicsBufferDesc subMeshBufferDesc{};
-            subMeshBufferDesc.heapType = GraphicsHeapType_Default;
-            subMeshBufferDesc.size = std::max(subMeshBufferSize, sizeof(Shader::SubMesh)); // Ensure at least 1 entry to avoid null buffers
-            subMeshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            _subMeshBuffer.buffer = graphicsDevice->CreateBuffer(subMeshBufferDesc);
-            _subMeshBuffer.size = subMeshBufferDesc.size;
-        }
     }
 
     MeshId GeometryCache::AssignMeshId(AssetHandle<Mesh> const& mesh)

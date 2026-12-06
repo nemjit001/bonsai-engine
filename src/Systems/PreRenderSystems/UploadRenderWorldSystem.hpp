@@ -7,7 +7,6 @@
 namespace Bonsai
 {
     class RenderManager;
-    class RenderWorld;
 
     class UploadRenderWorldSystem : public ECSSystem
     {

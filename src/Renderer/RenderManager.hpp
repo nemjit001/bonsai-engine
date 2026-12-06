@@ -5,6 +5,7 @@
 #include <optional>
 #include <SDL3/SDL.h>
 #include <Gfx/BonsaiGraphics.hpp>
+#include "Renderer/GeometryCache.hpp"
 #include "Renderer/RenderWorld.hpp"
 #include "Renderer/UploadPool.hpp"
 
@@ -67,13 +68,17 @@ namespace Bonsai
         /// @return The window size in pixels.
         Extent2D GetWindowSize() const { return GetWindowSize(_window); }
 
-        /// @brief Get the active render world.
-        /// @return The render world.
-        RenderWorld& GetRenderWorld() { return _renderWorld; };
-
         /// @brief Get the resource upload pool.
         /// @return The upload pool.
         UploadPool& GetUploadPool() { return _uploadPool; }
+
+        /// @brief Get the geometry cache.
+        /// @return The geometry cache.
+        GeometryCache& GetGeometryCache() { return _geometryCache; }
+
+        /// @brief Get the render world.
+        /// @return The render world.
+        RenderWorld& GetRenderWorld() { return _renderWorld; };
 
     private:
         /// @brief Create a window for the render manager.
@@ -102,8 +107,9 @@ namespace Bonsai
         FrameContext* _activeFrame = nullptr;
         UploadMarker _uploadMarker = 0;
         Window _window = {};
-        RenderWorld _renderWorld = {};
         UploadPool _uploadPool = {};
+        GeometryCache _geometryCache = {};
+        RenderWorld _renderWorld = {};
     };
 } // namespace Bonsai
 

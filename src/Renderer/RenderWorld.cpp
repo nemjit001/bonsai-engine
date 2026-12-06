@@ -92,11 +92,6 @@ namespace Bonsai
         _renderObjects[renderObjectId] = data;
     }
 
-    size_t RenderWorld::GetUploadBufferSize() const
-    {
-        return GetCameraBufferSize() + GetRenderObjectBufferSize();
-    }
-
     size_t RenderWorld::GetCameraBufferSize() const
     {
         return sizeof(Shader::Camera) * _cameras.size();
@@ -134,6 +129,17 @@ namespace Bonsai
             _renderObjectBuffer.buffer = graphicsDevice->CreateBuffer(renderObjectBufferDesc);
             _renderObjectBuffer.size = renderObjectBufferDesc.size;
         }
+    }
+
+    void RenderWorld::UploadSceneData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer, FrameId frameOffset)
+    {
+        size_t const cameraBufferSize = GetCameraBufferSize();
+        size_t const cameraBufferOffset = cameraBufferSize * frameOffset;
+        uploadPool.UploadToBuffer(commandBuffer, _cameraBuffer.buffer.Get(), _cameras.data(), cameraBufferSize, cameraBufferOffset);
+
+        size_t const renderObjectBufferSize = GetRenderObjectBufferSize();
+        size_t const renderObjectBufferOffset = renderObjectBufferSize * frameOffset;
+        uploadPool.UploadToBuffer(commandBuffer, _renderObjectBuffer.buffer.Get(), _renderObjects.data(), renderObjectBufferSize, renderObjectBufferOffset);
     }
 
     void RenderWorld::Clear()

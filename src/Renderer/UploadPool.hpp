@@ -41,6 +41,8 @@ namespace Bonsai
         bool UploadToBuffer(GraphicsCommandBuffer* commandBuffer, GraphicsBuffer* target, void const* data, size_t size, size_t offset);
 
     private:
+        /// @brief Get the available upload size in bytes.
+        /// @return The upload size in bytes that's still unused.
         size_t GetAvailableSize() const;
 
         /// @brief Check if an upload request is supported by the current ringbuffer state.

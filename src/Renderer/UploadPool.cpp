@@ -43,6 +43,12 @@ namespace Bonsai
 
     bool UploadPool::UploadToBuffer(GraphicsCommandBuffer* commandBuffer, GraphicsBuffer* target, void const* data, size_t size, size_t offset)
     {
+        // Empty copies are not registered
+        if (size == 0) {
+            return true;
+        }
+
+        // Check if we can support the upload
         if (!IsUploadSupported(size))
         {
             size_t const availableSize = GetAvailableSize();

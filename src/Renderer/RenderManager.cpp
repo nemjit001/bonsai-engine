@@ -54,8 +54,9 @@ namespace Bonsai
             _graphicsDevice->WaitForIdle();
         }
 
-        _uploadPool.Shutdown();
         _renderWorld.Clear();
+        _geometryCache.Clear();
+        _uploadPool.Shutdown();
         DestroyWindow(_window);
         Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
     }

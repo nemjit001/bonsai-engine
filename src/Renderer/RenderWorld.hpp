@@ -8,6 +8,7 @@
 #include <entt/entt.hpp>
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Renderer/ShaderTypes.hpp"
+#include "Renderer/UploadPool.hpp"
 
 namespace Bonsai
 {
@@ -56,18 +57,6 @@ namespace Bonsai
         /// @param data Render object data to set.
         void SetRenderObjectData(entt::entity const& entity, Shader::RenderObject const& data);
 
-        /// @brief Get the host side camera data.
-        /// @return The host side camera data pointer.
-        Shader::Camera const* GetCameraData() const { return _cameras.data(); }
-
-        /// @brief Get the host side render object data.
-        /// @return The host side render object data pointer.
-        Shader::RenderObject const* GetRenderObjectData() const { return _renderObjects.data(); }
-
-        /// @brief Get the required upload buffer size.
-        /// @return The required upload buffer size for a worst-case upload.
-        size_t GetUploadBufferSize() const;
-
         /// @brief Get the size of the camera buffer in bytes. This is the size NOT adjusted for frame buffering.
         /// @return The camera buffer size.
         size_t GetCameraBufferSize() const;
@@ -88,6 +77,12 @@ namespace Bonsai
         /// @param graphicsDevice Graphics device to use for buffer creation.
         /// @param framesInFlight Number of frames in flight, used for buffering.
         void UpdateSceneBufferSizes(GraphicsDevice* graphicsDevice, uint32_t framesInFlight);
+
+        /// @brief Upload the scene data using an upload pool.
+        /// @param uploadPool Upload pool to use for scene data upload.
+        /// @param commandBuffer Command buffer to use for transfer commands.
+        /// @param frameOffset Current frame offset in range [0, framesInFligh].
+        void UploadSceneData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer, size_t frameOffset);
 
         /// @brief Clear the render world data.
         void Clear();
