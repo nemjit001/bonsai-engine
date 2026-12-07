@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include <Core/HighResTimer.hpp>
 #include <Core/Logger.hpp>
+#include "Services/ServiceLocator.hpp"
 #include "Systems/InitSystems/CameraInitSystem.hpp"
 #include "Systems/TickSystems/CameraControllerSystem.hpp"
 #include "Systems/ExtractSystems/SyncRenderWorldSystem.hpp"
@@ -38,6 +39,9 @@ namespace Bonsai
             return false;
         }
 
+        // Initialize asset manager
+        ServiceLocator::SetAssetManager(&_assetManager);
+
         // Initialize render manager
         SPDLOG_TRACE("Initializing RenderManager");
         RenderManagerInitInfo renderManagerInitInfo{};
@@ -51,6 +55,7 @@ namespace Bonsai
             SPDLOG_ERROR("Failed to initialize RenderManager");
             return false;
         }
+        ServiceLocator::SetRenderManager(&_renderManager);
 
         // Initialize the scene manager
         SPDLOG_TRACE("Initializing SceneManager");
@@ -59,6 +64,7 @@ namespace Bonsai
             SPDLOG_ERROR("Failed to initialize SceneManager");
             return false;
         }
+        ServiceLocator::SetSceneManager(&_sceneManager);
 
         // Register ECS systems
         _systemRegistry.AddSystem<Schedule::Init, CameraInitSystem>();
@@ -69,8 +75,7 @@ namespace Bonsai
         _systemRegistry.AddSystem<Schedule::Render, GeometryRenderSystem>(&_renderManager);
 
         // Run init systems once
-        Scene& scene = _sceneManager.GetActiveScene();
-        _systemRegistry.RunSystems(Schedule::Init, 0.0, scene.GetRegistry());
+        _systemRegistry.RunSystems(Schedule::Init, 0.0, _sceneManager.GetActiveScene());
 
         // Initialized!
         SPDLOG_INFO("Initialized Bonsai!");
@@ -121,17 +126,17 @@ namespace Bonsai
 
         // Run update systems
         Scene& scene = _sceneManager.GetActiveScene();
-        _systemRegistry.RunSystems(Schedule::PreTick, deltaTime, scene.GetRegistry());
-        _systemRegistry.RunSystems(Schedule::Tick, deltaTime, scene.GetRegistry());
-        _systemRegistry.RunSystems(Schedule::PostTick, deltaTime, scene.GetRegistry());
-        _systemRegistry.RunSystems(Schedule::Extract, deltaTime, scene.GetRegistry());
+        _systemRegistry.RunSystems(Schedule::PreTick, deltaTime, scene);
+        _systemRegistry.RunSystems(Schedule::Tick, deltaTime, scene);
+        _systemRegistry.RunSystems(Schedule::PostTick, deltaTime, scene);
+        _systemRegistry.RunSystems(Schedule::Extract, deltaTime, scene);
 
         // Render frame
         if (_renderManager.StartFrame())
         {
             // Run render systems
-            _systemRegistry.RunSystems(Schedule::PreRender, deltaTime, scene.GetRegistry());
-            _systemRegistry.RunSystems(Schedule::Render, deltaTime, scene.GetRegistry());
+            _systemRegistry.RunSystems(Schedule::PreRender, deltaTime, scene);
+            _systemRegistry.RunSystems(Schedule::Render, deltaTime, scene);
 
             // Render the current frame
             _renderManager.RenderFrame();

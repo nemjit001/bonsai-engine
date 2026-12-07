@@ -152,6 +152,9 @@ target_sources(BonsaiEngineLib
         src/Renderer/RenderWorld.hpp
         src/Renderer/ShaderTypes.hpp
         src/Renderer/UploadPool.hpp
+        src/Scene/Scene.hpp
+        src/Scene/SceneManager.hpp
+        src/Services/ServiceLocator.hpp
         src/Components/CameraComponent.hpp
         src/Components/MeshComponent.hpp
         src/Components/ParentComponent.hpp
@@ -164,8 +167,6 @@ target_sources(BonsaiEngineLib
         src/Systems/PreRenderSystems/UploadGeometrySystem.hpp
         src/Systems/PreRenderSystems/UploadRenderWorldSystem.hpp
         src/Systems/RenderSystems/GeometryRenderSystem.hpp
-        src/Scene/Scene.hpp
-        src/Scene/SceneManager.hpp
         src/Application/FileDropHandler.hpp
         src/Application.hpp
     PRIVATE
@@ -183,6 +184,9 @@ target_sources(BonsaiEngineLib
         src/Renderer/RenderManager.cpp
         src/Renderer/RenderWorld.cpp
         src/Renderer/UploadPool.cpp
+        src/Scene/Scene.cpp
+        src/Scene/SceneManager.cpp
+        src/Services/ServiceLocator.cpp
         src/Components/CameraComponent.cpp
         src/Components/MeshComponent.cpp
         src/Components/ParentComponent.cpp
@@ -194,8 +198,6 @@ target_sources(BonsaiEngineLib
         src/Systems/PreRenderSystems/UploadGeometrySystem.cpp
         src/Systems/PreRenderSystems/UploadRenderWorldSystem.cpp
         src/Systems/RenderSystems/GeometryRenderSystem.cpp
-        src/Scene/Scene.cpp
-        src/Scene/SceneManager.cpp
         src/Application/FileDropHandler.cpp
         src/Application.cpp
 )

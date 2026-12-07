@@ -4,13 +4,14 @@
 
 namespace Bonsai
 {
-    void SystemRegistry::RunSystems(Schedule schedule, double deltaTime, entt::registry& registry) const
+    void SystemRegistry::RunSystems(Schedule schedule, double deltaTime, Scene& activeScene) const
     {
         auto const iter = _schedules.find(schedule);
         if (iter == _schedules.end()) {
             return;
         }
 
+        auto& registry = activeScene.GetRegistry();
         for (auto const& system : iter->second)
         {
             if (system != nullptr) {

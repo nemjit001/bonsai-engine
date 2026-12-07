@@ -50,8 +50,8 @@ namespace Bonsai
         AssetManager _assetManager{};
         InputManager _inputManager{};
         RenderManager _renderManager{};
-        SystemRegistry _systemRegistry{};
         SceneManager _sceneManager{};
+        SystemRegistry _systemRegistry{};
     };
 } // namespace Bonsai
 

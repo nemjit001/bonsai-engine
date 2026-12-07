@@ -31,9 +31,8 @@ namespace Bonsai
             // Check if camera entity already exists in the render world
             if (!renderWorld.HasCamera(entity))
             {
-                // Create camera entity in render world
-                CameraId const cameraId = renderWorld.AddCamera(entity);
-                SPDLOG_TRACE("Added camera to render world (entity: {} | camera id: {})", entt::to_integral(entity), cameraId);
+                SPDLOG_WARN("Found camera entity that does not exist in render world!");
+                continue;
             }
 
             // Get camera matrices
@@ -53,9 +52,8 @@ namespace Bonsai
             // Check if render object entity already exists in the render world
             if (!renderWorld.HasRenderObject(entity))
             {
-                // Create render object entity in render world
-                RenderObjectId const renderObjectId = renderWorld.AddRenderObject(entity);
-                SPDLOG_TRACE("Added render object to render world (entity: {} | render object id: {})", entt::to_integral(entity), renderObjectId);
+                SPDLOG_WARN("Found render object entity that does not exist in render world!");
+                continue;
             }
 
             // Write render transform to render world for entity

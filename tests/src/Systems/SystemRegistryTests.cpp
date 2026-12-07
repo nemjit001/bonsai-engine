@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include "Scene/Scene.hpp"
 #include "Systems/SystemRegistry.hpp"
 
 /// @brief Mocks ECS system interface.
@@ -37,6 +38,6 @@ TEST(SystemRegistryTests, TestAddSystem)
     systemRegistry.AddSystem<Bonsai::Schedule::Init, ECSSystemWrapper>(&mockSystem);
 
     // Run all systems using an empty registry
-    entt::registry emptyRegistry{};
-    systemRegistry.RunSystems(Bonsai::Schedule::Init, 0.0, emptyRegistry);
+    Bonsai::Scene emptyScene{};
+    systemRegistry.RunSystems(Bonsai::Schedule::Init, 0.0, emptyScene);
 }
