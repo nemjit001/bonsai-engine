@@ -2,6 +2,7 @@
 #ifndef BONSAI_GEOMETRY_CACHE_HPP
 #define BONSAI_GEOMETRY_CACHE_HPP
 
+#include <atomic>
 #include <cstdint>
 #include <optional>
 #include <Gfx/BonsaiGraphics.hpp>
@@ -39,6 +40,7 @@ namespace Bonsai
     };
 
     /// @brief The GeometryCache contains a GPU-friendly representation of Bonsai meshes and static geometry data.
+    /// Geometry is refcounted, this class is NOT thread safe.
     class GeometryCache
     {
     public:
@@ -115,6 +117,13 @@ namespace Bonsai
         void CompactSubMeshFreeList();
 
     private:
+        /// @brief Cache entry in the geometry cache.
+        struct CacheEntry
+        {
+            uint32_t refCount; // This is not atomic because of move requirements
+            MeshId meshId;
+        };
+
         /// @brief Range in the submesh buffer that can be marked as free.
         struct SubMeshFreeRange
         {
@@ -124,7 +133,7 @@ namespace Bonsai
 
         //-- Mesh storage --//
         MeshId _maxMeshId = 0;
-        std::unordered_map<AssetHandle<Mesh>, MeshId> _meshToRenderMesh;
+        std::unordered_map<AssetHandle<Mesh>, CacheEntry> _geometryCache;
         std::vector<MeshId> _meshFreeList;
         std::vector<SubMeshFreeRange> _subMeshFreeList;
 

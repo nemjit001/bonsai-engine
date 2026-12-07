@@ -104,12 +104,14 @@ namespace Bonsai
     private:
         uint32_t _framesInFlight = 0;
         GraphicsDevice* _graphicsDevice = nullptr;
-        FrameContext* _activeFrame = nullptr;
-        UploadMarker _uploadMarker = 0;
         Window _window = {};
         UploadPool _uploadPool = {};
         GeometryCache _geometryCache = {};
         RenderWorld _renderWorld = {};
+
+        // Transient frame data
+        FrameContext* _activeFrame = nullptr;
+        UploadMarker _uploadMarker = 0;
     };
 } // namespace Bonsai
 

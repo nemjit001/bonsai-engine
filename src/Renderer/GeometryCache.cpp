@@ -7,8 +7,18 @@ namespace Bonsai
 {
     MeshId GeometryCache::AddMesh(AssetHandle<Mesh> const& mesh)
     {
+        // Check if mesh is valid
         if (!mesh.IsValid()) {
             return INVALID_MESH_ID;
+        }
+
+        // Check if mesh is already stored
+        if (HasMesh(mesh))
+        {
+            // Increment refcount and return mesh id
+            CacheEntry& entry = _geometryCache.at(mesh);
+            entry.refCount += 1;
+            return entry.meshId;
         }
 
         // Get mesh sub-mesh info
@@ -51,48 +61,56 @@ namespace Bonsai
 
     void GeometryCache::RemoveMesh(AssetHandle<Mesh> const& mesh)
     {
-        auto const iter = _meshToRenderMesh.find(mesh);
-        if (iter == _meshToRenderMesh.end()) {
+        auto const iter = _geometryCache.find(mesh);
+        if (iter == _geometryCache.end()) {
             return;
         }
 
-        // Release render mesh device buffers
-        RenderMesh& renderMesh = _renderMeshes[iter->second];
-        renderMesh.vertexBuffer.Reset();
-        renderMesh.indexBuffer.Reset();
+        // Decrement refcount and remove cache entry if it reaches 0
+        CacheEntry& entry = iter->second;
+        entry.refCount -= 1;
+        if (entry.refCount == 0)
+        {
+            // Release render mesh device buffers
+            RenderMesh& renderMesh = _renderMeshes[entry.meshId];
+            renderMesh.vertexBuffer.Reset();
+            renderMesh.indexBuffer.Reset();
 
-        // Remove sub-meshes
-        Shader::Mesh const& meshData = _meshData[iter->second];
-        RemoveSubMeshes(meshData.subMeshOffset, meshData.subMeshCount);
+            // Remove sub-meshes
+            Shader::Mesh const& meshData = _meshData[entry.meshId];
+            RemoveSubMeshes(meshData.subMeshOffset, meshData.subMeshCount);
 
-        // Mark mesh id as free
-        _meshFreeList.push_back(iter->second);
-        _meshToRenderMesh.erase(iter);
+            // Mark mesh id as free and erase mesh from geometry cache
+            _meshFreeList.push_back(entry.meshId);
+            _geometryCache.erase(mesh);
+        }
     }
 
     bool GeometryCache::HasMesh(AssetHandle<Mesh> const& mesh)
     {
-        return _meshToRenderMesh.find(mesh) != _meshToRenderMesh.end();
+        return _geometryCache.find(mesh) != _geometryCache.end();
     }
     
     std::optional<RenderMesh> GeometryCache::GetRenderMesh(AssetHandle<Mesh> const& mesh) const
     {
-        auto const iter = _meshToRenderMesh.find(mesh);
-        if (iter == _meshToRenderMesh.end()) {
+        auto const iter = _geometryCache.find(mesh);
+        if (iter == _geometryCache.end()) {
             return {};
         }
 
-        return _renderMeshes[iter->second];
+        CacheEntry const& entry = iter->second;
+        return _renderMeshes[entry.meshId];
     }
 
     std::optional<SubMeshDrawRange> GeometryCache::GetSubMeshDrawRange(AssetHandle<Mesh> const& mesh, SubMeshId subMeshId) const
     {
-        auto const iter = _meshToRenderMesh.find(mesh);
-        if (iter == _meshToRenderMesh.end()) {
+        auto const iter = _geometryCache.find(mesh);
+        if (iter == _geometryCache.end()) {
             return {}; // Mesh does not exist in cache
         }
 
-        Shader::Mesh const& meshData = _meshData[iter->second];
+        CacheEntry const& entry = iter->second;
+        Shader::Mesh const& meshData = _meshData[entry.meshId];
         if (subMeshId >= meshData.subMeshCount) {
             return {}; // Out of range for sub mesh list
         }
@@ -120,7 +138,7 @@ namespace Bonsai
     void GeometryCache::UpdateMeshBufferSizes(GraphicsDevice* graphicsDevice)
     {
         // Create render mesh buffers
-        for (auto const& [ mesh, meshId ] : _meshToRenderMesh)
+        for (auto const& [ mesh, entry ] : _geometryCache)
         {
             // Get mesh buffers
             auto const& vertices = mesh->GetVertices();
@@ -130,7 +148,7 @@ namespace Bonsai
             size_t const indexBufferSize = sizeof(uint32_t) * indices.size();
 
             // Create render mesh buffers if they don't exist
-            RenderMesh& renderMesh = _renderMeshes[meshId];
+            RenderMesh& renderMesh = _renderMeshes[entry.meshId];
             if (renderMesh.vertexBuffer == nullptr || renderMesh.indexBuffer == nullptr)
             {
                 GraphicsBufferDesc vertexBufferDesc{};
@@ -146,7 +164,7 @@ namespace Bonsai
                 renderMesh.vertexBuffer = graphicsDevice->CreateBuffer(vertexBufferDesc);
                 renderMesh.indexBuffer = graphicsDevice->CreateBuffer(indexBufferDesc);
                 SPDLOG_TRACE("Allocated mesh buffers for mesh {} (vertex buffer size: {} MiB | index buffer size: {} MiB)",
-                    meshId,
+                    entry.meshId,
                     BONSAI_BYTES_TO_MiB(vertexBufferSize),
                     BONSAI_BYTES_TO_MiB(indexBufferSize)
                 );
@@ -180,7 +198,7 @@ namespace Bonsai
     
     void GeometryCache::UploadMeshData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer)
     {
-        for (auto const& [ meshHandle, meshId ] : _meshToRenderMesh)
+        for (auto const& [ meshHandle, entry ] : _geometryCache)
         {
             // Skip uploading meshes that have not changed
             auto mesh = meshHandle.Get();
@@ -189,7 +207,7 @@ namespace Bonsai
             }
             
             // Check if render mesh is ready for upload
-            RenderMesh const& renderMesh = _renderMeshes[meshId];
+            RenderMesh const& renderMesh = _renderMeshes[entry.meshId];
             if (renderMesh.vertexBuffer == nullptr || renderMesh.indexBuffer == nullptr) {
                 continue;
             }
@@ -205,8 +223,8 @@ namespace Bonsai
             uploadPool.UploadToBuffer(commandBuffer, renderMesh.indexBuffer.Get(), indices.data(), indexBufferSize, 0);
 
             // Upload updated mesh ranges
-            Shader::Mesh const& meshData = _meshData[meshId];
-            size_t const meshDataOffset = sizeof(Shader::Mesh) * meshId;
+            Shader::Mesh const& meshData = _meshData[entry.meshId];
+            size_t const meshDataOffset = sizeof(Shader::Mesh) * entry.meshId;
             size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * meshData.subMeshOffset;
             size_t const subMeshCopySize = sizeof(Shader::SubMesh) * meshData.subMeshCount;
             uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), _meshData.data(), sizeof(Shader::Mesh), meshDataOffset);
@@ -220,7 +238,7 @@ namespace Bonsai
     void GeometryCache::Clear()
     {
         // Clear mesh mappings
-        _meshToRenderMesh.clear();
+        _geometryCache.clear();
         _renderMeshes.clear();
 
         // Clear host side data
@@ -237,13 +255,15 @@ namespace Bonsai
         if (!_meshFreeList.empty())
         {
             MeshId const meshId = _meshFreeList.back();
+            CacheEntry const entry{ /*refCount*/ 1, meshId };
             _meshFreeList.pop_back();
-            _meshToRenderMesh.insert({ mesh, meshId });
+            _geometryCache.insert({ mesh, entry });
             return meshId;
         }
         
         MeshId const meshId = _maxMeshId;
-        _meshToRenderMesh.insert({ mesh, meshId });
+        CacheEntry const entry{ /*refCount*/ 1, meshId };
+        _geometryCache.insert({ mesh, entry });
         _maxMeshId += 1;
 
         _renderMeshes.resize(_maxMeshId);
