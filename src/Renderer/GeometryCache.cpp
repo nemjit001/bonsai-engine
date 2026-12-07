@@ -90,6 +90,17 @@ namespace Bonsai
     {
         return _geometryCache.find(mesh) != _geometryCache.end();
     }
+
+    MeshId GeometryCache::GetMeshId(AssetHandle<Mesh> const& mesh) const
+    {
+        auto const iter = _geometryCache.find(mesh);
+        if (iter == _geometryCache.end()) {
+            return INVALID_MESH_ID;
+        }
+
+        CacheEntry const& entry = iter->second;
+        return entry.meshId;
+    }
     
     std::optional<RenderMesh> GeometryCache::GetRenderMesh(AssetHandle<Mesh> const& mesh) const
     {

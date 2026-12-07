@@ -149,6 +149,7 @@ target_sources(BonsaiEngineLib
         src/Camera/Camera.hpp
         src/Renderer/GeometryCache.hpp
         src/Renderer/RenderManager.hpp
+        src/Renderer/RenderQueue.hpp
         src/Renderer/RenderWorld.hpp
         src/Renderer/ShaderTypes.hpp
         src/Renderer/UploadPool.hpp
@@ -182,6 +183,7 @@ target_sources(BonsaiEngineLib
         src/Camera/Camera.cpp
         src/Renderer/GeometryCache.cpp
         src/Renderer/RenderManager.cpp
+        src/Renderer/RenderQueue.cpp
         src/Renderer/RenderWorld.cpp
         src/Renderer/UploadPool.cpp
         src/Scene/Scene.cpp

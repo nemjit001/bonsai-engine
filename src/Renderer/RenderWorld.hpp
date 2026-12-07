@@ -14,6 +14,11 @@ namespace Bonsai
 {
     using CameraId = uint32_t;
     using RenderObjectId = uint32_t;
+    
+    /// @brief Invalid camera id, used to mark invalid cameras.
+    static constexpr CameraId       INVALID_CAMERA_ID           = ~0;
+    /// @brief Invalid render object id, used to mark invalid render objects
+    static constexpr RenderObjectId INVALID_RENDER_OBJECT_ID    = ~0;
 
     /// @brief The RenderWorld contains a GPU-friendly representation of scene entities.
     class RenderWorld
@@ -46,6 +51,16 @@ namespace Bonsai
         /// @param entity Entity to check.
         /// @return `true` if the entity is a render object entity in the render world.
         bool HasRenderObject(entt::entity const& entity) const;
+
+        /// @brief Get the camera id for an entity.
+        /// @param entity Entity to query.
+        /// @return The camera id.
+        CameraId GetCameraId(entt::entity const& entity) const;
+
+        /// @brief Get the render object id for an entity.
+        /// @param entity Entity to query.
+        /// @return The render object id.
+        RenderObjectId GetRenderObjectId(entt::entity const& entity) const;
 
         /// @brief Set the camera data for an entity in the render world.
         /// @param entity Entity to update.

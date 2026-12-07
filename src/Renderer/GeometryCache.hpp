@@ -18,8 +18,6 @@ namespace Bonsai
 
     /// @brief Invalid mesh id, used to mark invalid meshes.
     static constexpr MeshId     INVALID_MESH_ID     = ~0;
-    /// @brief Invalid sub-mesh id, used to mark invalid sub-meshes.
-    static constexpr SubMeshId  INVALID_SUB_MESH_ID = ~0;
 
     /// @brief Render representation of Bonsai meshes.
     struct RenderMesh
@@ -57,6 +55,11 @@ namespace Bonsai
         /// @param mesh Mesh to check.
         /// @return `true` if the mesh exists in the geometry cache.
         bool HasMesh(AssetHandle<Mesh> const& mesh);
+
+        /// @brief Get the mesh id for a mesh handle.
+        /// @param mesh Mesh handle to query.
+        /// @return The mesh id.
+        MeshId GetMeshId(AssetHandle<Mesh> const& mesh) const;
 
         /// @brief Get the render mesh associated with a mesh handle.
         /// @param mesh Mesh handle.

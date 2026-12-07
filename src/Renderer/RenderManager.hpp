@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Renderer/GeometryCache.hpp"
+#include "Renderer/RenderQueue.hpp"
 #include "Renderer/RenderWorld.hpp"
 #include "Renderer/UploadPool.hpp"
 
@@ -80,6 +81,10 @@ namespace Bonsai
         /// @return The render world.
         RenderWorld& GetRenderWorld() { return _renderWorld; };
 
+        /// @brief Get the render queue.
+        /// @return The render queue.
+        RenderQueue& GetRenderQueue() { return _renderQueue; }
+
     private:
         /// @brief Create a window for the render manager.
         /// @param title Window title.
@@ -108,6 +113,7 @@ namespace Bonsai
         UploadPool _uploadPool = {};
         GeometryCache _geometryCache = {};
         RenderWorld _renderWorld = {};
+        RenderQueue _renderQueue = {};
 
         // Transient frame data
         FrameContext* _activeFrame = nullptr;

@@ -70,6 +70,26 @@ namespace Bonsai
         return _entityToRenderObject.find(entity) != _entityToRenderObject.end();
     }
 
+    CameraId RenderWorld::GetCameraId(entt::entity const& entity) const
+    {
+        auto const iter = _entityToCamera.find(entity);
+        if (iter == _entityToCamera.end()) {
+            return INVALID_CAMERA_ID;
+        }
+
+        return iter->second;
+    }
+
+    RenderObjectId RenderWorld::GetRenderObjectId(entt::entity const& entity) const
+    {
+        auto const iter = _entityToRenderObject.find(entity);
+        if (iter == _entityToRenderObject.end()) {
+            return INVALID_RENDER_OBJECT_ID;
+        }
+
+        return iter->second;
+    }
+
     void RenderWorld::SetCameraData(entt::entity const& entity, Shader::Camera const& data)
     {
         auto const iter = _entityToCamera.find(entity);
