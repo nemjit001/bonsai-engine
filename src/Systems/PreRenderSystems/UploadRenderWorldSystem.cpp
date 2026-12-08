@@ -24,9 +24,6 @@ namespace Bonsai
         uint32_t const framesInFlight = _renderManager->GetFramesInFlight();
         size_t const frameOffset = _renderManager->GetActiveFrameId() % framesInFlight;
 
-        // Update scene buffer sizes
-        renderWorld.UpdateSceneBufferSizes(graphicsDevice, framesInFlight);
-
         // Record scene data upload transfer batch
         TransferBatch* sceneUploadBatch = graphicsDevice->StartTransferBatch();
         GraphicsCommandBuffer* uploadCommandBuffer = graphicsDevice->BeginCommandBuffer();

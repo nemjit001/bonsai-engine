@@ -19,6 +19,7 @@ target_sources(BonsaiEngineTests
         src/Input/InputManagerTests.cpp
         src/Camera/CameraTests.cpp
         src/Renderer/GeometryCacheTests.cpp
+        src/Renderer/MockGraphicsDevice.hpp
         src/Systems/SystemRegistryTests.cpp
 )
 target_compile_features(BonsaiEngineTests

@@ -16,7 +16,7 @@ public struct Camera
 public struct Mesh
 {
     public uint subMeshOffset;
-    public uint materialOffset;
+    public uint subMeshCount;
 };
 
 public struct SubMesh

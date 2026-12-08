@@ -2,6 +2,23 @@
 
 namespace Bonsai
 {
+    RenderWorld::RenderWorld(GraphicsDevice* graphicsDevice, uint32_t framesInFlight)
+        :
+        _graphicsDevice(graphicsDevice),
+        _framesInFlight(framesInFlight)
+    {
+        //
+    }
+
+    std::optional<RenderWorld> RenderWorld::Create(GraphicsDevice* graphicsDevice, uint32_t framesInFlight)
+    {
+        if (graphicsDevice == nullptr) {
+            return {};
+        }
+
+        return RenderWorld(graphicsDevice, framesInFlight);
+    }
+
     CameraId RenderWorld::AddCamera(entt::entity const& entity)
     {
         if (!_cameraFreeList.empty())
@@ -121,13 +138,12 @@ namespace Bonsai
     {
         return sizeof(Shader::RenderObject) * _renderObjects.size();
     }
-    
-    void RenderWorld::UpdateSceneBufferSizes(GraphicsDevice* graphicsDevice, uint32_t framesInFlight)
+
+    void RenderWorld::UploadSceneData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer, FrameId frameOffset)
     {
         // Adjust buffer sizes to account for frame buffering
-        size_t const requiredCameraBufferSize = GetCameraBufferSize() * framesInFlight;
-        size_t const requiredRenderObjectBufferSize = GetRenderObjectBufferSize() * framesInFlight;
-
+        size_t const requiredCameraBufferSize = GetCameraBufferSize() * _framesInFlight;
+        size_t const requiredRenderObjectBufferSize = GetRenderObjectBufferSize() * _framesInFlight;
         if (requiredCameraBufferSize > _cameraBuffer.size || _cameraBuffer.buffer == nullptr)
         {
             GraphicsBufferDesc cameraBufferDesc{};
@@ -135,7 +151,7 @@ namespace Bonsai
             cameraBufferDesc.size = std::max(requiredCameraBufferSize, sizeof(Shader::Camera)); // Ensure at least 1 entry to avoid null buffers
             cameraBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
 
-            _cameraBuffer.buffer = graphicsDevice->CreateBuffer(cameraBufferDesc);
+            _cameraBuffer.buffer = _graphicsDevice->CreateBuffer(cameraBufferDesc);
             _cameraBuffer.size = cameraBufferDesc.size;
         }
 
@@ -146,13 +162,11 @@ namespace Bonsai
             renderObjectBufferDesc.size = std::max(requiredRenderObjectBufferSize, sizeof(Shader::RenderObject)); // Ensure at least 1 entry to avoid null buffers
             renderObjectBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
 
-            _renderObjectBuffer.buffer = graphicsDevice->CreateBuffer(renderObjectBufferDesc);
+            _renderObjectBuffer.buffer = _graphicsDevice->CreateBuffer(renderObjectBufferDesc);
             _renderObjectBuffer.size = renderObjectBufferDesc.size;
         }
-    }
 
-    void RenderWorld::UploadSceneData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer, FrameId frameOffset)
-    {
+        // Upload scene data
         size_t const cameraBufferSize = GetCameraBufferSize();
         size_t const cameraBufferOffset = cameraBufferSize * frameOffset;
         uploadPool.UploadToBuffer(commandBuffer, _cameraBuffer.buffer.Get(), _cameras.data(), cameraBufferSize, cameraBufferOffset);

@@ -67,23 +67,23 @@ namespace Bonsai
 
         /// @brief Get the window size for the default window.
         /// @return The window size in pixels.
-        Extent2D GetWindowSize() const { return GetWindowSize(_window); }
+        Extent2D GetWindowSize() const { return GetWindowSize(_renderManagerState->window); }
 
         /// @brief Get the resource upload pool.
         /// @return The upload pool.
-        UploadPool& GetUploadPool() { return _uploadPool; }
+        UploadPool& GetUploadPool() { return _renderManagerState->uploadPool; }
 
         /// @brief Get the geometry cache.
         /// @return The geometry cache.
-        GeometryCache& GetGeometryCache() { return _geometryCache; }
+        GeometryCache& GetGeometryCache() { return _renderManagerState->geometryCache; }
 
         /// @brief Get the render world.
         /// @return The render world.
-        RenderWorld& GetRenderWorld() { return _renderWorld; };
+        RenderWorld& GetRenderWorld() { return _renderManagerState->renderWorld; }
 
         /// @brief Get the render queue.
         /// @return The render queue.
-        RenderQueue& GetRenderQueue() { return _renderQueue; }
+        RenderQueue& GetRenderQueue() { return _renderManagerState->renderQueue; }
 
     private:
         /// @brief Create a window for the render manager.
@@ -107,13 +107,19 @@ namespace Bonsai
         void HandleWindowResize(Window& window, Extent2D const& windowSize);
 
     private:
+        struct RenderManagerState
+        {
+            Window window;
+            UploadPool uploadPool;
+            GeometryCache geometryCache;
+            RenderWorld renderWorld;
+            RenderQueue renderQueue;
+        };
+
+    private:
         uint32_t _framesInFlight = 0;
         GraphicsDevice* _graphicsDevice = nullptr;
-        Window _window = {};
-        UploadPool _uploadPool = {};
-        GeometryCache _geometryCache = {};
-        RenderWorld _renderWorld = {};
-        RenderQueue _renderQueue = {};
+        std::optional<RenderManagerState> _renderManagerState;
 
         // Transient frame data
         FrameContext* _activeFrame = nullptr;

@@ -140,7 +140,7 @@ namespace Bonsai
     VulkanGraphicsDevice::~VulkanGraphicsDevice()
     {
         // Wait for all frames to finish executing
-        _renderContext->waitForAllFrames();
+        _renderContext->WaitForAllFrames();
 
         // Clean up Vulkan state
         _objectFactory.reset();
@@ -350,7 +350,7 @@ namespace Bonsai
     void VulkanGraphicsDevice::WaitForIdle()
     {
         // Wait for all frames to finish rendering
-        _renderContext->waitForAllFrames();
+        _renderContext->WaitForAllFrames();
     }
 
     std::optional<VulkanGraphicsDevice::VulkanInstanceState> VulkanGraphicsDevice::CreateInstanceState()

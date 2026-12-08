@@ -35,14 +35,39 @@ namespace Bonsai
             SPDLOG_ERROR("Failed to create window");
             return false;
         }
-        _window = window.value();
 
-        // Initialize upload pool
-        if (!_uploadPool.Initialize(_graphicsDevice))
+        // Create upload pool
+        std::optional<UploadPool> uploadPool = UploadPool::Create(_graphicsDevice);
+        if (!uploadPool.has_value())
         {
-            SPDLOG_ERROR("Failed to initialize upload pool");
+            SPDLOG_ERROR("Failed to create upload pool");
             return false;
         }
+
+        // Create geometry cache
+        std::optional<GeometryCache> geometryCache = GeometryCache::Create(_graphicsDevice);
+        if (!geometryCache.has_value())
+        {
+            SPDLOG_ERROR("Failed to create geometry cache");
+            return false;
+        }
+
+        // Create render world
+        std::optional<RenderWorld> renderWorld = RenderWorld::Create(_graphicsDevice, _framesInFlight);
+        if (!renderWorld.has_value())
+        {
+            SPDLOG_ERROR("Failed to create render world");
+            return false;
+        }
+
+        // Set render manager state
+        _renderManagerState = RenderManagerState{
+            std::move(window.value()),
+            std::move(uploadPool.value()),
+            std::move(geometryCache.value()),
+            std::move(renderWorld.value()),
+            RenderQueue(),
+        };
 
         return true;
     }
@@ -54,10 +79,8 @@ namespace Bonsai
             _graphicsDevice->WaitForIdle();
         }
 
-        _renderWorld.Clear();
-        _geometryCache.Clear();
-        _uploadPool.Shutdown();
-        DestroyWindow(_window);
+        DestroyWindow(_renderManagerState->window);
+        _renderManagerState.reset();
         Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
     }
     
@@ -66,22 +89,25 @@ namespace Bonsai
         switch (event.type)
         {
         case SDL_EVENT_WINDOW_RESIZED: {
-            if (event.window.windowID == _window.platformWindowId)
+            Window& window = _renderManagerState->window;
+            if (event.window.windowID == window.platformWindowId)
             {
-                Extent2D const extent = GetWindowSize(_window);
-                HandleWindowResize(_window, extent);
+                Extent2D const extent = GetWindowSize(window);
+                HandleWindowResize(window, extent);
             }
         } break;
         case SDL_EVENT_WINDOW_MINIMIZED: {
-            if (event.window.windowID == _window.platformWindowId) {
-                HandleWindowResize(_window, {0, 0});
+            Window& window = _renderManagerState->window;
+            if (event.window.windowID == window.platformWindowId) {
+                HandleWindowResize(window, {0, 0});
             }
         } break;
         case SDL_EVENT_WINDOW_RESTORED: {
-            if (event.window.windowID == _window.platformWindowId)
+            Window& window = _renderManagerState->window;
+            if (event.window.windowID == window.platformWindowId)
             {
-                Extent2D const extent = GetWindowSize(_window);
-                HandleWindowResize(_window, extent);
+                Extent2D const extent = GetWindowSize(window);
+                HandleWindowResize(window, extent);
             }
         } break;
         default:
@@ -92,20 +118,21 @@ namespace Bonsai
     bool RenderManager::StartFrame()
     {
         // Cannot start a frame fora minimized window
-        if (_window.isMinimized) {
+        Window const& window = _renderManagerState->window;
+        if (window.isMinimized) {
             return false;
         }
 
-        GraphicsSwapchain* swapchains[] = { _window.swapchain.Get(), };
+        GraphicsSwapchain* swapchains[] = { window.swapchain.Get(), };
         _activeFrame = _graphicsDevice->StartFrame(swapchains, 1);
-        _uploadMarker = _uploadPool.GetUploadMarker();
+        _uploadMarker = _renderManagerState->uploadPool.GetUploadMarker();
         return _activeFrame != nullptr;
     }
 
     void RenderManager::RenderFrame()
     {
+        _renderManagerState->uploadPool.FreeToUploadMarker(_uploadMarker);
         _graphicsDevice->SubmitFrame(_activeFrame);
-        _uploadPool.FreeToUploadMarker(_uploadMarker);
         _activeFrame = nullptr;
     }
     

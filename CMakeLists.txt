@@ -29,6 +29,7 @@ target_sources(BonsaiCore
     BASE_DIRS src
     FILES
         src/Core/Filesystem.hpp
+        src/Core/Hash.hpp
         src/Core/HighResTimer.hpp
         src/Core/Logger.hpp
         src/Core/Memory.hpp

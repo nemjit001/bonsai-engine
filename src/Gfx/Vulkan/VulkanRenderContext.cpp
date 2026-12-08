@@ -123,12 +123,12 @@ namespace Bonsai
     {
         // Acquire the next frame
         VulkanFrameContext& frame = _frames[_currentFrameIndex % _sharedDeviceState->framesInFlight];
-        if (!waitForFrame(frame)) {
+        if (!WaitForFrame(frame)) {
             return nullptr;
         }
 
         // Prepare the frame for rendering
-        if (!prepareFrame(frame)) {
+        if (!PrepareFrame(frame)) {
             return nullptr;
         }
 
@@ -257,14 +257,14 @@ namespace Bonsai
         }
     }
 
-    void VulkanRenderContext::waitForAllFrames()
+    void VulkanRenderContext::WaitForAllFrames()
     {
         for (auto& frame : _frames) {
-            waitForFrame(frame);
+            WaitForFrame(frame);
         }
     }
 
-    bool VulkanRenderContext::waitForFrame(VulkanFrameContext& frameContext)
+    bool VulkanRenderContext::WaitForFrame(VulkanFrameContext& frameContext)
     {
         // Acquire the frame fence
         if (VK_CHECK_FAILED(vkWaitForFences(_device, 1, &frameContext.frameReadyFence, VK_TRUE, UINT64_MAX))) {
@@ -293,7 +293,7 @@ namespace Bonsai
         return true;
     }
 
-    bool VulkanRenderContext::prepareFrame(VulkanFrameContext& frameContext)
+    bool VulkanRenderContext::PrepareFrame(VulkanFrameContext& frameContext)
     {
         // Set frame id
         frameContext.frameId = _currentFrameIndex;

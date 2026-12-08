@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <Core/Filesystem.hpp>
+#include <Core/Hash.hpp>
 #include "Assets/AssetType.hpp"
 
 namespace Bonsai
@@ -21,6 +22,8 @@ namespace Bonsai
         static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
 
     public:
+        friend std::hash<AssetHandle<AssetType>>;
+
         constexpr AssetHandle() = default;
         constexpr AssetHandle(uint32_t id, AssetManager* owner)
             : _id(id), _owner(owner) {}
@@ -55,6 +58,19 @@ namespace Bonsai
         AssetManager* _owner = nullptr;
     };
 } // namespace Bonsai
+
+template<typename AssetType>
+struct std::hash<Bonsai::AssetHandle<AssetType>>
+{
+    constexpr size_t operator()(Bonsai::AssetHandle<AssetType> const& val) const noexcept
+    {
+        // Combine hashes of asset id and owner pointer
+        size_t seed = 0;
+        Bonsai::HashCombine(seed, val._id);
+        Bonsai::HashCombine(seed, val._owner);
+        return seed;
+    }
+};
 
 #include "AssetHandle.inl"
 #endif //BONSAI_ASSET_HANDLE_HPP

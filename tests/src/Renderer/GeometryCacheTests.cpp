@@ -1,9 +1,38 @@
+#include <optional>
 #include <gtest/gtest.h>
 #include "Assets/AssetManager.hpp"
 #include "Assets/Mesh.hpp"
 #include "Renderer/GeometryCache.hpp"
+#include "MockGraphicsDevice.hpp"
 
-TEST(GeometryCacheTests, TestAddMeshWithSubMesh)
+class GeometryCacheTests : public testing::Test
+{
+public:
+    static void SetUpTestSuite()
+    {
+        _graphicsDevice = new Bonsai::Test::MockGraphicsDevice();
+        _geometryCache = Bonsai::GeometryCache::Create(_graphicsDevice);
+        EXPECT_TRUE(_geometryCache.has_value());
+    }
+
+    static void TearDownTestSuite()
+    {
+        _geometryCache.reset();
+        delete _graphicsDevice;
+    }
+
+    // Clean up after each test case
+    void Cleanup()
+    {
+        _geometryCache->Clear();
+    }
+
+protected:
+    inline static Bonsai::Test::MockGraphicsDevice* _graphicsDevice = nullptr;
+    inline static std::optional<Bonsai::GeometryCache> _geometryCache = {};
+};
+
+TEST_F(GeometryCacheTests, TestAddMeshWithSubMesh)
 {
     Bonsai::AssetManager assetManager{};
 
@@ -23,12 +52,13 @@ TEST(GeometryCacheTests, TestAddMeshWithSubMesh)
     }();
 
     // Add mesh to geometry cache
-    Bonsai::GeometryCache geometryCache{};
-    Bonsai::MeshId const meshId = geometryCache.AddMesh(mesh);
+    Bonsai::MeshId const meshId = _geometryCache->AddMesh(mesh);
     EXPECT_EQ(meshId, 0);
+
+    Cleanup();
 }
 
-TEST(GeometryCacheTests, TestAddMeshTwice)
+TEST_F(GeometryCacheTests, TestAddSameMeshTwice)
 {
     Bonsai::AssetManager assetManager{};
 
@@ -48,13 +78,14 @@ TEST(GeometryCacheTests, TestAddMeshTwice)
     }();
 
     // Add mesh to geometry cache
-    Bonsai::GeometryCache geometryCache{};
-    Bonsai::MeshId const meshId = geometryCache.AddMesh(mesh);
+    Bonsai::MeshId const meshId = _geometryCache->AddMesh(mesh);
     EXPECT_EQ(meshId, 0);
-    EXPECT_EQ(geometryCache.AddMesh(mesh), meshId);
+    EXPECT_EQ(_geometryCache->AddMesh(mesh), meshId);
+
+    Cleanup();
 }
 
-TEST(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
+TEST_F(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
 {
     Bonsai::AssetManager assetManager{};
 
@@ -90,16 +121,17 @@ TEST(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
     }();
 
     // Add meshes to geometry cache
-    Bonsai::GeometryCache geometryCache{};
-    Bonsai::MeshId const meshIdA = geometryCache.AddMesh(meshA);
-    size_t const meshBufferSize = geometryCache.GetMeshBufferSize();
-    size_t const subMeshBufferSize = geometryCache.GetSubMeshBufferSize();
-    geometryCache.RemoveMesh(meshA);
+    Bonsai::MeshId const meshIdA = _geometryCache->AddMesh(meshA);
+    size_t const meshBufferSize = _geometryCache->GetMeshBufferSize();
+    size_t const subMeshBufferSize = _geometryCache->GetSubMeshBufferSize();
     EXPECT_EQ(meshIdA, 0);
 
-    Bonsai::MeshId const meshIdB = geometryCache.AddMesh(meshB);
-    EXPECT_EQ(meshIdB, meshIdA); // Expect mesh B to fit into place cleared by removing mesh A
-    EXPECT_EQ(geometryCache.GetMeshBufferSize(), meshBufferSize);
-    EXPECT_EQ(geometryCache.GetSubMeshBufferSize(), subMeshBufferSize);
-}
+    // Expect mesh B to fit into place cleared by removing mesh A
+    _geometryCache->RemoveMesh(meshA);
+    Bonsai::MeshId const meshIdB = _geometryCache->AddMesh(meshB);
+    EXPECT_EQ(meshIdB, meshIdA);
+    EXPECT_EQ(_geometryCache->GetMeshBufferSize(), meshBufferSize);
+    EXPECT_EQ(_geometryCache->GetSubMeshBufferSize(), subMeshBufferSize);
 
+    Cleanup();
+}

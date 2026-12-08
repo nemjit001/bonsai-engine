@@ -5,162 +5,151 @@
 
 namespace Bonsai
 {
+    GeometryCache::GeometryCache(GraphicsDevice* graphicsDevice)
+        :
+        _graphicsDevice(graphicsDevice)
+    {
+        //
+    }
+
+    std::optional<GeometryCache> GeometryCache::Create(GraphicsDevice* graphicsDevice)
+    {
+        if (graphicsDevice == nullptr) {
+            return {};
+        }
+
+        return GeometryCache(graphicsDevice);
+    }
+
     MeshId GeometryCache::AddMesh(AssetHandle<Mesh> const& mesh)
     {
-        // Check if mesh is valid
+        // Check mesh validity
         if (!mesh.IsValid()) {
             return INVALID_MESH_ID;
         }
 
-        // Check if mesh is already stored
-        if (HasMesh(mesh))
+        // Check if mesh already exists
+        auto const iter = _meshCache.find(mesh);
+        if (iter != _meshCache.end())
         {
-            // Increment refcount and return mesh id
-            CacheEntry& entry = _geometryCache.at(mesh);
-            entry.refCount += 1;
-            return entry.meshId;
+            MeshId const meshId = iter->second;
+            _refCount[meshId] += 1;
+            return meshId;
         }
 
-        // Get mesh sub-mesh info
+        // Get geometry data
         auto const& subMeshes = mesh->GetSubmeshes();
-        auto const& materials = mesh->GetMaterials();
         size_t const subMeshCount = subMeshes.size();
-        size_t const materialCount = materials.size();
+        
+        // Get mesh id
+        MeshId const meshId = AllocateMeshId();
 
-        // Get mesh and sub-mesh ids
-        MeshId const meshId = AssignMeshId(mesh);
-        SubMeshId const subMeshOffset = GetFreeSubMeshRange(subMeshCount);
+        // Update mesh data and sub mesh range
+        Shader::Mesh& meshData = _meshes[meshId];
+        meshData.subMeshOffset = AllocateSubMeshRange(subMeshCount);
+        meshData.subMeshCount = subMeshCount;
 
-        // Set up render mesh
-        RenderMesh& renderMesh = _renderMeshes[meshId];
-        renderMesh.vertexCount = static_cast<uint32_t>(mesh->GetVertices().size());
-        renderMesh.indexCount = static_cast<uint32_t>(mesh->GetIndices().size());
-        renderMesh.vertexBuffer = nullptr;
-        renderMesh.indexBuffer = nullptr;
-
-        // Store mesh data
-        Shader::Mesh& meshData = _meshData[meshId];
-        meshData.subMeshOffset = subMeshOffset;
-        meshData.subMeshCount = static_cast<uint32_t>(subMeshCount);
-        meshData.materialOffset = Shader::UNUSED_RESOURCE_ID; // Material offsets are written/updated by the material cache
-        meshData.materialCount = static_cast<uint32_t>(materialCount);
-
-        // Store sub-mesh data
         for (size_t i = 0; i < subMeshCount; i++)
         {
-            Shader::SubMesh& subMeshData = _subMeshData[subMeshOffset + i];
-            subMeshData.materialId = subMeshes[i].materialId;
-            subMeshData.vertexOffset = subMeshes[i].vertexOffset;
-            subMeshData.indexOffset = subMeshes[i].indexOffset;
-            subMeshData.vertexCount = subMeshes[i].vertexCount;
-            subMeshData.indexCount = subMeshes[i].indexCount;
+            size_t const subMeshIdx = meshData.subMeshOffset + i;
+            SubMesh const& subMesh = subMeshes[i];
+            Shader::SubMesh& subMeshData = _subMeshes[subMeshIdx];
+            subMeshData.materialId = 0; // FIXME(nemjit001): Set material ID from external source
+            subMeshData.vertexOffset = subMesh.vertexOffset;
+            subMeshData.indexOffset = subMesh.indexOffset;
+            subMeshData.vertexCount = subMesh.vertexCount;
+            subMeshData.indexCount = subMesh.indexCount;
         }
 
+        // Store mesh in mesh cache
+        _meshCache.insert({ mesh, meshId });
         return meshId;
     }
 
     void GeometryCache::RemoveMesh(AssetHandle<Mesh> const& mesh)
     {
-        auto const iter = _geometryCache.find(mesh);
-        if (iter == _geometryCache.end()) {
+        auto const iter = _meshCache.find(mesh);
+        if (iter == _meshCache.end()) {
             return;
         }
 
-        // Decrement refcount and remove cache entry if it reaches 0
-        CacheEntry& entry = iter->second;
-        entry.refCount -= 1;
-        if (entry.refCount == 0)
+        // Decrement refcount for mesh
+        MeshId const meshId = iter->second;
+        _refCount[meshId] -= 1;
+        if (_refCount[meshId] == 0)
         {
-            // Release render mesh device buffers
-            RenderMesh& renderMesh = _renderMeshes[entry.meshId];
+            // Release render mesh buffers
+            RenderMesh& renderMesh = _renderMeshes[meshId];
             renderMesh.vertexBuffer.Reset();
             renderMesh.indexBuffer.Reset();
 
-            // Remove sub-meshes
-            Shader::Mesh const& meshData = _meshData[entry.meshId];
-            RemoveSubMeshes(meshData.subMeshOffset, meshData.subMeshCount);
+            // Mark sub mesh range as free
+            Shader::Mesh const& meshData = _meshes[meshId];
+            FreeSubMeshRange(meshData.subMeshOffset, meshData.subMeshCount);
 
-            // Mark mesh id as free and erase mesh from geometry cache
-            _meshFreeList.push_back(entry.meshId);
-            _geometryCache.erase(mesh);
+            _freeList.push_back(meshId);
+            _meshCache.erase(iter);
         }
-    }
-
-    bool GeometryCache::HasMesh(AssetHandle<Mesh> const& mesh)
-    {
-        return _geometryCache.find(mesh) != _geometryCache.end();
-    }
-
-    MeshId GeometryCache::GetMeshId(AssetHandle<Mesh> const& mesh) const
-    {
-        auto const iter = _geometryCache.find(mesh);
-        if (iter == _geometryCache.end()) {
-            return INVALID_MESH_ID;
-        }
-
-        CacheEntry const& entry = iter->second;
-        return entry.meshId;
     }
     
-    std::optional<RenderMesh> GeometryCache::GetRenderMesh(AssetHandle<Mesh> const& mesh) const
+    std::optional<RenderMesh> GeometryCache::GetRenderMesh(MeshId const& meshId) const
     {
-        auto const iter = _geometryCache.find(mesh);
-        if (iter == _geometryCache.end()) {
+        return _renderMeshes[meshId];
+    }
+
+    std::optional<SubMeshDrawRange> GeometryCache::GetSubMeshDrawRange(MeshId const& meshId, SubMeshId const& subMeshId) const
+    {
+        if (meshId >= _renderMeshes.size()) {
             return {};
         }
 
-        CacheEntry const& entry = iter->second;
-        return _renderMeshes[entry.meshId];
-    }
-
-    std::optional<SubMeshDrawRange> GeometryCache::GetSubMeshDrawRange(AssetHandle<Mesh> const& mesh, SubMeshId subMeshId) const
-    {
-        auto const iter = _geometryCache.find(mesh);
-        if (iter == _geometryCache.end()) {
-            return {}; // Mesh does not exist in cache
+        Shader::Mesh const& mesh = _meshes[meshId];
+        if (subMeshId >= mesh.subMeshCount) {
+            return {};
         }
 
-        CacheEntry const& entry = iter->second;
-        Shader::Mesh const& meshData = _meshData[entry.meshId];
-        if (subMeshId >= meshData.subMeshCount) {
-            return {}; // Out of range for sub mesh list
-        }
-
-        // Return sub mesh range
-        Shader::SubMesh const& subMeshData = _subMeshData[meshData.subMeshOffset + subMeshId];
+        Shader::SubMesh const& subMesh = _subMeshes[mesh.subMeshOffset + subMeshId];
         return SubMeshDrawRange{
-            subMeshData.vertexOffset,
-            subMeshData.indexOffset,
-            subMeshData.vertexCount,
-            subMeshData.indexCount,
+            subMesh.vertexOffset,
+            subMesh.indexOffset,
+            subMesh.vertexCount,
+            subMesh.indexCount,
         };
     }
     
     size_t GeometryCache::GetMeshBufferSize() const
     {
-        return sizeof(Shader::Mesh) * _meshData.size();
+        return sizeof(Shader::Mesh) * _meshes.size();
     }
     
     size_t GeometryCache::GetSubMeshBufferSize() const
     {
-        return sizeof(Shader::SubMesh) * _subMeshData.size();
+        return sizeof(Shader::SubMesh) * _subMeshes.size();
     }
-
-    void GeometryCache::UpdateMeshBufferSizes(GraphicsDevice* graphicsDevice)
+    
+    void GeometryCache::UploadMeshData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer)
     {
-        // Create render mesh buffers
-        for (auto const& [ mesh, entry ] : _geometryCache)
-        {
-            // Get mesh buffers
-            auto const& vertices = mesh->GetVertices();
-            auto const& indices = mesh->GetIndices();
+        // Reallocate mesh buffers
+        ReallocateBuffers(commandBuffer);
 
+        // Allocate render mesh buffers
+        for (auto const& [ meshHandle, meshId ] : _meshCache)
+        {
+            // Skip already processed meshes
+            auto mesh = meshHandle.Get();
+            if (mesh->GetDirtyFlag()) {
+                continue;
+            }
+
+            // Get geometry data
+            auto const& vertices = meshHandle->GetVertices();
+            auto const& indices = meshHandle->GetIndices();
             size_t const vertexBufferSize = sizeof(Vertex) * vertices.size();
             size_t const indexBufferSize = sizeof(uint32_t) * indices.size();
 
-            // Create render mesh buffers if they don't exist
-            RenderMesh& renderMesh = _renderMeshes[entry.meshId];
-            if (renderMesh.vertexBuffer == nullptr || renderMesh.indexBuffer == nullptr)
+            // Allocate render mesh buffers
+            RenderMesh& renderMesh = _renderMeshes[meshId];
+            if (renderMesh.vertexBuffer == nullptr && renderMesh.indexBuffer == nullptr)
             {
                 GraphicsBufferDesc vertexBufferDesc{};
                 vertexBufferDesc.heapType = GraphicsHeapType_Default;
@@ -172,191 +161,180 @@ namespace Bonsai
                 indexBufferDesc.size = indexBufferSize;
                 indexBufferDesc.usage = GraphicsBufferUsage_IndexBuffer | GraphicsBufferUsage_TransferDst;
 
-                renderMesh.vertexBuffer = graphicsDevice->CreateBuffer(vertexBufferDesc);
-                renderMesh.indexBuffer = graphicsDevice->CreateBuffer(indexBufferDesc);
-                SPDLOG_TRACE("Allocated mesh buffers for mesh {} (vertex buffer size: {} MiB | index buffer size: {} MiB)",
-                    entry.meshId,
-                    BONSAI_BYTES_TO_MiB(vertexBufferSize),
-                    BONSAI_BYTES_TO_MiB(indexBufferSize)
-                );
-            }
-        }
-
-        size_t const meshBufferSize = GetMeshBufferSize();
-        if (meshBufferSize > _meshBuffer.size)
-        {
-            GraphicsBufferDesc meshBufferDesc{};
-            meshBufferDesc.heapType = GraphicsHeapType_Default;
-            meshBufferDesc.size = std::max(meshBufferSize, sizeof(Shader::Mesh)); // Ensure at least 1 entry to avoid null buffers
-            meshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            _meshBuffer.buffer = graphicsDevice->CreateBuffer(meshBufferDesc);
-            _meshBuffer.size = meshBufferDesc.size;
-        }
-
-        size_t const subMeshBufferSize = GetSubMeshBufferSize();
-        if (subMeshBufferSize > _subMeshBuffer.size)
-        {
-            GraphicsBufferDesc subMeshBufferDesc{};
-            subMeshBufferDesc.heapType = GraphicsHeapType_Default;
-            subMeshBufferDesc.size = std::max(subMeshBufferSize, sizeof(Shader::SubMesh)); // Ensure at least 1 entry to avoid null buffers
-            subMeshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            _subMeshBuffer.buffer = graphicsDevice->CreateBuffer(subMeshBufferDesc);
-            _subMeshBuffer.size = subMeshBufferDesc.size;
-        }
-    }
-    
-    void GeometryCache::UploadMeshData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer)
-    {
-        for (auto const& [ meshHandle, entry ] : _geometryCache)
-        {
-            // Skip uploading meshes that have not changed
-            auto mesh = meshHandle.Get();
-            if (!mesh->GetDirtyFlag()) {
-                continue;
-            }
-            
-            // Check if render mesh is ready for upload
-            RenderMesh const& renderMesh = _renderMeshes[entry.meshId];
-            if (renderMesh.vertexBuffer == nullptr || renderMesh.indexBuffer == nullptr) {
-                continue;
+                renderMesh.vertexBuffer = _graphicsDevice->CreateBuffer(vertexBufferDesc);
+                renderMesh.indexBuffer = _graphicsDevice->CreateBuffer(indexBufferDesc);
             }
 
-            // Get mesh geometry buffers
-            auto const& vertices = mesh->GetVertices();
-            auto const& indices = mesh->GetIndices();
-            size_t const vertexBufferSize = sizeof(Vertex) * vertices.size();
-            size_t const indexBufferSize = sizeof(uint32_t) * indices.size();
-
-            // Upload mesh geometry
+            // Upload geometry data to render mesh buffers
             uploadPool.UploadToBuffer(commandBuffer, renderMesh.vertexBuffer.Get(), vertices.data(), vertexBufferSize, 0);
             uploadPool.UploadToBuffer(commandBuffer, renderMesh.indexBuffer.Get(), indices.data(), indexBufferSize, 0);
 
-            // Upload updated mesh ranges
-            Shader::Mesh const& meshData = _meshData[entry.meshId];
-            size_t const meshDataOffset = sizeof(Shader::Mesh) * entry.meshId;
-            size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * meshData.subMeshOffset;
-            size_t const subMeshCopySize = sizeof(Shader::SubMesh) * meshData.subMeshCount;
-            uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), _meshData.data(), sizeof(Shader::Mesh), meshDataOffset);
-            uploadPool.UploadToBuffer(commandBuffer, _subMeshBuffer.buffer.Get(), _subMeshData.data(),  subMeshCopySize, subMeshDataOffset);
+            // Upload mesh data
+            Shader::Mesh const& meshData = _meshes[meshId];
+            size_t const meshDataOffset = sizeof(Shader::Mesh) * meshId;
+            uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), &meshData, sizeof(Shader::Mesh), meshDataOffset);
 
-            // Finished with host-side mesh upload!
+            // Upload sub-mesh data
+            size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * meshId;
+            size_t const subMeshDataSize = sizeof(Shader::SubMesh) * meshData.subMeshCount;
+            Shader::SubMesh const* subMeshData = &_subMeshes[meshData.subMeshOffset];
+            uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), subMeshData, subMeshDataSize, subMeshDataOffset);
+
+            // Clear dirty flag, we are done with this mesh :)
             mesh->SetDirtyFlag(false);
         }
     }
 
     void GeometryCache::Clear()
     {
-        // Clear mesh mappings
-        _geometryCache.clear();
-        _renderMeshes.clear();
+        // Clear cache storage
+        _meshCache.clear();
+        _freeList.clear();
+        _subMeshFreeRanges.clear();
 
         // Clear host side data
-        _meshData.clear();
-        _subMeshData.clear();
+        _refCount.clear();
+        _renderMeshes.clear();
+        _meshes.clear();
+        _subMeshes.clear();
 
         // Release device side data
         _meshBuffer.buffer.Reset();
         _subMeshBuffer.buffer.Reset();
     }
 
-    MeshId GeometryCache::AssignMeshId(AssetHandle<Mesh> const& mesh)
+    MeshId GeometryCache::AllocateMeshId()
     {
-        if (!_meshFreeList.empty())
+        if (!_freeList.empty())
         {
-            MeshId const meshId = _meshFreeList.back();
-            CacheEntry const entry{ /*refCount*/ 1, meshId };
-            _meshFreeList.pop_back();
-            _geometryCache.insert({ mesh, entry });
+            MeshId const meshId = _freeList.back();
+            _freeList.pop_back();
+
+            _refCount[meshId] = 1;
             return meshId;
         }
-        
-        MeshId const meshId = _maxMeshId;
-        CacheEntry const entry{ /*refCount*/ 1, meshId };
-        _geometryCache.insert({ mesh, entry });
-        _maxMeshId += 1;
 
-        _renderMeshes.resize(_maxMeshId);
-        _meshData.resize(_maxMeshId);
+        MeshId const meshId = static_cast<MeshId>(_renderMeshes.size());
+        _refCount.emplace_back(1);
+        _renderMeshes.emplace_back();
+        _meshes.emplace_back();
         return meshId;
     }
 
-    SubMeshId GeometryCache::GetFreeSubMeshRange(size_t subMeshCount)
+    size_t GeometryCache::AllocateSubMeshRange(size_t subMeshCount)
     {
-        // Find first-fit range for storing sub-meshes
-        for (auto& range : _subMeshFreeList)
+        // Try to find a free range that satisfies the sub-mesh count
+        for (size_t i = 0; i < _subMeshFreeRanges.size(); i++)
         {
-            // Check if sub-mesh count fits into range
-            if (range.count >= subMeshCount)
-            {
-                // Get sub-mesh offset and leftover count
-                SubMeshId const subMeshOffset = range.startOffset;
-                size_t const leftOverCount = range.count - subMeshCount;
-                if (leftOverCount > 0)
-                {
-                    // Store still free range back at original location
-                    SubMeshFreeRange splitRange{};
-                    splitRange.startOffset = static_cast<SubMeshId>(range.startOffset + subMeshCount);
-                    splitRange.count = leftOverCount;
-
-                    range = splitRange;
-                }
-
-                return subMeshOffset;
+            // Check if free range satisfies request
+            SubMeshFreeRange const& freeRange = _subMeshFreeRanges[i];
+            if (freeRange.count < subMeshCount) {
+                continue;
             }
+
+            // Get start of free range and split block
+            size_t const subMeshOffset = freeRange.start;
+            size_t const leftOverCount = freeRange.count - subMeshCount;
+            if (leftOverCount > 0)
+            {
+                // Update block
+                SubMeshFreeRange& updatedRange = _subMeshFreeRanges[i];
+                updatedRange.start = freeRange.start + subMeshCount;
+                updatedRange.count = leftOverCount;
+            }
+            else
+            {
+                // Remove block from free range
+                _subMeshFreeRanges.erase(_subMeshFreeRanges.begin() + i);
+            }
+
+            return subMeshOffset;
         }
 
-        // Fall back to reallocating enough space
-        SubMeshId const subMeshOffset = static_cast<SubMeshId>(_subMeshData.size());
-        _subMeshData.resize(_subMeshData.size() + subMeshCount);
+        // Allocate a new range of sub-meshes
+        size_t const subMeshOffset = _subMeshes.size();
+        _subMeshes.resize(_subMeshes.size() + subMeshCount);
         return subMeshOffset;
     }
 
-    void GeometryCache::RemoveSubMeshes(SubMeshId offset, size_t subMeshCount)
+    void GeometryCache::FreeSubMeshRange(size_t subMeshOffset, size_t subMeshCount)
     {
-        _subMeshFreeList.push_back(SubMeshFreeRange{ offset, subMeshCount });
-        CompactSubMeshFreeList();
-    }
+        // Mark range as free and sort
+        _subMeshFreeRanges.push_back(SubMeshFreeRange{ subMeshOffset, subMeshCount });
+        std::sort(_subMeshFreeRanges.begin(), _subMeshFreeRanges.end(), [](SubMeshFreeRange const& rhs, SubMeshFreeRange const& lhs) {
+            return rhs.start < lhs.start;
+        });
 
-    void GeometryCache::CompactSubMeshFreeList()
-    {
-        // Sort free list by start offsets
-        std::sort(
-            _subMeshFreeList.begin(),
-            _subMeshFreeList.end(),
-            [](SubMeshFreeRange const& a, SubMeshFreeRange const& b) {
-                return a.startOffset < b.startOffset;
-            }
-        );
-
-        // Merge adjacent free ranges until no ranges can be merged anymore
+        // Merge adjacent free ranges
         while (true)
         {
-            bool hasMergedRanges = false;
-            size_t const freeRangeCount = _subMeshFreeList.size();
+            // Find next merge possibility
+            bool foundMerge = false;
+            size_t const freeRangeCount = _subMeshFreeRanges.size();
             for (size_t i = 0; i < freeRangeCount - 1; i++)
             {
-                // Get neighboring ranges
-                SubMeshFreeRange const& current = _subMeshFreeList[i];
-                SubMeshFreeRange const& next = _subMeshFreeList[i + 1];
+                SubMeshFreeRange& current = _subMeshFreeRanges[i];
+                SubMeshFreeRange const& next = _subMeshFreeRanges[i + 1];
 
-                // Merge adjacent ranges
-                if ((current.startOffset + current.count) == next.startOffset) {
-                    SubMeshFreeRange merged{};
-                    merged.startOffset = current.startOffset;
-                    merged.count = current.count + next.count;
-
-                    _subMeshFreeList[i] = merged; // Store merged range
-                    _subMeshFreeList.erase(_subMeshFreeList.begin() + i + 1); // Erase next range
-                    hasMergedRanges = true;
-                    break; // Break because of iterator invalidation
+                // Merge adjacent blocks and erase next block
+                if (current.start + current.count == next.start)
+                {
+                    foundMerge = true;
+                    current.count += next.count;
+                    _subMeshFreeRanges.erase(_subMeshFreeRanges.begin() + i);
+                    break; // Iterators invalidated, have to merge
                 }
             }
 
-            if (!hasMergedRanges) {
+            // Stop searching if no merges are possible
+            if (!foundMerge) {
                 break;
             }
+        };
+    }
+
+    void GeometryCache::ReallocateBuffers(GraphicsCommandBuffer* commandBuffer)
+    {
+        // Reallocate mesh buffer
+        size_t const requiredMeshBufferSize = GetMeshBufferSize();
+        if (requiredMeshBufferSize > _meshBuffer.size || _meshBuffer.buffer == nullptr)
+        {
+            size_t const targetSize = std::max(requiredMeshBufferSize, 2 * _meshBuffer.size);
+            GraphicsBufferDesc meshBufferDesc{};
+            meshBufferDesc.heapType = GraphicsHeapType_Default;
+            meshBufferDesc.size = std::max(targetSize, sizeof(Shader::Mesh)); // Avoid zero sized buffers by allocating at least 1 entry
+            meshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferSrc | GraphicsBufferUsage_TransferDst;
+
+            // Create buffer and copy over old data
+            GraphicsHandle<GraphicsBuffer> newMeshBuffer = _graphicsDevice->CreateBuffer(meshBufferDesc);
+            if (_meshBuffer.buffer != nullptr) {
+                commandBuffer->CopyBufferToBuffer(_meshBuffer.buffer.Get(), newMeshBuffer.Get(), _meshBuffer.size, 0, 0);
+            }
+
+            // Set new buffer data
+            _meshBuffer.buffer = newMeshBuffer;
+            _meshBuffer.size = meshBufferDesc.size;
+        }
+
+        // Reallocate sub-mesh buffer
+        size_t const requiredSubMeshBufferSize = GetSubMeshBufferSize();
+        if (requiredSubMeshBufferSize > _subMeshBuffer.size || _subMeshBuffer.buffer == nullptr)
+        {
+            size_t const targetSize = std::max(requiredSubMeshBufferSize, 2 * _subMeshBuffer.size);
+            GraphicsBufferDesc subMeshBufferDesc{};
+            subMeshBufferDesc.heapType = GraphicsHeapType_Default;
+            subMeshBufferDesc.size = std::max(targetSize, sizeof(Shader::SubMesh)); // Avoid zero sized buffers by allocating at least 1 entry
+            subMeshBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferSrc | GraphicsBufferUsage_TransferDst;
+
+            // Create buffer and copy over old data
+            GraphicsHandle<GraphicsBuffer> newSubMeshBuffer = _graphicsDevice->CreateBuffer(subMeshBufferDesc);
+            if (_subMeshBuffer.buffer != nullptr) {
+                commandBuffer->CopyBufferToBuffer(_subMeshBuffer.buffer.Get(), newSubMeshBuffer.Get(), _subMeshBuffer.size, 0, 0);
+            }
+
+            // Set new buffer data
+            _subMeshBuffer.buffer = newSubMeshBuffer;
+            _subMeshBuffer.size = subMeshBufferDesc.size;
         }
     }
 } // namespace Bonsai

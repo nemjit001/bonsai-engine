@@ -19,9 +19,6 @@ namespace Bonsai
         GeometryCache& geometryCache = _renderManager->GetGeometryCache();
         UploadPool& uploadPool = _renderManager->GetUploadPool();
 
-        // Update mesh buffer sizes
-        geometryCache.UpdateMeshBufferSizes(graphicsDevice);
-
         // Record geometry data upload transfer batch
         TransferBatch* sceneUploadBatch = graphicsDevice->StartTransferBatch();
         GraphicsCommandBuffer* uploadCommandBuffer = graphicsDevice->BeginCommandBuffer();

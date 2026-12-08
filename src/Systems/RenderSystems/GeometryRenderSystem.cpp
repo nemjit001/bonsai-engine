@@ -20,7 +20,6 @@ namespace Bonsai
     {
         // Get render world
         GeometryCache const& geometryCache = _renderManager->GetGeometryCache();
-        RenderWorld const& renderWorld = _renderManager->GetRenderWorld();
         RenderQueue& renderQueue = _renderManager->GetRenderQueue();
 
         // Get ECS views
@@ -31,21 +30,21 @@ namespace Bonsai
         renderQueue.ClearRenderQueue(RenderQueueType::GeometryOpaque);
         for (auto const& [ cameraEntity, cameraTransformComponent, cameraComponent ] : cameraView.each())
         {
-            CameraId const cameraId = renderWorld.GetCameraId(cameraEntity);
+            CameraId const cameraId = cameraComponent.GetCameraId();
             for (auto const& [ renderObjectEntity, renderObjectTransformComponent, meshComponent ] : renderObjectView.each())
             {
                 // Verify mesh validity
                 auto mesh = meshComponent.GetMeshHandle().Get();
                 if (!mesh)
                 {
-                    SPDLOG_WARN("Invalid mesh encountered during draw call recording! (enitty: {})", entt::to_integral(renderObjectEntity));
+                    SPDLOG_WARN("Invalid mesh encountered during draw call recording! (entity: {})", entt::to_integral(renderObjectEntity));
                     continue;
                 }
 
                 // Get render object data
-                RenderObjectId const renderObjectId = renderWorld.GetRenderObjectId(renderObjectEntity);
-                MeshId const meshId = geometryCache.GetMeshId(meshComponent.GetMeshHandle());
-                std::optional<RenderMesh> const renderMesh = geometryCache.GetRenderMesh(meshComponent.GetMeshHandle());
+                MeshId const meshId = meshComponent.GetMeshId();
+                RenderObjectId const renderObjectId = meshComponent.GetRenderObjectId();
+                std::optional<RenderMesh> const renderMesh = geometryCache.GetRenderMesh(meshId);
                 if (!renderMesh.has_value())
                 {
                     SPDLOG_WARN("Invalid render mesh encountered during draw call recording! (mesh: {})", meshComponent.GetMeshHandle().GetAssetId());
@@ -53,10 +52,11 @@ namespace Bonsai
                 }
 
                 // Record sub-mesh draw commands
-                for (size_t i = 0; i < mesh->GetSubmeshes().size(); i++)
+                auto const& subMeshes = mesh->GetSubmeshes();
+                for (size_t i = 0; i < subMeshes.size(); i++)
                 {
                     SubMeshId const subMeshId = static_cast<SubMeshId>(i);
-                    std::optional<SubMeshDrawRange> const subMeshDrawRange = geometryCache.GetSubMeshDrawRange(meshComponent.GetMeshHandle(), subMeshId);
+                    std::optional<SubMeshDrawRange> const subMeshDrawRange = geometryCache.GetSubMeshDrawRange(meshComponent.GetMeshId(), subMeshId);
                     if (!subMeshDrawRange.has_value())
                     {
                         SPDLOG_WARN("Invalid sub mesh encountered during draw call recording! (meshId: {}, subMeshId: {})", meshId, subMeshId);

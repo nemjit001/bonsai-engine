@@ -37,7 +37,7 @@ namespace Bonsai
 
             // Get camera matrices
             glm::mat4 const viewMatrix = glm::inverse(transformComponent.GetMatrix());
-            glm::mat4 const projectionMatrix = cameraComponent.camera.GetProjectionMatrix();
+            glm::mat4 const projectionMatrix = cameraComponent.GetCamera().GetProjectionMatrix();
 
             // Write camera data to render world for entity
             Shader::Camera cameraData{};

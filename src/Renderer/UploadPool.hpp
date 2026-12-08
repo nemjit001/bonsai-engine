@@ -2,6 +2,7 @@
 #ifndef BONSAI_UPLOAD_POOL_HPP
 #define BONSAI_UPLOAD_POOL_HPP
 
+#include <optional>
 #include <Core/Memory.hpp>
 #include <Gfx/BonsaiGraphics.hpp>
 
@@ -12,17 +13,23 @@ namespace Bonsai
     /// @brief The UploadPool manages render resource uploads using a ring buffer.
     class UploadPool
     {
+    private:
+        UploadPool(GraphicsDevice* graphicsDevice, GraphicsHandle<GraphicsBuffer> const& uploadBuffer);
+
     public:
+        UploadPool(UploadPool const&) = delete;
+        UploadPool& operator=(UploadPool const&) = delete;
+
+        UploadPool(UploadPool&&) = default;
+        UploadPool& operator=(UploadPool&&) = default;
+
         /// @brief Upload buffer size in megabytes.
         static constexpr size_t UploadBufferSize = 64_MiB;
 
         /// @brief Initialize the upload pool.
         /// @param graphicsDevice Graphics device to use for the upload pool.
         /// @return A boolean indicating success.
-        bool Initialize(GraphicsDevice* graphicsDevice);
-
-        /// @brief Clean up the upload pool resources.
-        void Shutdown();
+        static std::optional<UploadPool> Create(GraphicsDevice* graphicsDevice);
 
         /// @brief Get the current marker position.
         /// @return A marker to the end of the active upload region.

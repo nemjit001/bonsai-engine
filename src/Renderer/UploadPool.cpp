@@ -4,11 +4,18 @@
 
 namespace Bonsai
 {
-    bool UploadPool::Initialize(GraphicsDevice* graphicsDevice)
+    UploadPool::UploadPool(GraphicsDevice* graphicsDevice, GraphicsHandle<GraphicsBuffer> const& uploadBuffer)
+        :
+        _graphicsDevice(graphicsDevice),
+        _uploadBuffer(uploadBuffer)
     {
-        _graphicsDevice = graphicsDevice;
-        if (!_graphicsDevice) {
-            return false;
+        //
+    }
+
+    std::optional<UploadPool> UploadPool::Create(GraphicsDevice* graphicsDevice)
+    {
+        if (graphicsDevice == nullptr) {
+            return {};
         }
 
         GraphicsBufferDesc uploadBufferDesc{};
@@ -16,17 +23,12 @@ namespace Bonsai
         uploadBufferDesc.size = UploadBufferSize;
         uploadBufferDesc.usage = GraphicsBufferUsage_TransferSrc;
 
-        _uploadBuffer = _graphicsDevice->CreateBuffer(uploadBufferDesc);
-        if (!_uploadBuffer) {
-            return false;
+        GraphicsHandle<GraphicsBuffer> uploadBuffer = graphicsDevice->CreateBuffer(uploadBufferDesc);
+        if (uploadBuffer == nullptr) {
+            return {};
         }
 
-        return true;
-    }
-    
-    void UploadPool::Shutdown()
-    {
-        _uploadBuffer.Reset();
+        return UploadPool(graphicsDevice, uploadBuffer);
     }
 
     UploadMarker UploadPool::GetUploadMarker()

@@ -3,6 +3,7 @@
 #define BONSAI_RENDER_WORLD_HPP
 
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 #include <entt/entt.hpp>
@@ -16,14 +17,23 @@ namespace Bonsai
     using RenderObjectId = uint32_t;
     
     /// @brief Invalid camera id, used to mark invalid cameras.
-    static constexpr CameraId       INVALID_CAMERA_ID           = ~0;
+    static constexpr CameraId INVALID_CAMERA_ID = ~0;
     /// @brief Invalid render object id, used to mark invalid render objects
-    static constexpr RenderObjectId INVALID_RENDER_OBJECT_ID    = ~0;
+    static constexpr RenderObjectId INVALID_RENDER_OBJECT_ID = ~0;
 
     /// @brief The RenderWorld contains a GPU-friendly representation of scene entities.
     class RenderWorld
     {
+    private:
+        RenderWorld(GraphicsDevice* graphicsDevice, uint32_t framesInFlight);
+
     public:
+        /// @brief Create a render world.
+        /// @param graphicsDevice Graphics device to use in the render world.
+        /// @param framesInFlight Number of frames in flight, accounts for buffering of dynamic data.
+        /// @return The render world.
+        static std::optional<RenderWorld> Create(GraphicsDevice* graphicsDevice, uint32_t framesInFlight);
+
         /// @brief Add a camera entity to the render world.
         /// @param entity Entity to add.
         /// @return The assigned camera id.
@@ -88,11 +98,6 @@ namespace Bonsai
         /// @return The render object buffer.
         GraphicsHandle<GraphicsBuffer> GetRenderObjectBuffer() const { return _renderObjectBuffer.buffer; }
 
-        /// @brief Update the scene buffer sizes, possible reallocating scene buffers.
-        /// @param graphicsDevice Graphics device to use for buffer creation.
-        /// @param framesInFlight Number of frames in flight, used for buffering.
-        void UpdateSceneBufferSizes(GraphicsDevice* graphicsDevice, uint32_t framesInFlight);
-
         /// @brief Upload the scene data using an upload pool.
         /// @param uploadPool Upload pool to use for scene data upload.
         /// @param commandBuffer Command buffer to use for transfer commands.
@@ -103,6 +108,9 @@ namespace Bonsai
         void Clear();
 
     private:
+        GraphicsDevice* _graphicsDevice = nullptr;
+        uint32_t _framesInFlight = 0;
+
         //-- Entity storage --//
         CameraId _maxCameraId = 0;
         std::unordered_map<entt::entity, CameraId> _entityToCamera;
