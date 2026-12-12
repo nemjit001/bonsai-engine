@@ -151,13 +151,13 @@ namespace Bonsai
         // Allocate render mesh buffers
         for (auto const& [ meshHandle, meshId ] : _meshCache)
         {
-            // Skip already processed meshes
-            auto mesh = meshHandle.Get();
-            if (mesh->GetDirtyFlag()) {
+            // Skip non-dirty meshes
+            if (!_meshDirtyFlags[meshId]) {
                 continue;
             }
 
             // Get geometry data
+            auto mesh = meshHandle.Get();
             auto const& vertices = meshHandle->GetVertices();
             auto const& indices = meshHandle->GetIndices();
             size_t const vertexBufferSize = sizeof(Vertex) * vertices.size();
@@ -181,13 +181,13 @@ namespace Bonsai
             uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), &meshData, sizeof(Shader::Mesh), meshDataOffset);
 
             // Upload sub-mesh data
-            size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * meshId;
+            size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * meshData.subMeshOffset;
             size_t const subMeshDataSize = sizeof(Shader::SubMesh) * meshData.subMeshCount;
             Shader::SubMesh const* subMeshData = &_subMeshes[meshData.subMeshOffset];
-            uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), subMeshData, subMeshDataSize, subMeshDataOffset);
+            uploadPool.UploadToBuffer(commandBuffer, _subMeshBuffer.buffer.Get(), subMeshData, subMeshDataSize, subMeshDataOffset);
 
-            // Clear dirty flag, we are done with this mesh :)
-            mesh->SetDirtyFlag(false);
+            // Mark mesh as no longer dirty
+            _meshDirtyFlags[meshId] = false;
         }
     }
 
@@ -216,6 +216,7 @@ namespace Bonsai
             MeshId const meshId = _freeList.back();
             _freeList.pop_back();
             _refCount[meshId] = 1;
+            _meshDirtyFlags[meshId] = true;
             return meshId;
         }
 
@@ -223,6 +224,7 @@ namespace Bonsai
         _refCount.emplace_back(1);
         _renderMeshes.emplace_back();
         _meshes.emplace_back();
+        _meshDirtyFlags.emplace_back(true);
         return meshId;
     }
 

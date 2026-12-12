@@ -164,7 +164,7 @@ namespace Bonsai
                 continue;
             }
 
-            // get texture data
+            // Get texture data
             auto const texture = textureHandle.Get();
             RenderTexture const& renderTexture = _textureHeap[textureId];
             size_t const bufferRowLength = texture->GetWidth() * texture->GetComponents();

@@ -139,6 +139,7 @@ namespace Bonsai
         std::vector<uint32_t> _refCount;
         std::vector<RenderMesh> _renderMeshes;
         std::vector<Shader::Mesh> _meshes;
+        std::vector<bool> _meshDirtyFlags;
         std::vector<Shader::SubMesh> _subMeshes;
 
         // -- Device side data -- //
