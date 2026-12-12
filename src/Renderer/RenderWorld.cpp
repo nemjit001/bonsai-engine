@@ -29,11 +29,10 @@ namespace Bonsai
             return cameraId;
         }
 
-        CameraId const cameraId = _maxCameraId;
-        _entityToCamera.insert({ entity, cameraId });
-        _maxCameraId += 1;
+        CameraId const cameraId = static_cast<CameraId>(_cameras.size());
+        _cameras.emplace_back();
 
-        _cameras.resize(_maxCameraId);
+        _entityToCamera.insert({ entity, cameraId });
         return cameraId;
     }
 
@@ -47,11 +46,10 @@ namespace Bonsai
             return renderObjectId;
         }
 
-        RenderObjectId const renderObjectId = _maxRenderObjectId;
-        _entityToRenderObject.insert({ entity, renderObjectId });
-        _maxRenderObjectId += 1;
+        RenderObjectId const renderObjectId = static_cast<RenderObjectId>(_renderObjects.size());
+        _renderObjects.emplace_back();
 
-        _renderObjects.resize(_maxRenderObjectId);
+        _entityToRenderObject.insert({ entity, renderObjectId });
         return renderObjectId;
     }
 
@@ -87,45 +85,21 @@ namespace Bonsai
         return _entityToRenderObject.find(entity) != _entityToRenderObject.end();
     }
 
-    CameraId RenderWorld::GetCameraId(entt::entity const& entity) const
+    void RenderWorld::SetCameraData(CameraId const& cameraId, Shader::Camera const& data)
     {
-        auto const iter = _entityToCamera.find(entity);
-        if (iter == _entityToCamera.end()) {
-            return INVALID_CAMERA_ID;
-        }
-
-        return iter->second;
-    }
-
-    RenderObjectId RenderWorld::GetRenderObjectId(entt::entity const& entity) const
-    {
-        auto const iter = _entityToRenderObject.find(entity);
-        if (iter == _entityToRenderObject.end()) {
-            return INVALID_RENDER_OBJECT_ID;
-        }
-
-        return iter->second;
-    }
-
-    void RenderWorld::SetCameraData(entt::entity const& entity, Shader::Camera const& data)
-    {
-        auto const iter = _entityToCamera.find(entity);
-        if (iter == _entityToCamera.end()) {
+        if (cameraId >= _cameras.size()) {
             return;
         }
 
-        CameraId const cameraId = iter->second;
         _cameras[cameraId] = data;
     }
         
-    void RenderWorld::SetRenderObjectData(entt::entity const& entity, Shader::RenderObject const& data)
+    void RenderWorld::SetRenderObjectData(RenderObjectId const& renderObjectId, Shader::RenderObject const& data)
     {
-        auto const iter = _entityToRenderObject.find(entity);
-        if (iter == _entityToRenderObject.end()) {
+        if (renderObjectId >= _renderObjects.size()) {
             return;
         }
 
-        RenderObjectId const renderObjectId = iter->second;
         _renderObjects[renderObjectId] = data;
     }
 
@@ -141,30 +115,8 @@ namespace Bonsai
 
     void RenderWorld::UploadSceneData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer, FrameId frameOffset)
     {
-        // Adjust buffer sizes to account for frame buffering
-        size_t const requiredCameraBufferSize = GetCameraBufferSize() * _framesInFlight;
-        size_t const requiredRenderObjectBufferSize = GetRenderObjectBufferSize() * _framesInFlight;
-        if (requiredCameraBufferSize > _cameraBuffer.size || _cameraBuffer.buffer == nullptr)
-        {
-            GraphicsBufferDesc cameraBufferDesc{};
-            cameraBufferDesc.heapType = GraphicsHeapType_Default;
-            cameraBufferDesc.size = std::max(requiredCameraBufferSize, sizeof(Shader::Camera)); // Ensure at least 1 entry to avoid null buffers
-            cameraBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            _cameraBuffer.buffer = _graphicsDevice->CreateBuffer(cameraBufferDesc);
-            _cameraBuffer.size = cameraBufferDesc.size;
-        }
-
-        if (requiredRenderObjectBufferSize > _renderObjectBuffer.size || _renderObjectBuffer.buffer == nullptr)
-        {
-            GraphicsBufferDesc renderObjectBufferDesc{};
-            renderObjectBufferDesc.heapType = GraphicsHeapType_Default;
-            renderObjectBufferDesc.size = std::max(requiredRenderObjectBufferSize, sizeof(Shader::RenderObject)); // Ensure at least 1 entry to avoid null buffers
-            renderObjectBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferDst;
-
-            _renderObjectBuffer.buffer = _graphicsDevice->CreateBuffer(renderObjectBufferDesc);
-            _renderObjectBuffer.size = renderObjectBufferDesc.size;
-        }
+        // Reallocate scene buffers
+        ReallocateBuffers(commandBuffer);
 
         // Upload scene data
         size_t const cameraBufferSize = GetCameraBufferSize();
@@ -189,6 +141,47 @@ namespace Bonsai
         // Release device side data
         _cameraBuffer.buffer.Reset();
         _renderObjectBuffer.buffer.Reset();
+    }
+
+    void RenderWorld::ReallocateBuffers(GraphicsCommandBuffer* commandBuffer)
+    {
+        size_t const requiredCameraBufferSize = GetCameraBufferSize() * _framesInFlight;
+        if (requiredCameraBufferSize > _cameraBuffer.size || _cameraBuffer.buffer == nullptr)
+        {
+            size_t const targetSize = std::max(requiredCameraBufferSize, BufferGrowthFactor * _cameraBuffer.size);
+            GraphicsBufferDesc cameraBufferDesc{};
+            cameraBufferDesc.heapType = GraphicsHeapType_Default;
+            cameraBufferDesc.size = std::max(targetSize, sizeof(Shader::Camera)); // Ensure at least 1 entry to avoid null buffers
+            cameraBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferSrc | GraphicsBufferUsage_TransferDst;
+
+            GraphicsHandle<GraphicsBuffer> newCameraBuffer = _graphicsDevice->CreateBuffer(cameraBufferDesc);
+            if (_cameraBuffer.buffer != nullptr) {
+                commandBuffer->CopyBufferToBuffer(_cameraBuffer.buffer.Get(), newCameraBuffer.Get(), _cameraBuffer.size, 0, 0);
+            }
+
+            // Set new buffer data
+            _cameraBuffer.buffer = newCameraBuffer;
+            _cameraBuffer.size = cameraBufferDesc.size;
+        }
+
+        size_t const requiredRenderObjectBufferSize = GetRenderObjectBufferSize() * _framesInFlight;
+        if (requiredRenderObjectBufferSize > _renderObjectBuffer.size || _renderObjectBuffer.buffer == nullptr)
+        {
+            size_t const targetSize = std::max(requiredRenderObjectBufferSize, BufferGrowthFactor * _renderObjectBuffer.size);
+            GraphicsBufferDesc renderObjectBufferDesc{};
+            renderObjectBufferDesc.heapType = GraphicsHeapType_Default;
+            renderObjectBufferDesc.size = std::max(targetSize, sizeof(Shader::RenderObject)); // Ensure at least 1 entry to avoid null buffers
+            renderObjectBufferDesc.usage = GraphicsBufferUsage_StorageBuffer | GraphicsBufferUsage_TransferSrc | GraphicsBufferUsage_TransferDst;
+
+            GraphicsHandle<GraphicsBuffer> newRenderObjectBuffer = _graphicsDevice->CreateBuffer(renderObjectBufferDesc);
+            if (_renderObjectBuffer.buffer != nullptr) {
+                commandBuffer->CopyBufferToBuffer(_renderObjectBuffer.buffer.Get(), newRenderObjectBuffer.Get(), _renderObjectBuffer.size, 0, 0);
+            }
+
+            // Set new buffer data
+            _renderObjectBuffer.buffer = newRenderObjectBuffer;
+            _renderObjectBuffer.size = renderObjectBufferDesc.size;
+        }
     }
 } // namespace Bonsai
 

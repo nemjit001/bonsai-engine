@@ -43,7 +43,7 @@ namespace Bonsai
             Shader::Camera cameraData{};
             cameraData.viewProjectMatrix = projectionMatrix * viewMatrix;
 
-            renderWorld.SetCameraData(entity, cameraData);
+            renderWorld.SetCameraData(cameraComponent.GetCameraId(), cameraData);
         }
 
         // Sync render objects
@@ -61,7 +61,7 @@ namespace Bonsai
             renderObjectData.modelMatrix = transformComponent.GetMatrix();
             renderObjectData.normalMatrix = glm::inverse(glm::transpose(glm::mat3(renderObjectData.modelMatrix)));
 
-            renderWorld.SetRenderObjectData(entity, renderObjectData);
+            renderWorld.SetRenderObjectData(meshComponent.GetRenderObjectId(), renderObjectData);
         }
     }
 } // namespace Bonsai

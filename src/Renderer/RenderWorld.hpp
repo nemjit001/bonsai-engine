@@ -62,25 +62,15 @@ namespace Bonsai
         /// @return `true` if the entity is a render object entity in the render world.
         bool HasRenderObject(entt::entity const& entity) const;
 
-        /// @brief Get the camera id for an entity.
-        /// @param entity Entity to query.
-        /// @return The camera id.
-        CameraId GetCameraId(entt::entity const& entity) const;
-
-        /// @brief Get the render object id for an entity.
-        /// @param entity Entity to query.
-        /// @return The render object id.
-        RenderObjectId GetRenderObjectId(entt::entity const& entity) const;
-
         /// @brief Set the camera data for an entity in the render world.
-        /// @param entity Entity to update.
+        /// @param cameraId Camera id to update.
         /// @param data Camera data to set.
-        void SetCameraData(entt::entity const& entity, Shader::Camera const& data);
+        void SetCameraData(CameraId const& cameraId, Shader::Camera const& data);
 
         /// @brief Set the render object data for an entity in the render world.
-        /// @param entity Entity to update.
+        /// @param renderObjectId Render object id to update.
         /// @param data Render object data to set.
-        void SetRenderObjectData(entt::entity const& entity, Shader::RenderObject const& data);
+        void SetRenderObjectData(RenderObjectId const& renderObjectId, Shader::RenderObject const& data);
 
         /// @brief Get the size of the host-side camera buffer in bytes. This is the size NOT adjusted for frame buffering.
         /// @return The camera buffer size.
@@ -108,23 +98,28 @@ namespace Bonsai
         void Clear();
 
     private:
+        /// @brief Reallocate render world buffers if required. This will schedule a copy of old buffer data.
+        /// @param commandBuffer Command buffer to use for scheduling buffer copies.
+        void ReallocateBuffers(GraphicsCommandBuffer* commandBuffer);
+
+    private:
+        /// @brief Growth factor for device buffers.
+        static constexpr size_t BufferGrowthFactor = 2;
+
         GraphicsDevice* _graphicsDevice = nullptr;
         uint32_t _framesInFlight = 0;
 
-        //-- Entity storage --//
-        CameraId _maxCameraId = 0;
+        // -- Entity storage -- //
         std::unordered_map<entt::entity, CameraId> _entityToCamera;
-        std::vector<CameraId> _cameraFreeList;
-
-        RenderObjectId _maxRenderObjectId = 0;
         std::unordered_map<entt::entity, RenderObjectId> _entityToRenderObject;
+        std::vector<CameraId> _cameraFreeList;
         std::vector<RenderObjectId> _renderObjectFreeList;
 
-        //-- Host side data buffers --//
+        // -- Host side data buffers -- //
         std::vector<Shader::Camera> _cameras;
         std::vector<Shader::RenderObject> _renderObjects;
 
-        //-- Device side data buffers --//
+        // -- Device side data buffers -- //
         SizedGraphicsBuffer _cameraBuffer;
         SizedGraphicsBuffer _renderObjectBuffer;
     };
