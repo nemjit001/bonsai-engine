@@ -103,6 +103,10 @@ namespace Bonsai
         /// @return The start offset of the sub-mesh range.
         size_t AllocateSubMeshRange(size_t subMeshCount);
 
+        /// @brief Free a mesh in the geometry cache.
+        /// @param meshId Mesh id to free.
+        void FreeMeshId(MeshId const& meshId);
+
         /// @brief Mark a sub-mesh range as free.
         /// @param subMeshOffset Start offset of the sub-mesh range.
         /// @param subMeshCount Number of sub-meshes in the range.

@@ -23,12 +23,11 @@ namespace Bonsai
 
     MeshId GeometryCache::AddMesh(AssetHandle<Mesh> const& mesh)
     {
-        // Check mesh validity
         if (!mesh.IsValid()) {
             return INVALID_MESH_ID;
         }
 
-        // Check if mesh already exists
+        // Determine if mesh already exists
         auto const iter = _meshCache.find(mesh);
         if (iter != _meshCache.end())
         {
@@ -40,11 +39,32 @@ namespace Bonsai
         // Get geometry data
         auto const& subMeshes = mesh->GetSubmeshes();
         size_t const subMeshCount = subMeshes.size();
+        size_t const vertexBufferSize = sizeof(Vertex) * mesh->GetVertices().size();
+        size_t const indexBufferSize = sizeof(uint32_t) * mesh->GetIndices().size();
         
-        // Get mesh id
-        MeshId const meshId = AllocateMeshId();
+        // Create mesh buffers
+        GraphicsBufferDesc vertexBufferDesc{};
+        vertexBufferDesc.heapType = GraphicsHeapType_Default;
+        vertexBufferDesc.size = vertexBufferSize;
+        vertexBufferDesc.usage = GraphicsBufferUsage_VertexBuffer | GraphicsBufferUsage_TransferDst;
 
-        // Update mesh data and sub mesh range
+        GraphicsBufferDesc indexBufferDesc{};
+        indexBufferDesc.heapType = GraphicsHeapType_Default;
+        indexBufferDesc.size = indexBufferSize;
+        indexBufferDesc.usage = GraphicsBufferUsage_IndexBuffer | GraphicsBufferUsage_TransferDst;
+
+        GraphicsHandle<GraphicsBuffer> vertexBuffer = _graphicsDevice->CreateBuffer(vertexBufferDesc);
+        GraphicsHandle<GraphicsBuffer> indexBuffer = _graphicsDevice->CreateBuffer(indexBufferDesc);
+        if (vertexBuffer == nullptr || indexBuffer == nullptr) {
+            return INVALID_MESH_ID;
+        }
+
+        // Allocate mesh and sub mesh range
+        MeshId const meshId = AllocateMeshId();
+        RenderMesh& renderMesh = _renderMeshes[meshId];
+        renderMesh.vertexBuffer = vertexBuffer;
+        renderMesh.indexBuffer = indexBuffer;
+
         Shader::Mesh& meshData = _meshes[meshId];
         meshData.subMeshOffset = AllocateSubMeshRange(subMeshCount);
         meshData.subMeshCount = subMeshCount;
@@ -78,16 +98,12 @@ namespace Bonsai
         _refCount[meshId] -= 1;
         if (_refCount[meshId] == 0)
         {
-            // Release render mesh buffers
-            RenderMesh& renderMesh = _renderMeshes[meshId];
-            renderMesh.vertexBuffer.Reset();
-            renderMesh.indexBuffer.Reset();
-
             // Mark sub mesh range as free
             Shader::Mesh const& meshData = _meshes[meshId];
             FreeSubMeshRange(meshData.subMeshOffset, meshData.subMeshCount);
 
-            _freeList.push_back(meshId);
+            // Free mesh
+            FreeMeshId(meshId);
             _meshCache.erase(iter);
         }
     }
@@ -148,21 +164,11 @@ namespace Bonsai
             size_t const indexBufferSize = sizeof(uint32_t) * indices.size();
 
             // Allocate render mesh buffers
-            RenderMesh& renderMesh = _renderMeshes[meshId];
-            if (renderMesh.vertexBuffer == nullptr && renderMesh.indexBuffer == nullptr)
+            RenderMesh const& renderMesh = _renderMeshes[meshId];
+            if (renderMesh.vertexBuffer == nullptr || renderMesh.indexBuffer == nullptr)
             {
-                GraphicsBufferDesc vertexBufferDesc{};
-                vertexBufferDesc.heapType = GraphicsHeapType_Default;
-                vertexBufferDesc.size = vertexBufferSize;
-                vertexBufferDesc.usage = GraphicsBufferUsage_VertexBuffer | GraphicsBufferUsage_TransferDst;
-
-                GraphicsBufferDesc indexBufferDesc{};
-                indexBufferDesc.heapType = GraphicsHeapType_Default;
-                indexBufferDesc.size = indexBufferSize;
-                indexBufferDesc.usage = GraphicsBufferUsage_IndexBuffer | GraphicsBufferUsage_TransferDst;
-
-                renderMesh.vertexBuffer = _graphicsDevice->CreateBuffer(vertexBufferDesc);
-                renderMesh.indexBuffer = _graphicsDevice->CreateBuffer(indexBufferDesc);
+                SPDLOG_WARN("Invalid render mesh encountered: vertex or index buffer is null!");
+                continue;
             }
 
             // Upload geometry data to render mesh buffers
@@ -209,7 +215,6 @@ namespace Bonsai
         {
             MeshId const meshId = _freeList.back();
             _freeList.pop_back();
-
             _refCount[meshId] = 1;
             return meshId;
         }
@@ -257,6 +262,25 @@ namespace Bonsai
         return subMeshOffset;
     }
 
+    void GeometryCache::FreeMeshId(MeshId const& meshId)
+    {
+        if (meshId >= _renderMeshes.size()) {
+            return;
+        }
+
+        // Release render mesh buffers
+        RenderMesh& renderMesh = _renderMeshes[meshId];
+        renderMesh.vertexBuffer.Reset();
+        renderMesh.indexBuffer.Reset();
+
+        // Clear mesh data
+        Shader::Mesh& meshData = _meshes[meshId];
+        meshData.subMeshOffset = 0;
+        meshData.subMeshCount = 0;
+
+        _freeList.push_back(meshId);
+    }
+
     void GeometryCache::FreeSubMeshRange(size_t subMeshOffset, size_t subMeshCount)
     {
         // Mark range as free and sort
@@ -282,7 +306,7 @@ namespace Bonsai
                     foundMerge = true;
                     current.count += next.count;
                     _subMeshFreeRanges.erase(_subMeshFreeRanges.begin() + i);
-                    break; // Iterators invalidated, have to merge
+                    break; // Iterators invalidated, have to break
                 }
             }
 

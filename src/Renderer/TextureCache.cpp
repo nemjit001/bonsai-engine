@@ -58,6 +58,8 @@ namespace Bonsai
         RenderSamplerState& samplerState = _samplerHeap[samplerId];
         samplerState.sampler = sampler;
 
+        // Store sampler in cache
+        _samplerCache.insert({ samplerConfig, samplerId });
         return samplerId;
     }
 
@@ -126,6 +128,8 @@ namespace Bonsai
         renderTexture.texture = newTexture;
         renderTexture.view = newTextureView;
 
+        // Store texture in cache
+        _textureCache.insert({ texture, textureId });
         return textureId;
     }
 
