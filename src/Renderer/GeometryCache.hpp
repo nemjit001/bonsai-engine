@@ -117,7 +117,7 @@ namespace Bonsai
         void ReallocateBuffers(GraphicsCommandBuffer* commandBuffer);
 
     private:
-        /// @brief Free range of sub mesh data
+        /// @brief Free a range of sub mesh data
         struct SubMeshFreeRange
         {
             size_t start;
