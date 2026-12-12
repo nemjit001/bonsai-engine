@@ -43,7 +43,13 @@ namespace Bonsai
         _uploadStartOffset = marker;
     }
 
-    bool UploadPool::UploadToBuffer(GraphicsCommandBuffer* commandBuffer, GraphicsBuffer* target, void const* data, size_t size, size_t offset)
+    bool UploadPool::UploadToBuffer(
+        GraphicsCommandBuffer* commandBuffer,
+        GraphicsBuffer* target,
+        void const* data,
+        size_t size,
+        size_t offset
+    )
     {
         // Empty copies are not registered
         if (size == 0) {
@@ -60,7 +66,8 @@ namespace Bonsai
 
         // Copy to target buffer using ringbuffer
         size_t uploadStartOffset = CopyToUploadBuffer(data, size);
-        if (uploadStartOffset >= _uploadBufferPointer) {
+        if (uploadStartOffset >= _uploadBufferPointer)
+        {
             // Copy partial buffer to target
             size_t const partialSize = UploadBufferSize - uploadStartOffset;
             commandBuffer->CopyBufferToBuffer(_uploadBuffer.Get(), target, partialSize, uploadStartOffset, offset);
@@ -74,6 +81,36 @@ namespace Bonsai
         }
 
         commandBuffer->CopyBufferToBuffer(_uploadBuffer.Get(), target, size, uploadStartOffset, offset);
+        return true;
+    }
+
+    bool UploadPool::UploadToTexture(
+        GraphicsCommandBuffer* commandBuffer,
+        GraphicsTexture* target,
+        void const* data,
+        size_t bufferRowLength,
+        size_t bufferImageHeight,
+        GraphicsTextureSubresourceRange const& textureSubresource,
+        Offset3D const& textureOffset,
+        Extent3D const& textureExtent
+    )
+    {
+        // Empty copies are not registered
+        size_t const size = bufferRowLength * bufferImageHeight;
+        if (size == 0) {
+            return true;
+        }
+
+        // Check if we can support the upload
+        if (!IsUploadSupported(size))
+        {
+            size_t const availableSize = GetAvailableSize();
+            SPDLOG_WARN("Aborting upload: requested upload size not supported by upload buffer! (requested: {} | available: {})", size, availableSize);
+            return false;
+        }
+
+        size_t uploadStartOffset = CopyToUploadBuffer(data, size);
+        commandBuffer->CopyBufferToTexture(_uploadBuffer.Get(), target, uploadStartOffset, bufferRowLength, bufferImageHeight, textureSubresource, textureOffset, textureExtent);
         return true;
     }
     

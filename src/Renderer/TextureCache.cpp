@@ -20,171 +20,6 @@ namespace Bonsai
         return TextureCache(graphicsDevice);
     }
 
-    TextureId TextureCache::AddTexture(AssetHandle<Texture> const& texture)
-    {
-        if (!texture.IsValid()) {
-            return INVALID_TEXTURE_ID;
-        }
-
-        // Determine if texture already exists
-        auto const iter = _textureCache.find(texture);
-        if (iter != _textureCache.end())
-        {
-            TextureId const textureId = iter->second;
-            _textureRefCounts[textureId] += 1;
-            return textureId;
-        }
-        
-        // Get texture asset
-        auto const textureAsset = texture.Get();
-
-        // Create texture and view
-        GraphicsTextureDesc textureDesc{};
-        textureDesc.heapType = GraphicsHeapType_Default;
-        textureDesc.textureType = GraphicsTextureType_2D;
-        textureDesc.textureFormat = DetermineTextureFormat(*textureAsset);
-        textureDesc.width = textureAsset->GetWidth();
-        textureDesc.height = textureAsset->GetHeight();
-        textureDesc.depthOrLayers = 1;
-        textureDesc.mipLevels = textureAsset->GetMipLevels();
-        textureDesc.sampleCount = 1;
-        textureDesc.tilingMode = GraphicsTextureTiling_Optimal;
-        textureDesc.usage = GraphicsTextureUsage_SampledImage | GraphicsTextureUsage_TransferDst;
-
-        GraphicsHandle<GraphicsTexture> newTexture = _graphicsDevice->CreateTexture(textureDesc);
-        GraphicsHandle<GraphicsTextureView> newTextureView = _graphicsDevice->CreateDefaultTextureView(newTexture.Get());
-        if (!newTexture || !newTextureView) {
-            return INVALID_TEXTURE_ID;
-        }
-
-        // Allocate texture and sampler slot
-        TextureSamplerConfig const& samplerConfig = texture->GetSamplerConfig();
-        TextureId const textureId = AllocateTexture();
-        SamplerId const samplerId = AddSamplerConfig(samplerConfig);
-
-        // Write to texture heap
-        RenderTexture& renderTexture = _textureHeap[textureId];
-        renderTexture.samplerId = samplerId;
-        renderTexture.texture = newTexture;
-        renderTexture.view = newTextureView;
-
-        return textureId;
-    }
-
-    void TextureCache::RemoveTexture(AssetHandle<Texture> const& texture)
-    {
-        auto const iter = _textureCache.find(texture);
-        if (iter == _textureCache.end()) {
-            return;
-        }
-
-        TextureId const textureId = iter->second;
-        if (_textureRefCounts[textureId] == 0)
-        {
-            SPDLOG_WARN("Attempting to free texture {} with refcount of 0!", textureId);
-            return;
-        }
-
-        _textureRefCounts[textureId] -= 1;
-        if (_textureRefCounts[textureId] == 0)
-        {
-            RenderTexture const& renderTexture = _textureHeap[textureId];
-            RemoveSamplerConfig(texture->GetSamplerConfig()); // XXX(nemjit001): This kind of assumes that the sampler config will not change between add/remove, it probably won't, but we won't know for sure ¯\_(ツ)_/¯
-            FreeTexture(textureId);
-
-            _textureCache.erase(iter);
-        }
-    }
-
-    void TextureCache::UploadTextureData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer)
-    {
-        // TODO(nemjit001):
-        // [ ] Upload host-side texture data to device-side textures
-    }
-
-    RenderSamplerState const* TextureCache::GetSamplerHeap(size_t& count) const
-    {
-        count = _samplerHeap.size();
-        return _samplerHeap.data();
-    }
-
-    RenderTexture const* TextureCache::GetTextureHeap(size_t& count) const
-    {
-        count = _textureHeap.size();
-        return _textureHeap.data();
-    }
-
-    void TextureCache::Clear()
-    {
-        _samplerCache.clear();
-        _textureCache.clear();
-        _samplerFreeList.clear();
-        _textureFreeList.clear();
-        _samplerRefCounts.clear();
-        _textureRefCounts.clear();
-        _samplerHeap.clear();
-        _textureHeap.clear();
-    }
-
-    SamplerId TextureCache::AllocateSampler()
-    {
-        if (!_samplerFreeList.empty())
-        {
-            SamplerId const samplerId = _samplerFreeList.back();
-            _samplerFreeList.pop_back();
-            _samplerRefCounts[samplerId] = 1;
-            return samplerId;
-        }
-
-        SamplerId const samplerId = static_cast<SamplerId>(_samplerHeap.size());
-        _samplerRefCounts.emplace_back(1);
-        _samplerHeap.emplace_back();
-        return samplerId;
-    }
-
-    TextureId TextureCache::AllocateTexture()
-    {
-        if (!_textureFreeList.empty())
-        {
-            TextureId const textureId = _textureFreeList.back();
-            _textureFreeList.pop_back();
-            _textureRefCounts[textureId] = 1;
-            return textureId;
-        }
-
-        TextureId const textureId = static_cast<TextureId>(_textureHeap.size());
-        _textureRefCounts.emplace_back(1);
-        _textureHeap.emplace_back();
-        return textureId;
-    }
-
-    void TextureCache::FreeSampler(SamplerId const& samplerId)
-    {
-        if (samplerId >= _samplerHeap.size()) {
-            return;
-        }
-
-        
-        RenderSamplerState& samplerState = _samplerHeap[samplerId];
-        samplerState.sampler.Reset();
-
-        _samplerFreeList.push_back(samplerId);
-    }
-
-    void TextureCache::FreeTexture(TextureId const& textureId)
-    {
-        if (textureId >= _textureHeap.size()) {
-            return;
-        }
-
-        RenderTexture& texture = _textureHeap[textureId];
-        texture.samplerId = INVALID_SAMPLER_ID;
-        texture.texture.Reset();
-        texture.view.Reset();
-
-        _textureFreeList.push_back(textureId);
-    }
-    
     SamplerId TextureCache::AddSamplerConfig(TextureSamplerConfig const& samplerConfig)
     {
         // Determine if sampler already exists
@@ -244,9 +79,221 @@ namespace Bonsai
         if (_samplerRefCounts[samplerId] == 0)
         {
             FreeSampler(samplerId);
-
             _samplerCache.erase(iter);
         }
+    }
+
+    TextureId TextureCache::AddTexture(AssetHandle<Texture> const& texture)
+    {
+        if (!texture.IsValid()) {
+            return INVALID_TEXTURE_ID;
+        }
+
+        // Determine if texture already exists
+        auto const iter = _textureCache.find(texture);
+        if (iter != _textureCache.end())
+        {
+            TextureId const textureId = iter->second;
+            _textureRefCounts[textureId] += 1;
+            return textureId;
+        }
+        
+        // Get texture asset
+        auto const textureAsset = texture.Get();
+
+        // Create texture and view
+        GraphicsTextureDesc textureDesc{};
+        textureDesc.heapType = GraphicsHeapType_Default;
+        textureDesc.textureType = GraphicsTextureType_2D;
+        textureDesc.textureFormat = DetermineTextureFormat(*textureAsset);
+        textureDesc.width = textureAsset->GetWidth();
+        textureDesc.height = textureAsset->GetHeight();
+        textureDesc.depthOrLayers = 1;
+        textureDesc.mipLevels = textureAsset->GetMipLevels();
+        textureDesc.sampleCount = 1;
+        textureDesc.tilingMode = GraphicsTextureTiling_Optimal;
+        textureDesc.usage = GraphicsTextureUsage_SampledImage | GraphicsTextureUsage_TransferDst;
+
+        GraphicsHandle<GraphicsTexture> newTexture = _graphicsDevice->CreateTexture(textureDesc);
+        GraphicsHandle<GraphicsTextureView> newTextureView = _graphicsDevice->CreateDefaultTextureView(newTexture.Get());
+        if (!newTexture || !newTextureView) {
+            return INVALID_TEXTURE_ID;
+        }
+
+        // Allocate texture in heap
+        TextureId const textureId = AllocateTexture();
+        RenderTexture& renderTexture = _textureHeap[textureId];
+        renderTexture.texture = newTexture;
+        renderTexture.view = newTextureView;
+
+        return textureId;
+    }
+
+    void TextureCache::RemoveTexture(AssetHandle<Texture> const& texture)
+    {
+        auto const iter = _textureCache.find(texture);
+        if (iter == _textureCache.end()) {
+            return;
+        }
+
+        TextureId const textureId = iter->second;
+        if (_textureRefCounts[textureId] == 0)
+        {
+            SPDLOG_WARN("Attempting to free texture {} with refcount of 0!", textureId);
+            return;
+        }
+
+        _textureRefCounts[textureId] -= 1;
+        if (_textureRefCounts[textureId] == 0)
+        {
+            FreeTexture(textureId);
+            _textureCache.erase(iter);
+        }
+    }
+
+    void TextureCache::UploadTextureData(UploadPool& uploadPool, GraphicsCommandBuffer* commandBuffer)
+    {
+        for (auto const& [ textureHandle, textureId ] : _textureCache)
+        {
+            // Skip non-dirty textures
+            if (!_textureDirtyFlags[textureId]) {
+                continue;
+            }
+
+            // get texture data
+            auto const texture = textureHandle.Get();
+            RenderTexture const& renderTexture = _textureHeap[textureId];
+            size_t const bufferRowLength = texture->GetWidth() * texture->GetComponents();
+            size_t const bufferImageHeight = texture->GetHeight();
+
+            // Set up subresource range for upload
+            GraphicsTextureSubresourceRange subresource{};
+            subresource.aspectMask = GraphicsTextureAspect_Color;
+            subresource.baseMipLevel = 0;
+            subresource.levelCount = 1;
+            subresource.baseArrayLayer = 0;
+            subresource.layerCount = 1;
+
+            // Transition texture to transfer destination layout
+            GraphicsTextureBarrier textureUploadBarrier{};
+            textureUploadBarrier.srcResourceState = GraphicsResourceState_Transfer_Read;
+            textureUploadBarrier.dstResourceState = GraphicsResourceState_Transfer_Write;
+            textureUploadBarrier.srcLayout = GraphicsTextureLayout_Undefined;
+            textureUploadBarrier.dstLayout = GraphicsTextureLayout_TransferDst;
+            textureUploadBarrier.texture = renderTexture.texture.Get();
+            textureUploadBarrier.subresource = subresource;
+            commandBuffer->PipelineBarrier(nullptr, 0, nullptr, 0, &textureUploadBarrier, 1);
+
+            // Upload texture data to first mip level
+            uploadPool.UploadToTexture(
+                commandBuffer,
+                renderTexture.texture.Get(),
+                texture->GetData(),
+                bufferRowLength,
+                bufferImageHeight,
+                subresource,
+                Offset3D{ 0, 0, 0 },
+                Extent3D{ texture->GetWidth(), texture->GetHeight(), 1 }
+            );
+            
+            // Transition texture to shader read-only layout
+            // TODO(nemjit001): Do online mipmap generation AFTER this resource upload has finished (batch on function?) -> requires way to mark render texture as requiring mipmap generation
+            GraphicsTextureBarrier textureShaderReadBarrier{};
+            textureShaderReadBarrier.srcResourceState = GraphicsResourceState_Transfer_Write;
+            textureShaderReadBarrier.dstResourceState = GraphicsResourceState_PixelShader_Read;
+            textureShaderReadBarrier.srcLayout = GraphicsTextureLayout_TransferDst;
+            textureShaderReadBarrier.dstLayout = GraphicsTextureLayout_ShaderReadOnly;
+            textureShaderReadBarrier.texture = renderTexture.texture.Get();
+            textureShaderReadBarrier.subresource = subresource;
+            commandBuffer->PipelineBarrier(nullptr, 0, nullptr, 0, &textureShaderReadBarrier, 1);
+
+            // Mark texture as no longer dirty
+            _textureDirtyFlags[textureId] = false;
+        }
+    }
+
+    RenderSamplerState const* TextureCache::GetSamplerHeap(size_t& count) const
+    {
+        count = _samplerHeap.size();
+        return _samplerHeap.data();
+    }
+
+    RenderTexture const* TextureCache::GetTextureHeap(size_t& count) const
+    {
+        count = _textureHeap.size();
+        return _textureHeap.data();
+    }
+
+    void TextureCache::Clear()
+    {
+        _samplerCache.clear();
+        _textureCache.clear();
+        _samplerFreeList.clear();
+        _textureFreeList.clear();
+        _samplerRefCounts.clear();
+        _textureRefCounts.clear();
+        _samplerHeap.clear();
+        _textureHeap.clear();
+    }
+
+    SamplerId TextureCache::AllocateSampler()
+    {
+        if (!_samplerFreeList.empty())
+        {
+            SamplerId const samplerId = _samplerFreeList.back();
+            _samplerFreeList.pop_back();
+            _samplerRefCounts[samplerId] = 1;
+            return samplerId;
+        }
+
+        SamplerId const samplerId = static_cast<SamplerId>(_samplerHeap.size());
+        _samplerRefCounts.emplace_back(1);
+        _samplerHeap.emplace_back();
+        return samplerId;
+    }
+
+    TextureId TextureCache::AllocateTexture()
+    {
+        if (!_textureFreeList.empty())
+        {
+            TextureId const textureId = _textureFreeList.back();
+            _textureFreeList.pop_back();
+            _textureRefCounts[textureId] = 1;
+            _textureDirtyFlags[textureId] = true;
+            return textureId;
+        }
+
+        TextureId const textureId = static_cast<TextureId>(_textureHeap.size());
+        _textureRefCounts.emplace_back(1);
+        _textureHeap.emplace_back();
+        _textureDirtyFlags.emplace_back(true);
+        return textureId;
+    }
+
+    void TextureCache::FreeSampler(SamplerId const& samplerId)
+    {
+        if (samplerId >= _samplerHeap.size()) {
+            return;
+        }
+
+        
+        RenderSamplerState& samplerState = _samplerHeap[samplerId];
+        samplerState.sampler.Reset();
+
+        _samplerFreeList.push_back(samplerId);
+    }
+
+    void TextureCache::FreeTexture(TextureId const& textureId)
+    {
+        if (textureId >= _textureHeap.size()) {
+            return;
+        }
+
+        RenderTexture& texture = _textureHeap[textureId];
+        texture.texture.Reset();
+        texture.view.Reset();
+
+        _textureFreeList.push_back(textureId);
     }
 
     GraphicsFormat TextureCache::DetermineTextureFormat(Texture const& texture) const

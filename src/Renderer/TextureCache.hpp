@@ -30,7 +30,6 @@ namespace Bonsai
     /// @brief Render representation of Bonsai textures.
     struct RenderTexture
     {
-        SamplerId samplerId;
         GraphicsHandle<GraphicsTexture> texture;
         GraphicsHandle<GraphicsTextureView> view;
     };
@@ -46,8 +45,17 @@ namespace Bonsai
         /// @param graphicsDevice Graphics device to use in the texture cache.
         /// @return The texture cache.
         static std::optional<TextureCache> Create(GraphicsDevice* graphicsDevice);
+        
+        /// @brief Add a sampler config to the texture cache.
+        /// @param samplerConfig Sampler config to add.
+        /// @return The assigned sampler id.
+        SamplerId AddSamplerConfig(TextureSamplerConfig const& samplerConfig);
 
-        /// @brief Add a texture to the texture cache. This will associate a sampler with a texture.
+        /// @brief Remove a sampler config from the texture cache.
+        /// @param samplerConfig Sampler config to remove.
+        void RemoveSamplerConfig(TextureSamplerConfig const& samplerConfig);
+
+        /// @brief Add a texture to the texture cache.
         /// @param texture Texture to add.
         /// @return The assigned texture id.
         TextureId AddTexture(AssetHandle<Texture> const& texture);
@@ -90,15 +98,6 @@ namespace Bonsai
         /// @brief Free a texture in the texture heap.
         /// @param textureId Texture id to free.
         void FreeTexture(TextureId const& textureId);
-        
-        /// @brief Add a sampler config to the texture cache.
-        /// @param samplerConfig Sampler config to add.
-        /// @return The assigned sampler id.
-        SamplerId AddSamplerConfig(TextureSamplerConfig const& samplerConfig);
-
-        /// @brief Remove a sampler config from the texture cache.
-        /// @param samplerConfig Sampler config to remove.
-        void RemoveSamplerConfig(TextureSamplerConfig const& samplerConfig);
 
         /// @brief Determine a suitable texture format for a texture asset.
         /// @param texture The texture to determine a format for.
@@ -117,6 +116,7 @@ namespace Bonsai
         std::vector<uint32_t> _textureRefCounts;
         std::vector<RenderSamplerState> _samplerHeap;
         std::vector<RenderTexture> _textureHeap;
+        std::vector<bool> _textureDirtyFlags;
     };
 } // namespace Bonsai
 
