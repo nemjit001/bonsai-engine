@@ -4,7 +4,6 @@
 
 #include <gtest/gtest.h>
 #include "Gfx/BonsaiGraphics.hpp"
-#include "MockGraphicsDevice.hpp"
 
 namespace Bonsai::Test
 {
