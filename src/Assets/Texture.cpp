@@ -8,7 +8,17 @@ namespace Bonsai
     template<>
     std::shared_ptr<Texture> AssetImporter<Texture>::Import([[maybe_unused]] AssetManager& assetManager, Filesystem::Path const& path)
     {
-        return StbImageTextureImporter::Import(path);
+        Filesystem::Path const extension = path.extension();
+        if (extension == ".jpg"
+            || extension == ".jpeg"
+            || extension == ".png"
+            || extension == ".tga"
+            || extension == ".bmp"
+        ) {
+            return StbImageTextureImporter::Import(path);
+        }
+
+        return {};
     }
 
     Texture::Texture(
