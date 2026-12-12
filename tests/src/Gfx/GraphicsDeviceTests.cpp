@@ -5,7 +5,7 @@
 class GraphicsDeviceTests : public testing::Test
 {
 public:
-    static void SetUpTestSuite()
+    virtual void SetUp() override
     {
         // Initialize SDL
         ASSERT_TRUE(SDL_Init(SDL_INIT_VIDEO));
@@ -22,7 +22,7 @@ public:
         ASSERT_NE(_shaderCompiler, nullptr);
     }
 
-    static void TearDownTestSuite()
+    virtual void TearDown() override
     {
         // Delete shader compiler and graphics device
         Bonsai::ShaderCompiler::Destroy(_shaderCompiler);
@@ -33,8 +33,8 @@ public:
     }
 
 protected:
-    inline static Bonsai::GraphicsDevice* _graphicsDevice = nullptr;
-    inline static Bonsai::ShaderCompiler* _shaderCompiler = nullptr;
+    Bonsai::GraphicsDevice* _graphicsDevice = nullptr;
+    Bonsai::ShaderCompiler* _shaderCompiler = nullptr;
 };
 
 TEST_F(GraphicsDeviceTests, TestCreateGraphicsBuffer)

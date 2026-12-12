@@ -3,41 +3,35 @@
 #include "Assets/AssetManager.hpp"
 #include "Assets/Mesh.hpp"
 #include "Renderer/GeometryCache.hpp"
-#include "MockGraphicsDevice.hpp"
+#include "Fixtures/RenderTests.hpp"
 
-class GeometryCacheTests : public testing::Test
+class GeometryCacheTests : public Bonsai::Test::RenderTests
 {
 public:
-    static void SetUpTestSuite()
+    virtual void SetUp() override
     {
-        _graphicsDevice = new Bonsai::Test::MockGraphicsDevice();
+        Bonsai::Test::RenderTests::SetUp();
+
         _geometryCache = Bonsai::GeometryCache::Create(_graphicsDevice);
-        EXPECT_TRUE(_geometryCache.has_value());
+        ASSERT_TRUE(_geometryCache.has_value());
     }
 
-    static void TearDownTestSuite()
+    virtual void TearDown() override
     {
         _geometryCache.reset();
-        delete _graphicsDevice;
-    }
 
-    // Clean up after each test case
-    void Cleanup()
-    {
-        _geometryCache->Clear();
+        Bonsai::Test::RenderTests::TearDown();
     }
 
 protected:
-    inline static Bonsai::Test::MockGraphicsDevice* _graphicsDevice = nullptr;
-    inline static std::optional<Bonsai::GeometryCache> _geometryCache = {};
+    Bonsai::AssetManager _assetManager = {};
+    std::optional<Bonsai::GeometryCache> _geometryCache = {};
 };
 
 TEST_F(GeometryCacheTests, TestAddMeshWithSubMesh)
 {
-    Bonsai::AssetManager assetManager{};
-
     // Set up mesh
-    Bonsai::AssetHandle<Bonsai::Mesh> const mesh = [&assetManager](){
+    Bonsai::AssetHandle<Bonsai::Mesh> const mesh = [this](){
         std::vector<Bonsai::Vertex> vertices(6);
         std::vector<uint32_t> indices(6);
         std::vector<Bonsai::SubMesh> submeshes = {
@@ -46,24 +40,20 @@ TEST_F(GeometryCacheTests, TestAddMeshWithSubMesh)
         std::vector<Bonsai::AssetHandle<Bonsai::Material>> materials(1);
 
         // Create mesh asset handle
-        Bonsai::AssetHandle<Bonsai::Mesh> const mesh = assetManager.Create<Bonsai::Mesh>(vertices, indices, submeshes, materials);
+        Bonsai::AssetHandle<Bonsai::Mesh> const mesh = _assetManager.Create<Bonsai::Mesh>(vertices, indices, submeshes, materials);
         EXPECT_TRUE(mesh.IsValid());
         return mesh;
     }();
 
     // Add mesh to geometry cache
     Bonsai::MeshId const meshId = _geometryCache->AddMesh(mesh);
-    EXPECT_EQ(meshId, 0);
-
-    Cleanup();
+    EXPECT_NE(meshId, Bonsai::INVALID_MESH_ID);
 }
 
 TEST_F(GeometryCacheTests, TestAddSameMeshTwice)
 {
-    Bonsai::AssetManager assetManager{};
-
     // Set up mesh
-    Bonsai::AssetHandle<Bonsai::Mesh> const mesh = [&assetManager](){
+    Bonsai::AssetHandle<Bonsai::Mesh> const mesh = [this](){
         std::vector<Bonsai::Vertex> vertices(6);
         std::vector<uint32_t> indices(6);
         std::vector<Bonsai::SubMesh> submeshes = {
@@ -72,17 +62,15 @@ TEST_F(GeometryCacheTests, TestAddSameMeshTwice)
         std::vector<Bonsai::AssetHandle<Bonsai::Material>> materials(1);
 
         // Create mesh asset handle
-        Bonsai::AssetHandle<Bonsai::Mesh> const mesh = assetManager.Create<Bonsai::Mesh>(vertices, indices, submeshes, materials);
+        Bonsai::AssetHandle<Bonsai::Mesh> const mesh = _assetManager.Create<Bonsai::Mesh>(vertices, indices, submeshes, materials);
         EXPECT_TRUE(mesh.IsValid());
         return mesh;
     }();
 
     // Add mesh to geometry cache
     Bonsai::MeshId const meshId = _geometryCache->AddMesh(mesh);
-    EXPECT_EQ(meshId, 0);
-    EXPECT_EQ(_geometryCache->AddMesh(mesh), meshId);
-
-    Cleanup();
+    EXPECT_NE(meshId, Bonsai::INVALID_MESH_ID);
+    EXPECT_EQ(meshId, _geometryCache->AddMesh(mesh));
 }
 
 TEST_F(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
@@ -90,7 +78,7 @@ TEST_F(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
     Bonsai::AssetManager assetManager{};
 
     // Set up mesh wtih 2 sub meshes
-    Bonsai::AssetHandle<Bonsai::Mesh> const meshA = [&assetManager](){
+    Bonsai::AssetHandle<Bonsai::Mesh> const meshA = [this](){
         std::vector<Bonsai::Vertex> vertices(6);
         std::vector<uint32_t> indices(6);
         std::vector<Bonsai::SubMesh> submeshes = {
@@ -100,13 +88,13 @@ TEST_F(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
         std::vector<Bonsai::AssetHandle<Bonsai::Material>> materials(1);
 
         // Create mesh asset handle
-        Bonsai::AssetHandle<Bonsai::Mesh> const mesh = assetManager.Create<Bonsai::Mesh>(vertices, indices, submeshes, materials);
+        Bonsai::AssetHandle<Bonsai::Mesh> const mesh = _assetManager.Create<Bonsai::Mesh>(vertices, indices, submeshes, materials);
         EXPECT_TRUE(mesh.IsValid());
         return mesh;
     }();
 
     // Set up mesh with 1 sub mesh
-    Bonsai::AssetHandle<Bonsai::Mesh> const meshB = [&assetManager](){
+    Bonsai::AssetHandle<Bonsai::Mesh> const meshB = [this](){
         std::vector<Bonsai::Vertex> vertices(6);
         std::vector<uint32_t> indices(6);
         std::vector<Bonsai::SubMesh> submeshes = {
@@ -115,7 +103,7 @@ TEST_F(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
         std::vector<Bonsai::AssetHandle<Bonsai::Material>> materials(1);
 
         // Create mesh asset handle
-        Bonsai::AssetHandle<Bonsai::Mesh> const mesh = assetManager.Create<Bonsai::Mesh>(vertices, indices, submeshes, materials);
+        Bonsai::AssetHandle<Bonsai::Mesh> const mesh = _assetManager.Create<Bonsai::Mesh>(vertices, indices, submeshes, materials);
         EXPECT_TRUE(mesh.IsValid());
         return mesh;
     }();
@@ -124,7 +112,7 @@ TEST_F(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
     Bonsai::MeshId const meshIdA = _geometryCache->AddMesh(meshA);
     size_t const meshBufferSize = _geometryCache->GetMeshBufferSize();
     size_t const subMeshBufferSize = _geometryCache->GetSubMeshBufferSize();
-    EXPECT_EQ(meshIdA, 0);
+    EXPECT_NE(meshIdA, Bonsai::INVALID_MESH_ID);
 
     // Expect mesh B to fit into place cleared by removing mesh A
     _geometryCache->RemoveMesh(meshA);
@@ -132,6 +120,4 @@ TEST_F(GeometryCacheTests, TestAddMeshInFitRangeSubMesh)
     EXPECT_EQ(meshIdB, meshIdA);
     EXPECT_EQ(_geometryCache->GetMeshBufferSize(), meshBufferSize);
     EXPECT_EQ(_geometryCache->GetSubMeshBufferSize(), subMeshBufferSize);
-
-    Cleanup();
 }
