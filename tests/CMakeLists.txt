@@ -19,7 +19,9 @@ target_sources(BonsaiEngineTests
         src/Input/InputManagerTests.cpp
         src/Camera/CameraTests.cpp
         src/Renderer/GeometryCacheTests.cpp
-        src/Renderer/MockGraphicsDevice.hpp
+        src/Renderer/MaterialCacheTests.cpp
+        src/Renderer/TextureCacheTests.cpp
+        src/Renderer/Fixtures/RenderTests.hpp
         src/Systems/SystemRegistryTests.cpp
 )
 target_compile_features(BonsaiEngineTests
@@ -34,6 +36,7 @@ target_link_libraries(BonsaiEngineTests
         BonsaiEngine::Lib
 )
 target_copy_resource_files(BonsaiEngineTests
+    resources/assets/awesomeface.png
     resources/assets/cube.obj
     resources/shaders/test_shader.slang
 )

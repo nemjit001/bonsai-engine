@@ -69,11 +69,11 @@ namespace Bonsai
         /// @return Them optional sub-mesh draw range.
         std::optional<SubMeshDrawRange> GetSubMeshDrawRange(MeshId const& meshId, SubMeshId const& subMeshId) const;
 
-        /// @brief Get the size of the mesh buffer in bytes.
+        /// @brief Get the size of the host-side mesh buffer in bytes.
         /// @return The mesh buffer size.
         size_t GetMeshBufferSize() const;
 
-        /// @brief Get the size of the sub-mesh buffer in bytes.
+        /// @brief Get the size of the host-side sub-mesh buffer in bytes.
         /// @return The sub-mesh buffer size.
         size_t GetSubMeshBufferSize() const;
 
@@ -117,9 +117,6 @@ namespace Bonsai
         void ReallocateBuffers(GraphicsCommandBuffer* commandBuffer);
 
     private:
-        /// @brief Growth factor for device buffers
-        static constexpr size_t BUFFER_GROWTH_FACTOR = 2;
-
         /// @brief Free range of sub mesh data
         struct SubMeshFreeRange
         {
@@ -128,6 +125,9 @@ namespace Bonsai
         };
 
     private:
+        /// @brief Growth factor for device buffers.
+        static constexpr size_t BufferGrowthFactor = 2;
+
         GraphicsDevice* _graphicsDevice = nullptr;
 
         // -- Cache storage -- //
@@ -136,7 +136,7 @@ namespace Bonsai
         std::vector<SubMeshFreeRange> _subMeshFreeRanges;
 
         // -- Host side geometry storage -- //
-        std::vector<uint32_t> _refCount;
+        std::vector<uint32_t> _refCounts;
         std::vector<RenderMesh> _renderMeshes;
         std::vector<Shader::Mesh> _meshes;
         std::vector<bool> _meshDirtyFlags;

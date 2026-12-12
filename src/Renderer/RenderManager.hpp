@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Renderer/GeometryCache.hpp"
+#include "Renderer/MaterialCache.hpp"
 #include "Renderer/RenderQueue.hpp"
 #include "Renderer/RenderWorld.hpp"
 #include "Renderer/TextureCache.hpp"
@@ -82,6 +83,10 @@ namespace Bonsai
         /// @return The texture cache.
         TextureCache& GetTextureCache() { return _renderManagerState->textureCache; }
 
+        /// @brief Get the material cache.
+        /// @return The material cache.
+        MaterialCache& GetMaterialCache() { return _renderManagerState->materialCache; }
+
         /// @brief Get the render world.
         /// @return The render world.
         RenderWorld& GetRenderWorld() { return _renderManagerState->renderWorld; }
@@ -118,6 +123,7 @@ namespace Bonsai
             UploadPool uploadPool;
             GeometryCache geometryCache;
             TextureCache textureCache;
+            MaterialCache materialCache;
             RenderWorld renderWorld;
             RenderQueue renderQueue;
         };

@@ -60,6 +60,14 @@ namespace Bonsai
             return false;
         }
 
+        // Create material cache
+        std::optional<MaterialCache> materialCache = MaterialCache::Create(_graphicsDevice);
+        if (!materialCache.has_value())
+        {
+            SPDLOG_ERROR("Failed to create material cache");
+            return false;
+        }
+
         // Create render world
         std::optional<RenderWorld> renderWorld = RenderWorld::Create(_graphicsDevice, _framesInFlight);
         if (!renderWorld.has_value())
@@ -74,6 +82,7 @@ namespace Bonsai
             std::move(uploadPool.value()),
             std::move(geometryCache.value()),
             std::move(textureCache.value()),
+            std::move(materialCache.value()),
             std::move(renderWorld.value()),
             RenderQueue(),
         };
@@ -88,8 +97,13 @@ namespace Bonsai
             _graphicsDevice->WaitForIdle();
         }
 
-        DestroyWindow(_renderManagerState->window);
-        _renderManagerState.reset();
+        // Clean up render manager state
+        if (_renderManagerState.has_value())
+        {
+            DestroyWindow(_renderManagerState->window);
+            _renderManagerState.reset();
+        }
+        
         Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
     }
     
