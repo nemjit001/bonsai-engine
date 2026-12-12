@@ -82,11 +82,11 @@ namespace Bonsai
         /// @param data Render object data to set.
         void SetRenderObjectData(entt::entity const& entity, Shader::RenderObject const& data);
 
-        /// @brief Get the size of the camera buffer in bytes. This is the size NOT adjusted for frame buffering.
+        /// @brief Get the size of the host-side camera buffer in bytes. This is the size NOT adjusted for frame buffering.
         /// @return The camera buffer size.
         size_t GetCameraBufferSize() const;
 
-        /// @brief Get the size of the render object buffer in bytes. This is the size NOT adjusted for frame buffering.
+        /// @brief Get the size of the host-side render object buffer in bytes. This is the size NOT adjusted for frame buffering.
         /// @return The render object buffer size.
         size_t GetRenderObjectBufferSize() const;
 

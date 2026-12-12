@@ -32,15 +32,16 @@ namespace Bonsai
         if (iter != _meshCache.end())
         {
             MeshId const meshId = iter->second;
-            _refCount[meshId] += 1;
+            _refCounts[meshId] += 1;
             return meshId;
         }
 
         // Get geometry data
-        auto const& subMeshes = mesh->GetSubmeshes();
+        auto const meshAsset = mesh.Get();
+        auto const& subMeshes = meshAsset->GetSubmeshes();
         size_t const subMeshCount = subMeshes.size();
-        size_t const vertexBufferSize = sizeof(Vertex) * mesh->GetVertices().size();
-        size_t const indexBufferSize = sizeof(uint32_t) * mesh->GetIndices().size();
+        size_t const vertexBufferSize = sizeof(Vertex) * meshAsset->GetVertices().size();
+        size_t const indexBufferSize = sizeof(uint32_t) * meshAsset->GetIndices().size();
         
         // Create mesh buffers
         GraphicsBufferDesc vertexBufferDesc{};
@@ -93,10 +94,15 @@ namespace Bonsai
             return;
         }
 
-        // Decrement refcount for mesh
         MeshId const meshId = iter->second;
-        _refCount[meshId] -= 1;
-        if (_refCount[meshId] == 0)
+        if (_refCounts[meshId] == 0)
+        {
+            SPDLOG_WARN("Attempting to free mesh {} with refcount of 0!", meshId);
+            return;
+        }
+
+        _refCounts[meshId] -= 1;
+        if (_refCounts[meshId] == 0)
         {
             // Mark sub mesh range as free
             Shader::Mesh const& meshData = _meshes[meshId];
@@ -199,7 +205,7 @@ namespace Bonsai
         _subMeshFreeRanges.clear();
 
         // Clear host side data
-        _refCount.clear();
+        _refCounts.clear();
         _renderMeshes.clear();
         _meshes.clear();
         _subMeshes.clear();
@@ -215,13 +221,13 @@ namespace Bonsai
         {
             MeshId const meshId = _freeList.back();
             _freeList.pop_back();
-            _refCount[meshId] = 1;
+            _refCounts[meshId] = 1;
             _meshDirtyFlags[meshId] = true;
             return meshId;
         }
 
         MeshId const meshId = static_cast<MeshId>(_renderMeshes.size());
-        _refCount.emplace_back(1);
+        _refCounts.emplace_back(1);
         _renderMeshes.emplace_back();
         _meshes.emplace_back();
         _meshDirtyFlags.emplace_back(true);
@@ -276,9 +282,7 @@ namespace Bonsai
         renderMesh.indexBuffer.Reset();
 
         // Clear mesh data
-        Shader::Mesh& meshData = _meshes[meshId];
-        meshData.subMeshOffset = 0;
-        meshData.subMeshCount = 0;
+        _meshes[meshId] = Shader::Mesh{};
 
         _freeList.push_back(meshId);
     }
@@ -325,7 +329,7 @@ namespace Bonsai
         size_t const requiredMeshBufferSize = GetMeshBufferSize();
         if (requiredMeshBufferSize > _meshBuffer.size || _meshBuffer.buffer == nullptr)
         {
-            size_t const targetSize = std::max(requiredMeshBufferSize, 2 * _meshBuffer.size);
+            size_t const targetSize = std::max(requiredMeshBufferSize, BufferGrowthFactor * _meshBuffer.size);
             GraphicsBufferDesc meshBufferDesc{};
             meshBufferDesc.heapType = GraphicsHeapType_Default;
             meshBufferDesc.size = std::max(targetSize, sizeof(Shader::Mesh)); // Avoid zero sized buffers by allocating at least 1 entry
@@ -346,7 +350,7 @@ namespace Bonsai
         size_t const requiredSubMeshBufferSize = GetSubMeshBufferSize();
         if (requiredSubMeshBufferSize > _subMeshBuffer.size || _subMeshBuffer.buffer == nullptr)
         {
-            size_t const targetSize = std::max(requiredSubMeshBufferSize, 2 * _subMeshBuffer.size);
+            size_t const targetSize = std::max(requiredSubMeshBufferSize, BufferGrowthFactor * _subMeshBuffer.size);
             GraphicsBufferDesc subMeshBufferDesc{};
             subMeshBufferDesc.heapType = GraphicsHeapType_Default;
             subMeshBufferDesc.size = std::max(targetSize, sizeof(Shader::SubMesh)); // Avoid zero sized buffers by allocating at least 1 entry
