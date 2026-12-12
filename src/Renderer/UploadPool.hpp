@@ -45,7 +45,35 @@ namespace Bonsai
         /// @param data Data pointer.
         /// @param size Size of the data in bytes.
         /// @param offset Offset into the target buffer.
-        bool UploadToBuffer(GraphicsCommandBuffer* commandBuffer, GraphicsBuffer* target, void const* data, size_t size, size_t offset);
+        /// @return `true` on successful upload.
+        bool UploadToBuffer(
+            GraphicsCommandBuffer* commandBuffer,
+            GraphicsBuffer* target,
+            void const* data,
+            size_t size,
+            size_t offset
+        );
+
+        /// @brief Upload data to a target texture.
+        /// @param commandBuffer Command buffer to use for transfer commands.
+        /// @param target Target texture.
+        /// @param data Data pointer.
+        /// @param bufferRowLength Size of a row in the image data in bytes.
+        /// @param bufferImageHeight Number of rows in the image.
+        /// @param textureSubresource Texture subresource to upload data to.
+        /// @param textureOffset Offset into the target texture subresource copy region.
+        /// @param textureExtent Extent of the target texture subresource copy region.
+        /// @return `true` on successful upload.
+        bool UploadToTexture(
+            GraphicsCommandBuffer* commandBuffer,
+            GraphicsTexture* target,
+            void const* data,
+            size_t bufferRowLength,
+            size_t bufferImageHeight,
+            GraphicsTextureSubresourceRange const& textureSubresource,
+            Offset3D const& textureOffset,
+            Extent3D const& textureExtent
+        );
 
     private:
         /// @brief Get the available upload size in bytes.

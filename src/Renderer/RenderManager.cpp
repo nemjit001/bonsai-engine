@@ -52,6 +52,14 @@ namespace Bonsai
             return false;
         }
 
+        // Create texture cache
+        std::optional<TextureCache> textureCache = TextureCache::Create(_graphicsDevice);
+        if (!textureCache.has_value())
+        {
+            SPDLOG_ERROR("Failed to create texture cache");
+            return false;
+        }
+
         // Create render world
         std::optional<RenderWorld> renderWorld = RenderWorld::Create(_graphicsDevice, _framesInFlight);
         if (!renderWorld.has_value())
@@ -65,6 +73,7 @@ namespace Bonsai
             std::move(window.value()),
             std::move(uploadPool.value()),
             std::move(geometryCache.value()),
+            std::move(textureCache.value()),
             std::move(renderWorld.value()),
             RenderQueue(),
         };

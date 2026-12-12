@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <unordered_map>
 #include <vector>
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Assets/AssetHandle.hpp"
@@ -43,7 +44,7 @@ namespace Bonsai
         explicit GeometryCache(GraphicsDevice* graphicsDevice);
 
     public:
-        /// @brief Create a geomtry cache.
+        /// @brief Create a geometry cache.
         /// @param graphicsDevice Graphics device to use in the geometry cache.
         /// @return The geometry cache.
         static std::optional<GeometryCache> Create(GraphicsDevice* graphicsDevice);
