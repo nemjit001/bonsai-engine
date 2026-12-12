@@ -153,6 +153,7 @@ target_sources(BonsaiEngineLib
         src/Renderer/RenderQueue.hpp
         src/Renderer/RenderWorld.hpp
         src/Renderer/ShaderTypes.hpp
+        src/Renderer/TextureCache.hpp
         src/Renderer/UploadPool.hpp
         src/Scene/Scene.hpp
         src/Scene/SceneManager.hpp
@@ -186,6 +187,7 @@ target_sources(BonsaiEngineLib
         src/Renderer/RenderManager.cpp
         src/Renderer/RenderQueue.cpp
         src/Renderer/RenderWorld.cpp
+        src/Renderer/TextureCache.cpp
         src/Renderer/UploadPool.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp

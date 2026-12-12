@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <Core/Hash.hpp>
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Assets/AssetType.hpp"
 
@@ -17,14 +18,16 @@ namespace Bonsai
     };
 
     /// @brief Configuration for texture sample operations.
-    struct TextureSampleConfig
+    struct TextureSamplerConfig
     {
+        bool operator==(TextureSamplerConfig const& rhs) const = default;
+        bool operator!=(TextureSamplerConfig const& rhs) const = default;
+
         GraphicsFilter filterMode = GraphicsFilter_Linear;
         GraphicsSamplerMipmapMode mipmapMode = GraphicsSamplerMipmapMode_Linear;
         GraphicsSamplerAddressMode addressModeU = GraphicsSamplerAddressMode_Repeat;
         GraphicsSamplerAddressMode addressModeV = GraphicsSamplerAddressMode_Repeat;
         GraphicsSamplerAddressMode addressModeW = GraphicsSamplerAddressMode_Repeat;
-        float lodBias = 0.0F;
     };
 
     /// @brief The Texture asset contains host-side texture data for rendering.
@@ -67,11 +70,11 @@ namespace Bonsai
 
         /// @brief Get the texture sample configuration.
         /// @return 
-        TextureSampleConfig const& GetSampleConfig() const { return _sampleConfig; }
+        TextureSamplerConfig const& GetSamplerConfig() const { return _samplerConfig; }
 
         /// @brief Set the texture sample configuration.
         /// @param sampleConfig 
-        void SetSampleConfig(TextureSampleConfig const& sampleConfig);
+        void SetSamplerConfig(TextureSamplerConfig const& samplerConfig);
 
         /// @brief Get the texture data buffer.
         /// @return 
@@ -83,9 +86,25 @@ namespace Bonsai
         uint32_t _components = 0;
         uint32_t _mipLevels = 1;
         TextureColorSpace _colorSpace = TextureColorSpace::sRGB;
-        TextureSampleConfig _sampleConfig;
+        TextureSamplerConfig _samplerConfig;
         std::vector<uint8_t> _data;
     };
 } // namespace Bonsai
+
+/// @brief Hash value for texture sampler config.
+template<>
+struct std::hash<Bonsai::TextureSamplerConfig>
+{
+    constexpr size_t operator()(Bonsai::TextureSamplerConfig const& val) const noexcept
+    {
+        size_t seed = 0;
+        Bonsai::HashCombine(seed, val.filterMode);
+        Bonsai::HashCombine(seed, val.mipmapMode);
+        Bonsai::HashCombine(seed, val.addressModeU);
+        Bonsai::HashCombine(seed, val.addressModeV);
+        Bonsai::HashCombine(seed, val.addressModeW);
+        return seed;
+    }
+};
 
 #endif //BONSAI_TEXTURE_HPP

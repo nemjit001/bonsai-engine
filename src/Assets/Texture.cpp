@@ -25,7 +25,7 @@ namespace Bonsai
         _components(components),
         _mipLevels(mipLevels),
         _colorSpace(colorSpace),
-        _sampleConfig(),
+        _samplerConfig(),
         _data(data)
     {
         //
@@ -36,8 +36,8 @@ namespace Bonsai
         _colorSpace = colorSpace;
     }
 
-    void Texture::SetSampleConfig(TextureSampleConfig const& sampleConfig)
+    void Texture::SetSamplerConfig(TextureSamplerConfig const& samplerConfig)
     {
-        _sampleConfig = sampleConfig;
+        _samplerConfig = samplerConfig;
     }
 } // namespace Bonsai

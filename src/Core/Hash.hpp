@@ -6,6 +6,10 @@
 
 namespace Bonsai
 {
+    /// @brief Combine a hashed value with a seed value. Inspired by Boost hash_combine https://www.boost.org/doc/libs/1_67_0/doc/html/hash/combine.html
+    /// @tparam T Type to hash.
+    /// @param seed Seed value, can be initialized to 0 for first combination.
+    /// @param v Value to hash.
     template <class T>
     constexpr void HashCombine(std::size_t& seed, T const& v)
     {
