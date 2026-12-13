@@ -73,12 +73,17 @@ namespace Bonsai
         {
             size_t const subMeshIdx = meshData.subMeshOffset + i;
             SubMesh const& subMesh = subMeshes[i];
+
+            // Update sub-mesh data
             Shader::SubMesh& subMeshData = _subMeshes[subMeshIdx];
-            subMeshData.materialId = 0; // FIXME(nemjit001): Set material ID from external source
+            subMeshData.materialId = Shader::UNUSED_RESOURCE_ID; // Set through update API
             subMeshData.vertexOffset = subMesh.vertexOffset;
             subMeshData.indexOffset = subMesh.indexOffset;
             subMeshData.vertexCount = subMesh.vertexCount;
             subMeshData.indexCount = subMesh.indexCount;
+
+            // Mark sub-mesh as dirty
+            _subMeshDirtyFlags[subMeshIdx] = true;
         }
 
         // Store mesh in mesh cache
@@ -111,6 +116,22 @@ namespace Bonsai
             FreeMeshId(meshId);
             _meshCache.erase(iter);
         }
+    }
+
+    void GeometryCache::SetSubMeshMaterialId(MeshId const& meshId, SubMeshId const& subMeshId, uint32_t materialId)
+    {
+        if (meshId >= _meshes.size()) {
+            return;
+        }
+
+        Shader::Mesh const& mesh = _meshes[meshId];
+        if (subMeshId >= mesh.subMeshCount) {
+            return;
+        }
+
+        Shader::SubMesh& subMesh = _subMeshes[mesh.subMeshOffset + subMeshId];
+        subMesh.materialId = materialId;
+        _subMeshDirtyFlags[mesh.subMeshOffset + subMeshId] = true;
     }
     
     std::optional<RenderMesh> GeometryCache::GetRenderMesh(MeshId const& meshId) const
@@ -194,18 +215,30 @@ namespace Bonsai
                 break;
             }
 
+            // Mark mesh as no longer dirty
+            _meshDirtyFlags[meshId] = false;
+        }
+
+        size_t const subMeshCount = _subMeshes.size();
+        for (size_t i = 0; i < subMeshCount; i++)
+        {
+            // Skip non-dirty sub-meshes
+            if (!_subMeshDirtyFlags[i]) {
+                continue;
+            }
+
             // Upload sub-mesh data
-            size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * meshData.subMeshOffset;
-            size_t const subMeshDataSize = sizeof(Shader::SubMesh) * meshData.subMeshCount;
-            Shader::SubMesh const* subMeshData = &_subMeshes[meshData.subMeshOffset];
-            if (!uploadPool.UploadToBuffer(commandBuffer, _subMeshBuffer.buffer.Get(), subMeshData, subMeshDataSize, subMeshDataOffset))
+            // TODO(nemjit001): amortize copy regions by copying adjacent dirty regions in 1 command
+            Shader::SubMesh const& subMeshData = _subMeshes[i];
+            size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * i;
+            if (!uploadPool.UploadToBuffer(commandBuffer, _subMeshBuffer.buffer.Get(), &subMeshData, sizeof(Shader::SubMesh), subMeshDataOffset))
             {
-                SPDLOG_WARN("Could not upload sub-mesh data for mesh id {} this frame!", meshId);
+                SPDLOG_WARN("Could not upload sub-mesh data for mesh id {} this frame!", i);
                 break;
             }
 
-            // Mark mesh as no longer dirty
-            _meshDirtyFlags[meshId] = false;
+            // Mark sub-mesh as no longer dirty
+            _subMeshDirtyFlags[i] = false;
         }
     }
 
@@ -220,7 +253,9 @@ namespace Bonsai
         _refCounts.clear();
         _renderMeshes.clear();
         _meshes.clear();
+        _meshDirtyFlags.clear();
         _subMeshes.clear();
+        _subMeshDirtyFlags.clear();
 
         // Release device side data
         _meshBuffer.buffer.Reset();
@@ -248,29 +283,31 @@ namespace Bonsai
 
     size_t GeometryCache::AllocateSubMeshRange(size_t subMeshCount)
     {
-        // Try to find a free range that satisfies the sub-mesh count
+        // Try to find a free-range that satisfies the sub-mesh count
         for (size_t i = 0; i < _subMeshFreeRanges.size(); i++)
         {
-            // Check if free range satisfies request
+            // Check if free-range satisfies request
             SubMeshFreeRange const& freeRange = _subMeshFreeRanges[i];
             if (freeRange.count < subMeshCount) {
                 continue;
             }
 
-            // Get start of free range and split block
+            // Get start of free-range and split block
             size_t const subMeshOffset = freeRange.start;
             size_t const leftOverCount = freeRange.count - subMeshCount;
             if (leftOverCount > 0)
             {
-                // Update block
+                // Update the block
                 SubMeshFreeRange& updatedRange = _subMeshFreeRanges[i];
                 updatedRange.start = freeRange.start + subMeshCount;
                 updatedRange.count = leftOverCount;
             }
             else
             {
-                // Remove block from free range
-                _subMeshFreeRanges.erase(_subMeshFreeRanges.begin() + i);
+                // Remove the block from the free-range list
+                auto iter = _subMeshFreeRanges.begin();
+                std::advance(iter, i);
+                _subMeshFreeRanges.erase(iter);
             }
 
             return subMeshOffset;
@@ -279,6 +316,7 @@ namespace Bonsai
         // Allocate a new range of sub-meshes
         size_t const subMeshOffset = _subMeshes.size();
         _subMeshes.resize(_subMeshes.size() + subMeshCount);
+        _subMeshDirtyFlags.resize(_subMeshes.size());
         return subMeshOffset;
     }
 

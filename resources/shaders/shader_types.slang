@@ -1,6 +1,12 @@
 module shader_types;
 
-public static const uint32_t UNUSED_RESOURCE_ID = ~0u;
+public static const uint    UNUSED_RESOURCE_ID          = ~0u;
+public static const uint    MATERIAL_TEXTURE_SLOT_COUNT = 4;
+
+public static const uint    MATERIAL_TEXTURE_SLOT_ALBEDO_MAP    = 0;
+public static const uint    MATERIAL_TEXTURE_SLOT_NORMAL_MAP    = 1;
+public static const uint    MATERIAL_TEXTURE_SLOT_METALLIC_MAP  = 2;
+public static const uint    MATERIAL_TEXTURE_SLOT_ROUGHNESS_MAP = 3;
 
 public struct TextureBinding
 {
@@ -33,10 +39,7 @@ public struct Material
     public float3 albedo;
     public float metallic;
     public float roughness;
-    public TextureBinding albedoMap;
-    public TextureBinding normalMap;
-    public TextureBinding metallicMap;
-    public TextureBinding roughnessMap;
+    public TextureBinding textures[MATERIAL_TEXTURE_SLOT_COUNT];
 };
 
 public struct RenderObject

@@ -39,6 +39,13 @@ namespace Bonsai
         /// @param material Material to remove.
         void RemoveMaterial(AssetHandle<Material> const& material);
 
+        /// @brief Update the texture binding for a material id. The texture and sampler ids are returned by the texture cache.
+        /// @param materialId Material to update.
+        /// @param textureSlot Texture slot to set.
+        /// @param samplerId Sampler id to set.
+        /// @param textureId Texture id to set.
+        void UpdateMaterialTextureBinding(MaterialId const& materialId, MaterialTextureSlot textureSlot, uint32_t samplerId, uint32_t textureId);
+
         /// @brief Get the host-side material buffer size in bytes.
         /// @return The material buffer size.
         size_t GetMaterialBufferSize() const;

@@ -9,6 +9,8 @@ namespace Bonsai::Shader
 {
     /// @brief Unused resource binding ID.
     static constexpr uint32_t UNUSED_RESOURCE_ID = ~0u;
+    /// @brief Number of available texture slots for materials.
+    static constexpr uint32_t MATERIAL_TEXTURE_SLOT_COUNT = 4;
 
     /// @brief Texture binding shader data.
     struct TextureBinding
@@ -46,10 +48,7 @@ namespace Bonsai::Shader
         alignas(16) glm::vec3 albedo;
         alignas(4) float metallic;
         alignas(4) float roughness;
-        alignas(4) TextureBinding albedoMap;
-        alignas(4) TextureBinding normalMap;
-        alignas(4) TextureBinding metallicMap;
-        alignas(4) TextureBinding roughnessMap;
+        alignas(4) TextureBinding textures[MATERIAL_TEXTURE_SLOT_COUNT];
     };
 
     /// @brief The RenderObject is a shader type that contains render object data.

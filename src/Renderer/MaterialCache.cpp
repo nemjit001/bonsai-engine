@@ -40,10 +40,9 @@ namespace Bonsai
         materialData.albedo = materialAsset->GetAlbedoValue();
         materialData.metallic = materialAsset->GetMetallicValue();
         materialData.roughness = materialAsset->GetRoughnessValue();
-        materialData.albedoMap = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
-        materialData.normalMap = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
-        materialData.metallicMap = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
-        materialData.roughnessMap = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
+        for (auto& textureBindings : materialData.textures) {
+            textureBindings = Shader::TextureBinding{ Shader::UNUSED_RESOURCE_ID, Shader::UNUSED_RESOURCE_ID };
+        }
 
         _materialCache.insert({ material, materialId });
         return materialId;
@@ -71,6 +70,24 @@ namespace Bonsai
         }
     }
 
+    void MaterialCache::UpdateMaterialTextureBinding(MaterialId const& materialId, MaterialTextureSlot textureSlot, uint32_t samplerId, uint32_t textureId)
+    {
+        if (materialId >= _materials.size()) {
+            return;
+        }
+
+        // Validate slot bounds
+        size_t const slotIndex = static_cast<size_t>(textureSlot);
+        if (slotIndex >= Shader::MATERIAL_TEXTURE_SLOT_COUNT) {
+            return;
+        }
+
+        // Update material
+        Shader::Material& material = _materials[materialId];
+        material.textures[slotIndex] = Shader::TextureBinding{ samplerId, textureId };
+        _materialDirtyFlags[materialId] = true;
+    }
+
     size_t MaterialCache::GetMaterialBufferSize() const
     {
         return sizeof(Shader::Material) * _materials.size();
@@ -91,7 +108,7 @@ namespace Bonsai
             }
 
             // Upload material data
-            // TODO(nemjit001): ammortize copy regions by copying adjacent dirty regions in 1 command
+            // TODO(nemjit001): amortize copy regions by copying adjacent dirty regions in 1 command
             Shader::Material const& materialData = _materials[i];
             size_t const materialDataOffset = sizeof(Shader::Material) * i;
             if (!uploadPool.UploadToBuffer(commandBuffer, _materialBuffer.buffer.Get(), &materialData, sizeof(Shader::Material), materialDataOffset))

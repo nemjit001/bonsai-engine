@@ -58,6 +58,12 @@ namespace Bonsai
         /// @param mesh Mesh to remove.
         void RemoveMesh(AssetHandle<Mesh> const& mesh);
 
+        /// @brief Set the material id for a sub-mesh. The material id is a global id returned by the material cache.
+        /// @param meshId Mesh id to update sub-mesh for.
+        /// @param subMeshId Sub-mesh id to update.
+        /// @param materialId Material id to set.
+        void SetSubMeshMaterialId(MeshId const& meshId, SubMeshId const& subMeshId, uint32_t materialId);
+
         /// @brief Get the render mesh associated with a mesh handle.
         /// @param mesh Mesh handle.
         /// @return The optional render mesh.
@@ -141,6 +147,7 @@ namespace Bonsai
         std::vector<Shader::Mesh> _meshes;
         std::vector<bool> _meshDirtyFlags;
         std::vector<Shader::SubMesh> _subMeshes;
+        std::vector<bool> _subMeshDirtyFlags;
 
         // -- Device side data -- //
         SizedGraphicsBuffer _meshBuffer;
