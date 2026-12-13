@@ -5,12 +5,12 @@
 #include <optional>
 #include <SDL3/SDL.h>
 #include <Gfx/BonsaiGraphics.hpp>
-#include "Renderer/GeometryCache.hpp"
-#include "Renderer/MaterialCache.hpp"
 #include "Renderer/RenderQueue.hpp"
-#include "Renderer/RenderWorld.hpp"
-#include "Renderer/TextureCache.hpp"
 #include "Renderer/UploadPool.hpp"
+#include "Renderer/Storage/GeometryCache.hpp"
+#include "Renderer/Storage/MaterialCache.hpp"
+#include "Renderer/Storage/RenderWorld.hpp"
+#include "Renderer/Storage/TextureCache.hpp"
 
 namespace Bonsai
 {

@@ -3,8 +3,8 @@
 #include "Core/Filesystem.hpp"
 #include "Assets/AssetManager.hpp"
 #include "Assets/Texture.hpp"
-#include "Renderer/TextureCache.hpp"
-#include "Fixtures/RenderTests.hpp"
+#include "Renderer/Storage/TextureCache.hpp"
+#include "Renderer/Fixtures/RenderTests.hpp"
 
 class TextureCacheTests : public Bonsai::Test::RenderTests
 {

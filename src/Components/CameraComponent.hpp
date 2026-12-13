@@ -4,7 +4,7 @@
 
 #include <entt/entt.hpp>
 #include "Camera/Camera.hpp"
-#include "Renderer/RenderWorld.hpp"
+#include "Renderer/Storage/RenderWorld.hpp"
 
 namespace Bonsai
 {

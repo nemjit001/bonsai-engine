@@ -148,14 +148,14 @@ target_sources(BonsaiEngineLib
         src/Assets/Texture.hpp
         src/Input/InputManager.hpp
         src/Camera/Camera.hpp
-        src/Renderer/GeometryCache.hpp
-        src/Renderer/MaterialCache.hpp
         src/Renderer/RenderManager.hpp
         src/Renderer/RenderQueue.hpp
-        src/Renderer/RenderWorld.hpp
         src/Renderer/ShaderTypes.hpp
-        src/Renderer/TextureCache.hpp
         src/Renderer/UploadPool.hpp
+        src/Renderer/Storage/GeometryCache.hpp
+        src/Renderer/Storage/MaterialCache.hpp
+        src/Renderer/Storage/RenderWorld.hpp
+        src/Renderer/Storage/TextureCache.hpp
         src/Scene/Scene.hpp
         src/Scene/SceneManager.hpp
         src/Services/ServiceLocator.hpp
@@ -186,13 +186,13 @@ target_sources(BonsaiEngineLib
         src/Assets/Importers/TinyObjMeshImporter.hpp
         src/Input/InputManager.cpp
         src/Camera/Camera.cpp
-        src/Renderer/GeometryCache.cpp
-        src/Renderer/MaterialCache.cpp
         src/Renderer/RenderManager.cpp
         src/Renderer/RenderQueue.cpp
-        src/Renderer/RenderWorld.cpp
-        src/Renderer/TextureCache.cpp
         src/Renderer/UploadPool.cpp
+        src/Renderer/Storage/GeometryCache.cpp
+        src/Renderer/Storage/MaterialCache.cpp
+        src/Renderer/Storage/RenderWorld.cpp
+        src/Renderer/Storage/TextureCache.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp
         src/Services/ServiceLocator.cpp

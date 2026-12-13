@@ -4,7 +4,7 @@
 
 #include <cstdint>
 #include <vector>
-#include "GeometryCache.hpp"
+#include "Storage/GeometryCache.hpp"
 
 namespace Bonsai
 {

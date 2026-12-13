@@ -10,6 +10,11 @@ target_copy_runtime_dlls(BonsaiEngineTests)
 target_extended_warnings(BonsaiEngineTests)
 target_sources(BonsaiEngineTests
     PRIVATE
+    FILE_SET HEADERS
+    BASE_DIRS src/
+    FILES
+        src/Renderer/Fixtures/RenderTests.hpp
+    PRIVATE
         src/SanityTests.cpp
         src/Gfx/GraphicsDeviceTests.cpp
         src/Gfx/GraphicsHandleTests.cpp
@@ -18,10 +23,9 @@ target_sources(BonsaiEngineTests
         src/Assets/MeshTests.cpp
         src/Input/InputManagerTests.cpp
         src/Camera/CameraTests.cpp
-        src/Renderer/GeometryCacheTests.cpp
-        src/Renderer/MaterialCacheTests.cpp
-        src/Renderer/TextureCacheTests.cpp
-        src/Renderer/Fixtures/RenderTests.hpp
+        src/Renderer/Storage/GeometryCacheTests.cpp
+        src/Renderer/Storage/MaterialCacheTests.cpp
+        src/Renderer/Storage/TextureCacheTests.cpp
         src/Systems/SystemRegistryTests.cpp
 )
 target_compile_features(BonsaiEngineTests

@@ -3,10 +3,10 @@
 #define BONSAI_MESH_COMPONENT_HPP
 
 #include <entt/entt.hpp>
-#include "Renderer/GeometryCache.hpp"
-#include "Renderer/MaterialCache.hpp"
-#include "Renderer/TextureCache.hpp"
-#include "Renderer/RenderWorld.hpp"
+#include "Renderer/Storage/GeometryCache.hpp"
+#include "Renderer/Storage/MaterialCache.hpp"
+#include "Renderer/Storage/RenderWorld.hpp"
+#include "Renderer/Storage/TextureCache.hpp"
 #include "Assets/AssetHandle.hpp"
 #include "Assets/Mesh.hpp"
 

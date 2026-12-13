@@ -2,8 +2,8 @@
 #include <gtest/gtest.h>
 #include "Assets/AssetManager.hpp"
 #include "Assets/Material.hpp"
-#include "Renderer/MaterialCache.hpp"
-#include "Fixtures/RenderTests.hpp"
+#include "Renderer/Storage/MaterialCache.hpp"
+#include "Renderer/Fixtures/RenderTests.hpp"
 
 class MaterialCacheTests : public Bonsai::Test::RenderTests
 {
