@@ -4,7 +4,6 @@
 
 #include <cstdint>
 #include <vector>
-#include "Storage/GeometryCache.hpp"
 
 namespace Bonsai
 {
@@ -33,8 +32,6 @@ namespace Bonsai
     struct GeometryDrawCommand
     {
         GeometryDrawSortKey sortKey;
-        RenderMesh renderMesh;
-        SubMeshDrawRange subMeshDrawRange;
     };
 
     /// @brief The RenderQueue manages draw lists for different render passes.

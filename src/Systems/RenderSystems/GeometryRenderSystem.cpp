@@ -36,12 +36,6 @@ namespace Bonsai
                 // Get render object data
                 MeshId const meshId = meshComponent.GetMeshId();
                 RenderObjectId const renderObjectId = meshComponent.GetRenderObjectId();
-                std::optional<RenderMesh> const renderMesh = geometryCache.GetRenderMesh(meshId);
-                if (!renderMesh.has_value())
-                {
-                    SPDLOG_WARN("Invalid render mesh encountered during draw call recording! (mesh: {})", meshComponent.GetMeshHandle().GetAssetId());
-                    continue;
-                }
 
                 // Record sub-mesh draw commands
                 auto const mesh = meshComponent.GetMeshHandle().Get();
@@ -50,17 +44,8 @@ namespace Bonsai
                 for (size_t i = 0; i < subMeshCount; i++)
                 {
                     // Get sub-mesh data
-                    SubMesh const& subMesh = subMeshes[i];
                     SubMeshId const subMeshId = static_cast<SubMeshId>(i);
                     MaterialId const materialId = meshComponent.GetMaterialId(subMeshId);
-
-                    // Get sub-mesh draw range
-                    std::optional<SubMeshDrawRange> const subMeshDrawRange = geometryCache.GetSubMeshDrawRange(meshId, subMeshId);
-                    if (!subMeshDrawRange.has_value())
-                    {
-                        SPDLOG_WARN("Invalid sub mesh encountered during draw call recording! (meshId: {}, subMeshId: {})", meshId, subMeshId);
-                        break;
-                    }
 
                     // Record draw command
                     GeometryDrawCommand drawCommand{};
@@ -69,8 +54,6 @@ namespace Bonsai
                     drawCommand.sortKey.fields.materialId = materialId;
                     drawCommand.sortKey.fields.subMeshId = subMeshId;
                     drawCommand.sortKey.fields.renderObjectId = renderObjectId;
-                    drawCommand.renderMesh = renderMesh.value();
-                    drawCommand.subMeshDrawRange = subMeshDrawRange.value();
 
                     renderQueue.RecordGeometryDraw(RenderQueueType::GeometryOpaque, drawCommand);
                 }

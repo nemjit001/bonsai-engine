@@ -1,5 +1,6 @@
 #include "RenderQueue.hpp"
 
+#include <algorithm>
 #include <Core/Logger.hpp>
 
 namespace Bonsai
