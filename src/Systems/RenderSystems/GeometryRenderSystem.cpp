@@ -33,14 +33,6 @@ namespace Bonsai
             CameraId const cameraId = cameraComponent.GetCameraId();
             for (auto const& [ renderObjectEntity, renderObjectTransformComponent, meshComponent ] : renderObjectView.each())
             {
-                // Verify mesh validity
-                auto mesh = meshComponent.GetMeshHandle().Get();
-                if (!mesh)
-                {
-                    SPDLOG_WARN("Invalid mesh encountered during draw call recording! (entity: {})", entt::to_integral(renderObjectEntity));
-                    continue;
-                }
-
                 // Get render object data
                 MeshId const meshId = meshComponent.GetMeshId();
                 RenderObjectId const renderObjectId = meshComponent.GetRenderObjectId();
@@ -52,11 +44,18 @@ namespace Bonsai
                 }
 
                 // Record sub-mesh draw commands
+                auto const mesh = meshComponent.GetMeshHandle().Get();
                 auto const& subMeshes = mesh->GetSubmeshes();
-                for (size_t i = 0; i < subMeshes.size(); i++)
+                size_t const subMeshCount = subMeshes.size();
+                for (size_t i = 0; i < subMeshCount; i++)
                 {
+                    // Get sub-mesh data
+                    SubMesh const& subMesh = subMeshes[i];
                     SubMeshId const subMeshId = static_cast<SubMeshId>(i);
-                    std::optional<SubMeshDrawRange> const subMeshDrawRange = geometryCache.GetSubMeshDrawRange(meshComponent.GetMeshId(), subMeshId);
+                    MaterialId const materialId = meshComponent.GetMaterialId(subMeshId);
+
+                    // Get sub-mesh draw range
+                    std::optional<SubMeshDrawRange> const subMeshDrawRange = geometryCache.GetSubMeshDrawRange(meshId, subMeshId);
                     if (!subMeshDrawRange.has_value())
                     {
                         SPDLOG_WARN("Invalid sub mesh encountered during draw call recording! (meshId: {}, subMeshId: {})", meshId, subMeshId);
@@ -67,6 +66,7 @@ namespace Bonsai
                     GeometryDrawCommand drawCommand{};
                     drawCommand.sortKey.fields.cameraId = cameraId;
                     drawCommand.sortKey.fields.meshId = meshId;
+                    drawCommand.sortKey.fields.materialId = materialId;
                     drawCommand.sortKey.fields.subMeshId = subMeshId;
                     drawCommand.sortKey.fields.renderObjectId = renderObjectId;
                     drawCommand.renderMesh = renderMesh.value();

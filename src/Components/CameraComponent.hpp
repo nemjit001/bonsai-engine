@@ -13,8 +13,12 @@ namespace Bonsai
     class CameraComponent
     {
     public:
+        /// @brief Get the camera id for the camera component.
+        /// @return The camera id.
         CameraId GetCameraId() const { return _cameraId; }
-        
+
+        /// @brief Get the camera stored in the camera component.
+        /// @return The stored camera.
         Camera& GetCamera() { return _camera; }
         Camera const& GetCamera() const { return _camera; }
 

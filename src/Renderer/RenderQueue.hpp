@@ -20,9 +20,10 @@ namespace Bonsai
         struct Fields
         {
             uint64_t cameraId       : 8;
-            uint64_t meshId         : 20;
+            uint64_t meshId         : 16;
+            uint64_t materialId     : 10;
             uint64_t subMeshId      : 10;
-            uint64_t renderObjectId : 26;
+            uint64_t renderObjectId : 20;
         } fields;
         uint64_t value;
     };

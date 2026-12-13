@@ -60,7 +60,7 @@ namespace Bonsai
 
         /// @brief Set the material id for a sub-mesh. The material id is a global id returned by the material cache.
         /// @param meshId Mesh id to update sub-mesh for.
-        /// @param subMeshId Sub-mesh id to update.
+        /// @param subMeshId Sub-mesh id to update (local to the mesh).
         /// @param materialId Material id to set.
         void SetSubMeshMaterialId(MeshId const& meshId, SubMeshId const& subMeshId, uint32_t materialId);
 
@@ -71,7 +71,7 @@ namespace Bonsai
 
         /// @brief Get the sub mesh draw range for a mesh and sub-mesh id.
         /// @param mesh Mesh handle.
-        /// @param subMeshId Sub-mesh (local) id in the mesh.
+        /// @param subMeshId Sub-mesh id in the mesh (local to the mesh).
         /// @return Them optional sub-mesh draw range.
         std::optional<SubMeshDrawRange> GetSubMeshDrawRange(MeshId const& meshId, SubMeshId const& subMeshId) const;
 

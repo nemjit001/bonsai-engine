@@ -204,18 +204,8 @@ namespace Bonsai
                 SPDLOG_WARN("Could not upload texture data for texture {} this frame!", textureId);
                 break;
             }
-            
-            // Transition texture to shader read-only layout
-            // TODO(nemjit001): Do online mipmap generation AFTER this resource upload has finished (batch on function?) -> requires way to mark render texture as requiring mipmap generation
-            GraphicsTextureBarrier textureShaderReadBarrier{};
-            textureShaderReadBarrier.srcResourceState = GraphicsResourceState_Transfer_Write;
-            textureShaderReadBarrier.dstResourceState = GraphicsResourceState_PixelShader_Read;
-            textureShaderReadBarrier.srcLayout = GraphicsTextureLayout_TransferDst;
-            textureShaderReadBarrier.dstLayout = GraphicsTextureLayout_ShaderReadOnly;
-            textureShaderReadBarrier.texture = renderTexture.texture.Get();
-            textureShaderReadBarrier.subresource = subresource;
-            commandBuffer->PipelineBarrier(nullptr, 0, nullptr, 0, &textureShaderReadBarrier, 1);
 
+            // TODO(nemjit001): Do online mipmap generation AFTER this resource upload has finished (separate function?) -> requires way to mark render texture as requiring mipmap generation
             // Mark texture as no longer dirty
             _textureDirtyFlags[textureId] = false;
         }
