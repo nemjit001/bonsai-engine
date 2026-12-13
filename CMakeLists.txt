@@ -249,11 +249,11 @@ target_link_libraries(BonsaiEngine
         BonsaiEngine::Lib
 )
 target_copy_resource_files(BonsaiEngine
-    resources/shaders/common.slang
     resources/shaders/fullscreen_quad.slang
-    resources/shaders/scene_bindings.slang
-    resources/shaders/shader_types.slang
     resources/shaders/unlit.slang
+    resources/shaders/shared/scene_bindings.slang
+    resources/shaders/shared/shader_types.slang
+    resources/shaders/utils/calculate_tbn.slang
 )
 
 if (BONSAI_BUILD_TESTS)

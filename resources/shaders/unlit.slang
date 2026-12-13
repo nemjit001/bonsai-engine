@@ -24,14 +24,14 @@ struct PixelOutput
     float4 color : SV_Target0;
 };
 
-[[vk::push_constant]] ConstantBuffer<DrawParams> _drawParams;
+[[vk::push_constant]] ConstantBuffer<DrawParams> gDrawParams;
 
 [shader("vertex")]
 VertexOutput VSUnlitMain(VertexInput input)
 {
     // Get camera & object properties
-    Camera camera = _cameras[_drawParams.cameraId];
-    RenderObject renderObject = _renderObjects[_drawParams.objectId];
+    Camera camera = gCameras[gDrawParams.cameraId];
+    RenderObject renderObject = gRenderObjects[gDrawParams.objectId];
 
     // Transform vertex data
     float4 position = mul(float4(input.position, 1.0), renderObject.modelMatrix);
@@ -51,15 +51,16 @@ VertexOutput VSUnlitMain(VertexInput input)
 PixelOutput PSUnlitMain(VertexOutput input)
 {
     // Get mesh & material properties
-    Mesh mesh = _meshes[_drawParams.meshId];
-    SubMesh subMesh = _subMeshes[mesh.subMeshOffset + _drawParams.subMeshId];
-    Material material = _materials[mesh.materialOffset + subMesh.materialId];
+    Mesh mesh = gMeshes[gDrawParams.meshId];
+    SubMesh subMesh = gSubMeshes[mesh.subMeshOffset + gDrawParams.subMeshId];
+    Material material = gMaterials[subMesh.materialId];
 
-    // Sample albedo map
+    // Sample optional albedo map
     float4 albedo = float4(material.albedo, 1.0);
-    if (material.albedoMap.samplerId != UNUSED_RESOURCE_ID && material.albedoMap.textureId != UNUSED_RESOURCE_ID) {
-        SamplerState sampler = _samplerHeap[material.albedoMap.samplerId];
-        Texture2D albedoMap = _textureHeap2D[material.albedoMap.textureId];
+    TextureBinding albedoMap = material.textures[MATERIAL_TEXTURE_SLOT_ALBEDO_MAP];
+    if (albedoMap.samplerId != UNUSED_RESOURCE_ID && albedoMap.textureId != UNUSED_RESOURCE_ID) {
+        SamplerState sampler = gSamplerHeap[albedoMap.samplerId];
+        Texture2D albedoMap = gTextureHeap2D[albedoMap.textureId];
         albedo = albedoMap.Sample(sampler, input.texCoords);
     }
 

@@ -1,4 +1,4 @@
-module common;
+module calculate_tbn;
 
 /// @brief Calculate the TBN matrix for a normal and tangent vector.
 /// @param normal Normal vector.
