@@ -24,7 +24,7 @@ namespace Bonsai
         UploadPool& operator=(UploadPool&&) = default;
 
         /// @brief Upload buffer size in megabytes.
-        static constexpr size_t UploadBufferSize = 64_MiB;
+        static constexpr size_t UploadBufferSize = 256_MiB;
 
         /// @brief Initialize the upload pool.
         /// @param graphicsDevice Graphics device to use for the upload pool.
@@ -33,7 +33,7 @@ namespace Bonsai
 
         /// @brief Get the current marker position.
         /// @return A marker to the end of the active upload region.
-        UploadMarker GetUploadMarker();
+        [[nodiscard]] UploadMarker GetUploadMarker();
 
         /// @brief Free the active region up to the marker.
         /// @param marker Marker to use.
@@ -46,7 +46,7 @@ namespace Bonsai
         /// @param size Size of the data in bytes.
         /// @param offset Offset into the target buffer.
         /// @return `true` on successful upload.
-        bool UploadToBuffer(
+        [[nodiscard]] bool UploadToBuffer(
             GraphicsCommandBuffer* commandBuffer,
             GraphicsBuffer* target,
             void const* data,
@@ -64,7 +64,7 @@ namespace Bonsai
         /// @param textureOffset Offset into the target texture subresource copy region.
         /// @param textureExtent Extent of the target texture subresource copy region.
         /// @return `true` on successful upload.
-        bool UploadToTexture(
+        [[nodiscard]] bool UploadToTexture(
             GraphicsCommandBuffer* commandBuffer,
             GraphicsTexture* target,
             void const* data,

@@ -189,7 +189,7 @@ namespace Bonsai
             commandBuffer->PipelineBarrier(nullptr, 0, nullptr, 0, &textureUploadBarrier, 1);
 
             // Upload texture data to first mip level
-            uploadPool.UploadToTexture(
+            bool const uploadSuccess = uploadPool.UploadToTexture(
                 commandBuffer,
                 renderTexture.texture.Get(),
                 texture->GetData(),
@@ -199,6 +199,11 @@ namespace Bonsai
                 Offset3D{ 0, 0, 0 },
                 Extent3D{ texture->GetWidth(), texture->GetHeight(), 1 }
             );
+            if (!uploadSuccess)
+            {
+                SPDLOG_WARN("Could not upload texture data for texture {} this frame!", textureId);
+                break;
+            }
             
             // Transition texture to shader read-only layout
             // TODO(nemjit001): Do online mipmap generation AFTER this resource upload has finished (batch on function?) -> requires way to mark render texture as requiring mipmap generation

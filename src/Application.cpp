@@ -8,7 +8,9 @@
 #include "Systems/TickSystems/CameraControllerSystem.hpp"
 #include "Systems/ExtractSystems/SyncRenderWorldSystem.hpp"
 #include "Systems/PreRenderSystems/UploadGeometrySystem.hpp"
+#include "Systems/PreRenderSystems/UploadMaterialSystem.hpp"
 #include "Systems/PreRenderSystems/UploadRenderWorldSystem.hpp"
+#include "Systems/PreRenderSystems/UploadTextureSystem.hpp"
 #include "Systems/RenderSystems/GeometryRenderSystem.hpp"
 #include "Application/FileDropHandler.hpp"
 
@@ -71,7 +73,9 @@ namespace Bonsai
         _systemRegistry.AddSystem<Schedule::Tick, CameraControllerSystem>(&_inputManager);
         _systemRegistry.AddSystem<Schedule::Extract, SyncRenderWorldSystem>(&_renderManager);
         _systemRegistry.AddSystem<Schedule::PreRender, UploadRenderWorldSystem>(&_renderManager);
+        _systemRegistry.AddSystem<Schedule::PreRender, UploadMaterialSystem>(&_renderManager);
         _systemRegistry.AddSystem<Schedule::PreRender, UploadGeometrySystem>(&_renderManager);
+        _systemRegistry.AddSystem<Schedule::PreRender, UploadTextureSystem>(&_renderManager);
         _systemRegistry.AddSystem<Schedule::Render, GeometryRenderSystem>(&_renderManager);
 
         // Run init systems once

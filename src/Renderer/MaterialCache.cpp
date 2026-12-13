@@ -94,7 +94,11 @@ namespace Bonsai
             // TODO(nemjit001): ammortize copy regions by copying adjacent dirty regions in 1 command
             Shader::Material const& materialData = _materials[i];
             size_t const materialDataOffset = sizeof(Shader::Material) * i;
-            uploadPool.UploadToBuffer(commandBuffer, _materialBuffer.buffer.Get(), &materialData, sizeof(Shader::Material), materialDataOffset);
+            if (!uploadPool.UploadToBuffer(commandBuffer, _materialBuffer.buffer.Get(), &materialData, sizeof(Shader::Material), materialDataOffset))
+            {
+                SPDLOG_WARN("Could not upload material data for material {} this frame!", i);
+                break;
+            }
 
             // Mark material as no longer dirty
             _materialDirtyFlags[i] = false;

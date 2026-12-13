@@ -31,7 +31,7 @@ namespace Bonsai
         [[maybe_unused]] void* userData
     )
     {
-        SPDLOG_TRACE("Vulkan: {}", callbackData->pMessage);
+        spdlog::trace("[Vulkan]: {}", callbackData->pMessage);
         return VK_FALSE;
     }
 

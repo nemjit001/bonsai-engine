@@ -1,7 +1,6 @@
 #include "GeometryCache.hpp"
 
 #include <Core/Logger.hpp>
-#include <Core/Memory.hpp>
 
 namespace Bonsai
 {
@@ -178,19 +177,32 @@ namespace Bonsai
             }
 
             // Upload geometry data to render mesh buffers
-            uploadPool.UploadToBuffer(commandBuffer, renderMesh.vertexBuffer.Get(), vertices.data(), vertexBufferSize, 0);
-            uploadPool.UploadToBuffer(commandBuffer, renderMesh.indexBuffer.Get(), indices.data(), indexBufferSize, 0);
+            if (!uploadPool.UploadToBuffer(commandBuffer, renderMesh.vertexBuffer.Get(), vertices.data(), vertexBufferSize, 0)
+                || !uploadPool.UploadToBuffer(commandBuffer, renderMesh.indexBuffer.Get(), indices.data(), indexBufferSize, 0)
+            )
+            {
+                SPDLOG_WARN("Could not upload geometry data for mesh id {} this frame!", meshId);
+                break;
+            }
 
             // Upload mesh data
             Shader::Mesh const& meshData = _meshes[meshId];
             size_t const meshDataOffset = sizeof(Shader::Mesh) * meshId;
-            uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), &meshData, sizeof(Shader::Mesh), meshDataOffset);
+            if (!uploadPool.UploadToBuffer(commandBuffer, _meshBuffer.buffer.Get(), &meshData, sizeof(Shader::Mesh), meshDataOffset))
+            {
+                SPDLOG_WARN("Could not upload mesh data for mesh id {} this frame!", meshId);
+                break;
+            }
 
             // Upload sub-mesh data
             size_t const subMeshDataOffset = sizeof(Shader::SubMesh) * meshData.subMeshOffset;
             size_t const subMeshDataSize = sizeof(Shader::SubMesh) * meshData.subMeshCount;
             Shader::SubMesh const* subMeshData = &_subMeshes[meshData.subMeshOffset];
-            uploadPool.UploadToBuffer(commandBuffer, _subMeshBuffer.buffer.Get(), subMeshData, subMeshDataSize, subMeshDataOffset);
+            if (!uploadPool.UploadToBuffer(commandBuffer, _subMeshBuffer.buffer.Get(), subMeshData, subMeshDataSize, subMeshDataOffset))
+            {
+                SPDLOG_WARN("Could not upload sub-mesh data for mesh id {} this frame!", meshId);
+                break;
+            }
 
             // Mark mesh as no longer dirty
             _meshDirtyFlags[meshId] = false;

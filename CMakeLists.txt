@@ -169,7 +169,9 @@ target_sources(BonsaiEngineLib
         src/Systems/TickSystems/CameraControllerSystem.hpp
         src/Systems/ExtractSystems/SyncRenderWorldSystem.hpp
         src/Systems/PreRenderSystems/UploadGeometrySystem.hpp
+        src/Systems/PreRenderSystems/UploadMaterialSystem.hpp
         src/Systems/PreRenderSystems/UploadRenderWorldSystem.hpp
+        src/Systems/PreRenderSystems/UploadTextureSystem.hpp
         src/Systems/RenderSystems/GeometryRenderSystem.hpp
         src/Application/FileDropHandler.hpp
         src/Application.hpp
@@ -203,7 +205,9 @@ target_sources(BonsaiEngineLib
         src/Systems/TickSystems/CameraControllerSystem.cpp
         src/Systems/ExtractSystems/SyncRenderWorldSystem.cpp
         src/Systems/PreRenderSystems/UploadGeometrySystem.cpp
+        src/Systems/PreRenderSystems/UploadMaterialSystem.cpp
         src/Systems/PreRenderSystems/UploadRenderWorldSystem.cpp
+        src/Systems/PreRenderSystems/UploadTextureSystem.cpp
         src/Systems/RenderSystems/GeometryRenderSystem.cpp
         src/Application/FileDropHandler.cpp
         src/Application.cpp

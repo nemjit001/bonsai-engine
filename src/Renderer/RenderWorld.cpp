@@ -1,5 +1,7 @@
 #include "RenderWorld.hpp"
 
+#include <Core/Logger.hpp>
+
 namespace Bonsai
 {
     RenderWorld::RenderWorld(GraphicsDevice* graphicsDevice, uint32_t framesInFlight)
@@ -121,11 +123,19 @@ namespace Bonsai
         // Upload scene data
         size_t const cameraBufferSize = GetCameraBufferSize();
         size_t const cameraBufferOffset = cameraBufferSize * frameOffset;
-        uploadPool.UploadToBuffer(commandBuffer, _cameraBuffer.buffer.Get(), _cameras.data(), cameraBufferSize, cameraBufferOffset);
+        if (!uploadPool.UploadToBuffer(commandBuffer, _cameraBuffer.buffer.Get(), _cameras.data(), cameraBufferSize, cameraBufferOffset))
+        {
+            SPDLOG_WARN("Could not upload camera data this frame!");
+            return;
+        }
 
         size_t const renderObjectBufferSize = GetRenderObjectBufferSize();
         size_t const renderObjectBufferOffset = renderObjectBufferSize * frameOffset;
-        uploadPool.UploadToBuffer(commandBuffer, _renderObjectBuffer.buffer.Get(), _renderObjects.data(), renderObjectBufferSize, renderObjectBufferOffset);
+        if (!uploadPool.UploadToBuffer(commandBuffer, _renderObjectBuffer.buffer.Get(), _renderObjects.data(), renderObjectBufferSize, renderObjectBufferOffset))
+        {
+            SPDLOG_WARN("Could not upload render object data this frame!");
+            return;
+        }
     }
 
     void RenderWorld::Clear()
