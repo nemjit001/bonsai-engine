@@ -25,6 +25,7 @@ target_sources(BonsaiEngineTests
         src/Camera/CameraTests.cpp
         src/Renderer/Storage/GeometryCacheTests.cpp
         src/Renderer/Storage/MaterialCacheTests.cpp
+        src/Renderer/Storage/ShaderCacheTests.cpp
         src/Renderer/Storage/TextureCacheTests.cpp
         src/Systems/SystemRegistryTests.cpp
 )

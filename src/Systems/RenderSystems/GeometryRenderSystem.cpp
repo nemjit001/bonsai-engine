@@ -18,8 +18,7 @@ namespace Bonsai
 
     void GeometryRenderSystem::Run([[maybe_unused]] double deltaTime, entt::registry& registry)
     {
-        // Get render world
-        GeometryCache const& geometryCache = _renderManager->GetGeometryCache();
+        // Get render queue
         RenderQueue& renderQueue = _renderManager->GetRenderQueue();
 
         // Get ECS views

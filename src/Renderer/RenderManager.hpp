@@ -10,6 +10,7 @@
 #include "Renderer/Storage/GeometryCache.hpp"
 #include "Renderer/Storage/MaterialCache.hpp"
 #include "Renderer/Storage/RenderWorld.hpp"
+#include "Renderer/Storage/ShaderCache.hpp"
 #include "Renderer/Storage/TextureCache.hpp"
 
 namespace Bonsai
@@ -67,9 +68,17 @@ namespace Bonsai
         /// @return The stored graphics device.
         GraphicsDevice* GetGraphicsDevice() { return _graphicsDevice; }
 
+        /// @brief Get the shader compiler for the render manager.
+        /// @return The stored shader compiler.
+        ShaderCompiler* GetShaderCompiler() { return _shaderCompiler; }
+
         /// @brief Get the window size for the default window.
         /// @return The window size in pixels.
         Extent2D GetWindowSize() const { return GetWindowSize(_renderManagerState->window); }
+
+        /// @brief Get the shader cache.
+        /// @return The shader cache.
+        ShaderCache& GetShaderCache() { return _renderManagerState->shaderCache; }
 
         /// @brief Get the resource upload pool.
         /// @return The upload pool.
@@ -121,6 +130,7 @@ namespace Bonsai
         {
             Window window;
             UploadPool uploadPool;
+            ShaderCache shaderCache;
             GeometryCache geometryCache;
             TextureCache textureCache;
             MaterialCache materialCache;
@@ -131,6 +141,7 @@ namespace Bonsai
     private:
         uint32_t _framesInFlight = 0;
         GraphicsDevice* _graphicsDevice = nullptr;
+        ShaderCompiler* _shaderCompiler = nullptr;
         std::optional<RenderManagerState> _renderManagerState;
 
         // Transient frame data
