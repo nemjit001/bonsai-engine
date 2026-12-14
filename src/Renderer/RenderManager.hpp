@@ -20,19 +20,7 @@ namespace Bonsai
     /// @brief Render manager initialization info.
     struct RenderManagerInitInfo
     {
-        char const* defaultWindowTitle;
-        uint32_t defaultWindowWidth;
-        uint32_t defaultWindowHeight;
         uint32_t framesInFlight;
-    };
-
-    /// @brief Window state for the render manager.
-    struct Window
-    {
-        bool isMinimized;
-        SDL_WindowID platformWindowId;
-        SDL_Window* platformWindow;
-        GraphicsHandle<GraphicsSwapchain> swapchain;
     };
 
     /// @brief The RenderManager manages high level render resource management and frame execution.
@@ -58,6 +46,9 @@ namespace Bonsai
         /// @brief Record the render commands for the current frame.
         void RenderFrame();
 
+        /// @brief Wait for the graphics device to be idle.
+        void WaitForGpuIdle();
+
         /// @brief Create a render world.
         /// @return A render world.
         std::unique_ptr<RenderWorld> CreateRenderWorld();
@@ -78,59 +69,39 @@ namespace Bonsai
         /// @return The stored shader compiler.
         ShaderCompiler* GetShaderCompiler() { return _shaderCompiler; }
 
-        /// @brief Get the window size for the default window.
-        /// @return The window size in pixels.
-        Extent2D GetWindowSize() const { return GetWindowSize(_renderManagerState->window); }
-
         /// @brief Get the shader cache.
         /// @return The shader cache.
+        [[deprecated]]
         ShaderCache& GetShaderCache() { return _renderManagerState->shaderCache; }
 
         /// @brief Get the resource upload pool.
         /// @return The upload pool.
+        [[deprecated]]
         UploadPool& GetUploadPool() { return _renderManagerState->uploadPool; }
 
         /// @brief Get the geometry cache.
         /// @return The geometry cache.
+        [[deprecated]]
         GeometryCache& GetGeometryCache() { return _renderManagerState->geometryCache; }
 
         /// @brief Get the texture cache.
         /// @return The texture cache.
+        [[deprecated]]
         TextureCache& GetTextureCache() { return _renderManagerState->textureCache; }
 
         /// @brief Get the material cache.
         /// @return The material cache.
+        [[deprecated]]
         MaterialCache& GetMaterialCache() { return _renderManagerState->materialCache; }
 
         /// @brief Get the render queue.
         /// @return The render queue.
+        [[deprecated]]
         RenderQueue& GetRenderQueue() { return _renderManagerState->renderQueue; }
-
-    private:
-        /// @brief Create a window for the render manager.
-        /// @param title Window title.
-        /// @param width Window width.
-        /// @param height Window height.
-        /// @return A created window on success.
-        std::optional<Window> CreateWindow(char const* title, uint32_t width, uint32_t height);
-
-        /// @brief Destroy a window.
-        /// @param window Window to destroy.
-        void DestroyWindow(Window& window);
-
-        /// @brief Get the window size for a window.
-        /// @param window Window to query the size for.
-        /// @return The window size in pixels.
-        Extent2D GetWindowSize(Window const& window) const;
-
-        /// @brief Handle a window resize in the render manager.
-        /// @param windowSize New window size.
-        void HandleWindowResize(Window& window, Extent2D const& windowSize);
 
     private:
         struct RenderManagerState
         {
-            Window window;
             UploadPool uploadPool;
             ShaderCache shaderCache;
             GeometryCache geometryCache;

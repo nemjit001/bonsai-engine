@@ -47,9 +47,6 @@ namespace Bonsai
         // Initialize render manager
         SPDLOG_TRACE("Initializing RenderManager");
         RenderManagerInitInfo renderManagerInitInfo{};
-        renderManagerInitInfo.defaultWindowTitle = DefaultWindowTitle;
-        renderManagerInitInfo.defaultWindowWidth = DefaultWindowWidth;
-        renderManagerInitInfo.defaultWindowHeight = DefaultWindowHeight;
         renderManagerInitInfo.framesInFlight = 2u; // Default to double buffering
 
         if (!_renderManager.Initialize(renderManagerInitInfo))
@@ -89,11 +86,14 @@ namespace Bonsai
 
     void Application::Shutdown()
     {
+        _renderManager.WaitForGpuIdle();
+
         _isRunning = false;
         _systemRegistry.Clear();
         _sceneManager.Shutdown();
         _renderManager.Shutdown();
         SDL_Quit();
+
         SPDLOG_INFO("Shutdown complete, goodbye!");
     }
 
