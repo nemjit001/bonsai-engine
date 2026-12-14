@@ -137,6 +137,7 @@ target_sources(BonsaiEngineLib
     FILE_SET HEADERS
     BASE_DIRS src
     FILES
+        src/Platform/PlatformManager.hpp
         src/Assets/AssetHandle.hpp
         src/Assets/AssetHandle.inl
         src/Assets/AssetImporter.hpp
@@ -161,6 +162,7 @@ target_sources(BonsaiEngineLib
         src/Application/FileDropHandler.hpp
         src/Application.hpp
     PRIVATE
+        src/Platform/PlatformManager.cpp
         src/Assets/AssetImporter.cpp
         src/Assets/Material.cpp
         src/Assets/Mesh.cpp

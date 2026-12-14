@@ -1,6 +1,5 @@
 #include "Application.hpp"
 
-#include <SDL3/SDL.h>
 #include <Core/HighResTimer.hpp>
 #include <Core/Logger.hpp>
 #include "Services/ServiceLocator.hpp"
@@ -21,16 +20,13 @@ namespace Bonsai
         spdlog::set_level(Bonsai::Logger::DEFAULT_LOG_LEVEL);
         SPDLOG_TRACE("Initialized Logger");
 
-        // Initialize SDL
-        SPDLOG_TRACE("Initializing SDL");
-        if (!SDL_Init(SDL_INIT_VIDEO))
+        // Initialize the platform manager
+        SPDLOG_TRACE("Initializing PlatformManager");
+        if (!_platformManager.Initialize())
         {
-            SPDLOG_ERROR("Failed to initialize SDL");
+            SPDLOG_ERROR("Failed to initialize PlatformManager");
             return false;
         }
-
-        // Initialize asset manager
-        ServiceLocator::SetAssetManager(&_assetManager);
 
         // Initialize the scene manager
         SPDLOG_TRACE("Initializing SceneManager");
@@ -39,6 +35,9 @@ namespace Bonsai
             SPDLOG_ERROR("Failed to initialize SceneManager");
             return false;
         }
+
+        // Register services
+        ServiceLocator::SetAssetManager(&_assetManager);
         ServiceLocator::SetSceneManager(&_sceneManager);
 
         // Register ECS systems
@@ -59,7 +58,7 @@ namespace Bonsai
         _isRunning = false;
         _systemRegistry.Clear();
         _sceneManager.Shutdown();
-        SDL_Quit();
+        _platformManager.Shutdown();
 
         SPDLOG_INFO("Shutdown complete, goodbye!");
     }

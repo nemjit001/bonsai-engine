@@ -2,7 +2,7 @@
 #ifndef BONSAI_APPLICATION_HPP
 #define BONSAI_APPLICATION_HPP
 
-#include <SDL3/SDL.h>
+#include "Platform/PlatformManager.hpp"
 #include "Assets/AssetManager.hpp"
 #include "Input/InputManager.hpp"
 #include "Systems/SystemRegistry.hpp"
@@ -46,6 +46,7 @@ namespace Bonsai
 
     private:
         bool _isRunning = false;
+        PlatformManager _platformManager{};
         AssetManager _assetManager{};
         InputManager _inputManager{};
         SceneManager _sceneManager{};
