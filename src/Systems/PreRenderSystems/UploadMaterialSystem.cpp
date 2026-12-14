@@ -1,7 +1,7 @@
 #include "UploadMaterialSystem.hpp"
 
 #include  <cassert>
-#include "Renderer/RenderManager.hpp"
+#include "Rendering/RenderManager.hpp"
 
 namespace Bonsai
 {
@@ -14,18 +14,6 @@ namespace Bonsai
 
     void UploadMaterialSystem::Run([[maybe_unused]] double deltaTime, [[maybe_unused]] Scene& scene)
     {
-        // Get graphics device, material cache, and upload pool
-        GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        MaterialCache& materialCache = _renderManager->GetMaterialCache();
-        UploadPool& uploadPool = _renderManager->GetUploadPool();
-
-        // Record material data upload transfer batch
-        TransferBatch* sceneUploadBatch = graphicsDevice->StartTransferBatch();
-        GraphicsCommandBuffer* uploadCommandBuffer = graphicsDevice->BeginCommandBuffer();
-        materialCache.UploadMaterialData(uploadPool, uploadCommandBuffer);
-
-        graphicsDevice->SubmitTransferCommands(sceneUploadBatch, uploadCommandBuffer);
-        graphicsDevice->SubmitTransferBatch(sceneUploadBatch);
-        graphicsDevice->WaitForTransferBatch(sceneUploadBatch);
+        // TODO(nemjit001): Run material cache upload
     }
 } // namespace Bonsai

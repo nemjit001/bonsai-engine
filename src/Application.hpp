@@ -5,7 +5,7 @@
 #include <SDL3/SDL.h>
 #include "Assets/AssetManager.hpp"
 #include "Input/InputManager.hpp"
-#include "Renderer/RenderManager.hpp"
+#include "Rendering/RenderManager.hpp"
 #include "Systems/SystemRegistry.hpp"
 #include "Scene/SceneManager.hpp"
 

@@ -2,8 +2,8 @@
 #include <gtest/gtest.h>
 #include "Assets/AssetManager.hpp"
 #include "Assets/Mesh.hpp"
-#include "Renderer/Storage/GeometryCache.hpp"
-#include "Renderer/Fixtures/RenderTests.hpp"
+#include "Rendering/Renderer/GeometryCache.hpp"
+#include "Rendering/Fixtures/RenderTests.hpp"
 
 class GeometryCacheTests : public Bonsai::Test::RenderTests
 {

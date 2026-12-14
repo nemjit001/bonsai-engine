@@ -2,20 +2,12 @@
 
 #include <cassert>
 #include <Core/Logger.hpp>
-#include "Renderer/RenderManager.hpp"
 #include "Components/CameraComponent.hpp"
 #include "Components/MeshComponent.hpp"
 #include "Components/TransformComponent.hpp"
 
 namespace Bonsai
 {
-    SyncRenderWorldSystem::SyncRenderWorldSystem(RenderManager* renderManager)
-        :
-        _renderManager(renderManager)
-    {
-        assert(_renderManager != nullptr && "renderManager was null!");
-    }
-
     void SyncRenderWorldSystem::Run([[maybe_unused]] double deltaTime, Scene& scene)
     {
         entt::registry const& registry = scene.GetRegistry();

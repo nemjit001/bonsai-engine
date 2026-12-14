@@ -1,7 +1,7 @@
 #include <optional>
 #include <gtest/gtest.h>
-#include "Renderer/Storage/ShaderCache.hpp"
-#include "Renderer/Fixtures/RenderTests.hpp"
+#include "Rendering/Renderer/ShaderCache.hpp"
+#include "Rendering/Fixtures/RenderTests.hpp"
 
 class ShaderCacheTests : public Bonsai::Test::RenderTests
 {

@@ -13,7 +13,7 @@ target_sources(BonsaiEngineTests
     FILE_SET HEADERS
     BASE_DIRS src/
     FILES
-        src/Renderer/Fixtures/RenderTests.hpp
+        src/Rendering/Fixtures/RenderTests.hpp
     PRIVATE
         src/SanityTests.cpp
         src/Gfx/GraphicsDeviceTests.cpp
@@ -23,10 +23,10 @@ target_sources(BonsaiEngineTests
         src/Assets/MeshTests.cpp
         src/Input/InputManagerTests.cpp
         src/Camera/CameraTests.cpp
-        src/Renderer/Storage/GeometryCacheTests.cpp
-        src/Renderer/Storage/MaterialCacheTests.cpp
-        src/Renderer/Storage/ShaderCacheTests.cpp
-        src/Renderer/Storage/TextureCacheTests.cpp
+        src/Rendering/Renderer/GeometryCacheTests.cpp
+        src/Rendering/Renderer/MaterialCacheTests.cpp
+        src/Rendering/Renderer/ShaderCacheTests.cpp
+        src/Rendering/Renderer/TextureCacheTests.cpp
         src/Systems/SystemRegistryTests.cpp
 )
 target_compile_features(BonsaiEngineTests

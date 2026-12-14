@@ -1,7 +1,7 @@
 #include "UploadGeometrySystem.hpp"
 
 #include <cassert>
-#include "Renderer/RenderManager.hpp"
+#include "Rendering/RenderManager.hpp"
 
 namespace Bonsai
 {
@@ -14,18 +14,6 @@ namespace Bonsai
 
     void UploadGeometrySystem::Run([[maybe_unused]] double deltaTime, [[maybe_unused]] Scene& scene)
     {
-        // Get graphics device, geometry cache, and upload pool
-        GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        GeometryCache& geometryCache = _renderManager->GetGeometryCache();
-        UploadPool& uploadPool = _renderManager->GetUploadPool();
-
-        // Record geometry data upload transfer batch
-        TransferBatch* sceneUploadBatch = graphicsDevice->StartTransferBatch();
-        GraphicsCommandBuffer* uploadCommandBuffer = graphicsDevice->BeginCommandBuffer();
-        geometryCache.UploadMeshData(uploadPool, uploadCommandBuffer);
-
-        graphicsDevice->SubmitTransferCommands(sceneUploadBatch, uploadCommandBuffer);
-        graphicsDevice->SubmitTransferBatch(sceneUploadBatch);
-        graphicsDevice->WaitForTransferBatch(sceneUploadBatch);
+        // TODO(nemjit001): Run geometry cache upload
     }
 } // namespace Bonsai

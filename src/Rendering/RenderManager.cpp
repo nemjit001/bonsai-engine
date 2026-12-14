@@ -2,7 +2,7 @@
 
 #include <Core/Filesystem.hpp>
 #include <Core/Logger.hpp>
-#include "Renderer/RenderWorld.hpp"
+#include "Rendering/RenderWorld.hpp"
 
 namespace Bonsai
 {
@@ -37,55 +37,6 @@ namespace Bonsai
             return false;
         }
 
-        // Create upload pool
-        std::optional<UploadPool> uploadPool = UploadPool::Create(_graphicsDevice);
-        if (!uploadPool.has_value())
-        {
-            SPDLOG_ERROR("Failed to create upload pool");
-            return false;
-        }
-
-        std::optional<ShaderCache> shaderCache = ShaderCache::Create(_graphicsDevice);
-        if (!shaderCache.has_value())
-        {
-            SPDLOG_ERROR("Failed to create shader cache");
-            return false;
-        }
-
-        // Create geometry cache
-        std::optional<GeometryCache> geometryCache = GeometryCache::Create(_graphicsDevice);
-        if (!geometryCache.has_value())
-        {
-            SPDLOG_ERROR("Failed to create geometry cache");
-            return false;
-        }
-
-        // Create texture cache
-        std::optional<TextureCache> textureCache = TextureCache::Create(_graphicsDevice);
-        if (!textureCache.has_value())
-        {
-            SPDLOG_ERROR("Failed to create texture cache");
-            return false;
-        }
-
-        // Create material cache
-        std::optional<MaterialCache> materialCache = MaterialCache::Create(_graphicsDevice);
-        if (!materialCache.has_value())
-        {
-            SPDLOG_ERROR("Failed to create material cache");
-            return false;
-        }
-
-        // Set render manager state
-        _renderManagerState = RenderManagerState {
-            std::move(uploadPool.value()),
-            std::move(shaderCache.value()),
-            std::move(geometryCache.value()),
-            std::move(textureCache.value()),
-            std::move(materialCache.value()),
-            RenderQueue(),
-        };
-
         return true;
     }
 
@@ -103,18 +54,12 @@ namespace Bonsai
 
     bool RenderManager::StartFrame()
     {
-        // Start a new frame
-        _activeFrame = _graphicsDevice->StartFrame(nullptr, 0);
-        _uploadMarker = _renderManagerState->uploadPool.GetUploadMarker();
-        return _activeFrame != nullptr;
+        return false;
     }
 
     void RenderManager::RenderFrame()
     {
-        // End the frame
-        _renderManagerState->uploadPool.FreeToUploadMarker(_uploadMarker);
-        _graphicsDevice->SubmitFrame(_activeFrame);
-        _activeFrame = nullptr;
+        //
     }
 
     void RenderManager::WaitForGpuIdle()
@@ -136,6 +81,6 @@ namespace Bonsai
 
     FrameId RenderManager::GetActiveFrameId() const
     {
-        return _graphicsDevice->GetFrameId(_activeFrame);
+        return 0;
     }
 } // namespace Bonsai

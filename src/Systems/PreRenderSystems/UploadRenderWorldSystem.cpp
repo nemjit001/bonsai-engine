@@ -2,7 +2,7 @@
 
 #include <cassert>
 #include <Core/Logger.hpp>
-#include "Renderer/RenderManager.hpp"
+#include "Rendering/RenderManager.hpp"
 
 namespace Bonsai
 {
@@ -15,22 +15,6 @@ namespace Bonsai
 
     void UploadRenderWorldSystem::Run([[maybe_unused]] double deltaTime, Scene& scene)
     {
-        // Get graphics device, render world, and upload pool
-        GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        UploadPool& uploadPool = _renderManager->GetUploadPool();
-        RenderWorld& renderWorld = scene.GetRenderWorld();
-
-        // Get frames in flight and active frame
-        uint32_t const framesInFlight = _renderManager->GetFramesInFlight();
-        size_t const frameOffset = _renderManager->GetActiveFrameId() % framesInFlight;
-
-        // Record scene data upload transfer batch
-        TransferBatch* sceneUploadBatch = graphicsDevice->StartTransferBatch();
-        GraphicsCommandBuffer* uploadCommandBuffer = graphicsDevice->BeginCommandBuffer();
-        renderWorld.UploadSceneData(uploadPool, uploadCommandBuffer, frameOffset);
-
-        graphicsDevice->SubmitTransferCommands(sceneUploadBatch, uploadCommandBuffer);
-        graphicsDevice->SubmitTransferBatch(sceneUploadBatch);
-        graphicsDevice->WaitForTransferBatch(sceneUploadBatch);
+        // TODO(nemjit001): Run render world upload
     }
 } // namespace Bonsai

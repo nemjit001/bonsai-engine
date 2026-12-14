@@ -9,15 +9,12 @@
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Assets/AssetHandle.hpp"
 #include "Assets/Material.hpp"
-#include "Renderer/ShaderTypes.hpp"
-#include "Renderer/UploadPool.hpp"
+#include "Rendering/RenderTypes.hpp"
+#include "Rendering/Interop/ShaderTypes.hpp"
 
 namespace Bonsai
 {
-    using MaterialId = uint32_t;
-    
-    /// @brief Invalid material id, used to mark invalid materials.
-    static constexpr MaterialId INVALID_MATERIAL_ID = ~0;
+    class UploadPool;
 
     class MaterialCache
     {

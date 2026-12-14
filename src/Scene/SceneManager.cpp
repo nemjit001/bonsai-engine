@@ -2,7 +2,7 @@
 
 #include <memory>
 #include <Core/Logger.hpp>
-#include "Renderer/RenderManager.hpp"
+#include "Rendering/RenderManager.hpp"
 
 namespace Bonsai
 {

@@ -9,16 +9,12 @@
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Assets/AssetHandle.hpp"
 #include "Assets/Mesh.hpp"
-#include "Renderer/UploadPool.hpp"
-#include "Renderer/ShaderTypes.hpp"
+#include "Rendering/RenderTypes.hpp"
+#include "Rendering/Interop/ShaderTypes.hpp"
 
 namespace Bonsai
 {
-    using MeshId = uint32_t;
-    using SubMeshId = uint32_t;
-
-    /// @brief Invalid mesh id, used to mark invalid meshes.
-    static constexpr MeshId INVALID_MESH_ID = ~0;
+    class UploadPool;
 
     /// @brief Render representation of Bonsai meshes.
     struct RenderMesh

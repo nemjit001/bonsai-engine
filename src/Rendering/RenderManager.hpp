@@ -6,12 +6,6 @@
 #include <optional>
 #include <SDL3/SDL.h>
 #include <Gfx/BonsaiGraphics.hpp>
-#include "Renderer/RenderQueue.hpp"
-#include "Renderer/UploadPool.hpp"
-#include "Renderer/Storage/GeometryCache.hpp"
-#include "Renderer/Storage/MaterialCache.hpp"
-#include "Renderer/Storage/ShaderCache.hpp"
-#include "Renderer/Storage/TextureCache.hpp"
 
 namespace Bonsai
 {
@@ -49,7 +43,7 @@ namespace Bonsai
         /// @brief Wait for the graphics device to be idle.
         void WaitForGpuIdle();
 
-        /// @brief Create a render world.
+        /// @brief Create a render world using the render manager.
         /// @return A render world.
         std::unique_ptr<RenderWorld> CreateRenderWorld();
 
@@ -69,56 +63,10 @@ namespace Bonsai
         /// @return The stored shader compiler.
         ShaderCompiler* GetShaderCompiler() { return _shaderCompiler; }
 
-        /// @brief Get the shader cache.
-        /// @return The shader cache.
-        [[deprecated]]
-        ShaderCache& GetShaderCache() { return _renderManagerState->shaderCache; }
-
-        /// @brief Get the resource upload pool.
-        /// @return The upload pool.
-        [[deprecated]]
-        UploadPool& GetUploadPool() { return _renderManagerState->uploadPool; }
-
-        /// @brief Get the geometry cache.
-        /// @return The geometry cache.
-        [[deprecated]]
-        GeometryCache& GetGeometryCache() { return _renderManagerState->geometryCache; }
-
-        /// @brief Get the texture cache.
-        /// @return The texture cache.
-        [[deprecated]]
-        TextureCache& GetTextureCache() { return _renderManagerState->textureCache; }
-
-        /// @brief Get the material cache.
-        /// @return The material cache.
-        [[deprecated]]
-        MaterialCache& GetMaterialCache() { return _renderManagerState->materialCache; }
-
-        /// @brief Get the render queue.
-        /// @return The render queue.
-        [[deprecated]]
-        RenderQueue& GetRenderQueue() { return _renderManagerState->renderQueue; }
-
-    private:
-        struct RenderManagerState
-        {
-            UploadPool uploadPool;
-            ShaderCache shaderCache;
-            GeometryCache geometryCache;
-            TextureCache textureCache;
-            MaterialCache materialCache;
-            RenderQueue renderQueue;
-        };
-
     private:
         uint32_t _framesInFlight = 0;
         GraphicsDevice* _graphicsDevice = nullptr;
         ShaderCompiler* _shaderCompiler = nullptr;
-        std::optional<RenderManagerState> _renderManagerState;
-
-        // Transient frame data
-        FrameContext* _activeFrame = nullptr;
-        UploadMarker _uploadMarker = 0;
     };
 } // namespace Bonsai
 

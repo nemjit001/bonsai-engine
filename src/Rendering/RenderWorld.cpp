@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <Core/Logger.hpp>
+#include "Rendering/Renderer/UploadPool.hpp"
 
 namespace Bonsai
 {

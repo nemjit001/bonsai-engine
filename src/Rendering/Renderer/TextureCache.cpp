@@ -1,6 +1,7 @@
 #include "TextureCache.hpp"
 
 #include <Core/Logger.hpp>
+#include "Rendering/Renderer/UploadPool.hpp"
 
 namespace Bonsai
 {

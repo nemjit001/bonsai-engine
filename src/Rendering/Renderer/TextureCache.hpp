@@ -9,17 +9,11 @@
 #include <Gfx/BonsaiGraphics.hpp>
 #include "Assets/AssetHandle.hpp"
 #include "Assets/Texture.hpp"
-#include "Renderer/UploadPool.hpp"
+#include "Rendering/RenderTypes.hpp"
 
 namespace Bonsai
 {
-    using SamplerId = uint32_t;
-    using TextureId = uint32_t;
-
-    /// @brief Invalid sampler id, used to mark invalid samplers.
-    static constexpr TextureId INVALID_SAMPLER_ID = ~0;
-    /// @brief Invalid texture id, used to mark invalid textures.
-    static constexpr TextureId INVALID_TEXTURE_ID = ~0;
+    class UploadPool;
 
     /// @brief Render representation of Bonsai sampler state for textures.
     struct RenderSamplerState

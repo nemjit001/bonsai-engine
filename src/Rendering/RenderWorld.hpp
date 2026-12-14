@@ -8,18 +8,12 @@
 #include <vector>
 #include <entt/entt.hpp>
 #include <Gfx/BonsaiGraphics.hpp>
-#include "Renderer/ShaderTypes.hpp"
-#include "Renderer/UploadPool.hpp"
+#include "Rendering/RenderTypes.hpp"
+#include "Rendering/Interop/ShaderTypes.hpp"
 
 namespace Bonsai
 {
-    using CameraId = uint32_t;
-    using RenderObjectId = uint32_t;
-    
-    /// @brief Invalid camera id, used to mark invalid cameras.
-    static constexpr CameraId INVALID_CAMERA_ID = ~0;
-    /// @brief Invalid render object id, used to mark invalid render objects
-    static constexpr RenderObjectId INVALID_RENDER_OBJECT_ID = ~0;
+    class UploadPool;
 
     /// @brief The RenderWorld contains a GPU-friendly representation of scene entities.
     class RenderWorld

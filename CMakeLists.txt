@@ -148,15 +148,16 @@ target_sources(BonsaiEngineLib
         src/Assets/Texture.hpp
         src/Input/InputManager.hpp
         src/Camera/Camera.hpp
-        src/Renderer/RenderManager.hpp
-        src/Renderer/RenderQueue.hpp
-        src/Renderer/ShaderTypes.hpp
-        src/Renderer/UploadPool.hpp
-        src/Renderer/RenderWorld.hpp
-        src/Renderer/Storage/GeometryCache.hpp
-        src/Renderer/Storage/MaterialCache.hpp
-        src/Renderer/Storage/ShaderCache.hpp
-        src/Renderer/Storage/TextureCache.hpp
+        src/Rendering/RenderManager.hpp
+        src/Rendering/RenderQueue.hpp
+        src/Rendering/RenderTypes.hpp
+        src/Rendering/RenderWorld.hpp
+        src/Rendering/Interop/ShaderTypes.hpp
+        src/Rendering/Renderer/GeometryCache.hpp
+        src/Rendering/Renderer/MaterialCache.hpp
+        src/Rendering/Renderer/ShaderCache.hpp
+        src/Rendering/Renderer/TextureCache.hpp
+        src/Rendering/Renderer/UploadPool.hpp
         src/Scene/Scene.hpp
         src/Scene/SceneManager.hpp
         src/Services/ServiceLocator.hpp
@@ -187,14 +188,14 @@ target_sources(BonsaiEngineLib
         src/Assets/Importers/TinyObjMeshImporter.hpp
         src/Input/InputManager.cpp
         src/Camera/Camera.cpp
-        src/Renderer/RenderManager.cpp
-        src/Renderer/RenderQueue.cpp
-        src/Renderer/RenderWorld.cpp
-        src/Renderer/UploadPool.cpp
-        src/Renderer/Storage/GeometryCache.cpp
-        src/Renderer/Storage/MaterialCache.cpp
-        src/Renderer/Storage/ShaderCache.cpp
-        src/Renderer/Storage/TextureCache.cpp
+        src/Rendering/RenderManager.cpp
+        src/Rendering/RenderQueue.cpp
+        src/Rendering/RenderWorld.cpp
+        src/Rendering/Renderer/GeometryCache.cpp
+        src/Rendering/Renderer/MaterialCache.cpp
+        src/Rendering/Renderer/ShaderCache.cpp
+        src/Rendering/Renderer/TextureCache.cpp
+        src/Rendering/Renderer/UploadPool.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp
         src/Services/ServiceLocator.cpp

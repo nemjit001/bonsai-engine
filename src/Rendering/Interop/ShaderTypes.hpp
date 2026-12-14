@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <Math/Math.hpp>
 
+/// @brief The Shader namespace contains shader interop types.
 namespace Bonsai::Shader
 {
     /// @brief Unused resource binding ID.

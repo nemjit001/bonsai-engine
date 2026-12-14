@@ -68,7 +68,7 @@ namespace Bonsai
         // Register ECS systems
         _systemRegistry.AddSystem<Schedule::Init, CameraInitSystem>();
         _systemRegistry.AddSystem<Schedule::Tick, CameraControllerSystem>(&_inputManager);
-        _systemRegistry.AddSystem<Schedule::Extract, SyncRenderWorldSystem>(&_renderManager);
+        _systemRegistry.AddSystem<Schedule::Extract, SyncRenderWorldSystem>();
         _systemRegistry.AddSystem<Schedule::PreRender, UploadRenderWorldSystem>(&_renderManager);
         _systemRegistry.AddSystem<Schedule::PreRender, UploadMaterialSystem>(&_renderManager);
         _systemRegistry.AddSystem<Schedule::PreRender, UploadGeometrySystem>(&_renderManager);

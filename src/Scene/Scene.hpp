@@ -4,7 +4,7 @@
 
 #include <memory>
 #include <entt/entt.hpp>
-#include "Renderer/RenderWorld.hpp"
+#include "Rendering/RenderWorld.hpp"
 
 namespace Bonsai
 {

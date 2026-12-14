@@ -1,6 +1,6 @@
 #include "UploadTextureSystem.hpp"
 
-#include "Renderer/RenderManager.hpp"
+#include "Rendering/RenderManager.hpp"
 
 namespace Bonsai
 {
@@ -13,18 +13,6 @@ namespace Bonsai
 
     void UploadTextureSystem::Run([[maybe_unused]] double deltaTime, [[maybe_unused]] Scene& scene)
     {
-        // Get graphics device, texture cache, and upload pool
-        GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        TextureCache& textureCache = _renderManager->GetTextureCache();
-        UploadPool& uploadPool = _renderManager->GetUploadPool();
-
-        // Record texture data upload transfer batch
-        TransferBatch* sceneUploadBatch = graphicsDevice->StartTransferBatch();
-        GraphicsCommandBuffer* uploadCommandBuffer = graphicsDevice->BeginCommandBuffer();
-        textureCache.UploadTextureData(uploadPool, uploadCommandBuffer);
-
-        graphicsDevice->SubmitTransferCommands(sceneUploadBatch, uploadCommandBuffer);
-        graphicsDevice->SubmitTransferBatch(sceneUploadBatch);
-        graphicsDevice->WaitForTransferBatch(sceneUploadBatch);
+        // TODO(nemjit001): Run texture cache upload
     }
 } // namespace Bonsai
