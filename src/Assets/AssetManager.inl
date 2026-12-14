@@ -16,7 +16,9 @@ namespace Bonsai
         // Check if asset already exists in the asset manager
         if (_assetPaths.contains(path))
         {
-            uint32_t const assetId = _assetPaths.at(path);
+            AssetId const assetId = _assetPaths.at(path);
+            AssetManagerEntry& entry = _assets.at(assetId);
+            entry.refCount += 1;
             return AssetHandle<AssetType>(assetId, this);
         }
 
@@ -28,7 +30,6 @@ namespace Bonsai
 
         // Allocate new asset handle and cache asset path
         AssetHandle<AssetType> const handle = CreateAssetHandle<AssetType>(assetPtr, path);
-        _assetPaths.insert(std::make_pair(path, handle.GetAssetId()));
         return handle;
     }
 
@@ -52,10 +53,18 @@ namespace Bonsai
             return;
         }
 
-        // Reset asset manager entry
+        // Decrement entry refcount
         AssetManagerEntry& entry = _assets.at(handle.GetAssetId());
-        entry.asset.reset();
-        entry.assetPath.reset();
+        entry.refCount -= 1;
+        if (entry.refCount == 0)
+        {
+            // Erase asset data from cache
+            AssetId const assetId = handle.GetAssetId();
+            if (entry.assetPath.has_value()) {
+                _assetPaths.erase(entry.assetPath.value());
+            }
+            _assets.erase(assetId);
+        }
     }
     
     template<typename AssetType>
@@ -97,7 +106,7 @@ namespace Bonsai
         }
 
         AssetManagerEntry const& entry = iter->second;
-        return entry.asset != nullptr;
+        return entry.asset != nullptr && entry.refCount > 0;
     }
 
     template<typename AssetType>
@@ -105,14 +114,24 @@ namespace Bonsai
     {
         static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
 
-        // Take current size of the map as asset ID
-        uint32_t const assetId = static_cast<uint32_t>(_assets.size());
+        // Get next asset id
+        AssetId const assetId = _maxAssetId;
+        _maxAssetId += 1;
 
         // Create asset manager entry
-        AssetManagerEntry entry{};
-        entry.asset = asset;
-        entry.assetPath = assetPath;
-        _assets.insert(std::make_pair(assetId, entry));
+        AssetManagerEntry const entry{
+            asset,
+            assetPath,
+            1
+        };
+
+        // Insert asset into cache
+        _assets.insert({ assetId, entry });
+
+        // Insert path if it exists
+        if (assetPath.has_value()) {
+            _assetPaths.insert({ assetPath.value(), assetId });
+        }
 
         // Return new asset handle
         return AssetHandle<AssetType>(assetId, this);

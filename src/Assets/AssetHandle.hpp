@@ -25,7 +25,7 @@ namespace Bonsai
         friend std::hash<AssetHandle<AssetType>>;
 
         constexpr AssetHandle() = default;
-        constexpr AssetHandle(uint32_t id, AssetManager* owner)
+        constexpr AssetHandle(AssetId id, AssetManager* owner)
             : _id(id), _owner(owner) {}
 
         /// @brief Get the underlying asset.
@@ -38,7 +38,7 @@ namespace Bonsai
 
         /// @brief Get the asset ID.
         /// @return The asset ID stored in the handle.
-        uint32_t const& GetAssetId() const;
+        AssetId const& GetAssetId() const;
 
         /// @brief Check if the asset handle is valid.
         /// @return 
@@ -54,7 +54,7 @@ namespace Bonsai
         static constexpr uint32_t INVALID_ASSET_ID = (~0u);
 
     private:
-        uint32_t _id = INVALID_ASSET_ID;
+        AssetId _id = INVALID_ASSET_ID;
         AssetManager* _owner = nullptr;
     };
 } // namespace Bonsai

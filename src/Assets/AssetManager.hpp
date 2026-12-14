@@ -66,6 +66,7 @@ namespace Bonsai
         {
             std::shared_ptr<IAssetType> asset;
             std::optional<Filesystem::Path> assetPath;
+            uint32_t refCount;
         };
 
         /// @brief Create an asset handle for an asset pointer.
@@ -76,8 +77,9 @@ namespace Bonsai
         AssetHandle<AssetType> CreateAssetHandle(std::shared_ptr<IAssetType> const& asset, std::optional<Filesystem::Path> const& assetPath);
 
     private:
-        std::unordered_map<Filesystem::Path, uint32_t> _assetPaths;
-        std::unordered_map<uint32_t, AssetManagerEntry> _assets;
+        AssetId _maxAssetId = 0;
+        std::unordered_map<Filesystem::Path, AssetId> _assetPaths;
+        std::unordered_map<AssetId, AssetManagerEntry> _assets;
     };
 } // namespace Bonsai
 

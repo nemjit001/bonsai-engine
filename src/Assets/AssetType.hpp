@@ -4,6 +4,8 @@
 
 namespace Bonsai
 {
+    using AssetId = uint32_t;
+
     /// @brief The Asset Type interface must be implemented by assets.
     class IAssetType
     {
