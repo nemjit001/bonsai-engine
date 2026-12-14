@@ -12,24 +12,7 @@ namespace Bonsai
         if (path.extension() == ".obj")
         {
             SPDLOG_TRACE("Received a mesh asset file");
-
-            // Load asset in asset manager
-            AssetHandle<Mesh> meshHandle = assetManager.Load<Mesh>(path);
-            if (!meshHandle.IsValid())
-            {
-                SPDLOG_WARN("Failed to load mesh asset file!");
-                return;
-            }
-
-            // Get the active scene and registry
-            Scene& activeScene = sceneManager.GetActiveScene();
-            entt::registry& registry = activeScene.GetRegistry();
-
-            // Create entity in the scene with the new mesh handle
-            entt::entity meshEntity = registry.create();
-            registry.emplace<TransformComponent>(meshEntity, TransformComponent{});
-            registry.emplace<MeshComponent>(meshEntity, MeshComponent{ meshHandle });
-            SPDLOG_TRACE("Spawned new mesh entity");
+            // TODO(nemjit001): Import dropped mesh file and spawn entities containing mesh data
         }
     }
 } // namespace Bonsai

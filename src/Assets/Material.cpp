@@ -29,21 +29,19 @@ namespace Bonsai
         _roughness = roughness;
     }
 
-    void Material::SetDiffuseTexture(AssetHandle<Texture> const& texture)
+    bool Material::HasTexture(MaterialTextureSlot slot) const
     {
-        _isDirty = true;
-        _diffuseTexture = texture;
-    }
-        
-    void Material::SetMetallicTexture(AssetHandle<Texture> const& texture)
-    {
-        _isDirty = true;
-        _metallicTexture = texture;
+        return GetTexture(slot).IsValid();
     }
 
-    void Material::SetRoughnessTexture(AssetHandle<Texture> const& texture)
+    AssetHandle<Texture> Material::GetTexture(MaterialTextureSlot slot) const
+    {
+        return _textures[static_cast<size_t>(slot)];
+    }
+
+    void Material::SetTexture(MaterialTextureSlot slot, AssetHandle<Texture> const& texture)
     {
         _isDirty = true;
-        _roughnessTexture = texture;
+        _textures[static_cast<size_t>(slot)] = texture;
     }
 } // namespace Bonsai

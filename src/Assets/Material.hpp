@@ -9,6 +9,17 @@
 
 namespace Bonsai
 {
+    /// @brief Enumeration of material texture slots
+    enum class MaterialTextureSlot : uint32_t
+    {
+        AlbedoMap       = 0,
+        NormalMap       = 1,
+        MetallicMap     = 2,
+        RoughnessMap    = 3,
+        Count,
+    };
+    static constexpr size_t MaterialTextureSlotCount = static_cast<size_t>(MaterialTextureSlot::Count);
+
     /// @brief The Material asset type contains host-side material data for rendering.
     class Material : public IAssetType
     {
@@ -48,63 +59,27 @@ namespace Bonsai
         /// @param albedo The new value.
         void SetRoughnessValue(float const& roughness);
 
-        /// @brief Check if the material has a diffuse texture.
-        /// @return `true` if the material has a valid diffuse texture.
-        bool HasDiffuseTexture() const { return _diffuseTexture.IsValid(); }
+        /// @brief Check if the material has a texture in a texture slot.
+        /// @param slot Texture slot to check.
+        /// @return Whether the material has a bound texture.
+        bool HasTexture(MaterialTextureSlot slot) const;
 
-        /// @brief Check if the material has a normal texture.
-        /// @return `true` if the material has a valid normal texture.
-        bool HasNormalTexture() const { return _normalTexture.IsValid(); }
+        /// @brief Get the texture in a texture slot.
+        /// @param slot Texture slot to retrieve.
+        /// @return The texture asset handle in the texture slot.
+        AssetHandle<Texture> GetTexture(MaterialTextureSlot slot) const;
 
-        /// @brief Check if the material has a metallic texture.
-        /// @return `true` if the material has a valid metallic texture.
-        bool HasMetallicTexture() const { return _metallicTexture.IsValid(); }
-
-        /// @brief Check if the material has a roughness texture.
-        /// @return `true` if the material has a valid roughness texture.
-        bool HasRoughnessTexture() const { return _roughnessTexture.IsValid(); }
-
-        /// @brief Get the diffuse texture.
-        /// @return The stored diffuse texture.
-        AssetHandle<Texture> GetDiffuseTexture() const { return _diffuseTexture; }
-        
-        /// @brief Get the normal texture.
-        /// @return The stored normal texture.
-        AssetHandle<Texture> GetNormalTexture() const { return _normalTexture; }
-
-        /// @brief Get the metallic texture.
-        /// @return The stored metallic texture.
-        AssetHandle<Texture> GetMetallicTexture() const { return _metallicTexture; }
-
-        /// @brief Get the roughness texture.
-        /// @return The stored roughness texture.
-        AssetHandle<Texture> GetRoughnessTexture() const { return _roughnessTexture; }
-
-        /// @brief Set the diffuse texture.
-        /// @param texture Diffuse texture.
-        void SetDiffuseTexture(AssetHandle<Texture> const& texture);
-        
-        /// @brief Set the diffuse texture.
-        /// @param texture Diffuse texture.
-        void SetNormalTexture(AssetHandle<Texture> const& texture);
-        
-        /// @brief Set the metallic texture.
-        /// @param texture Metallic texture.
-        void SetMetallicTexture(AssetHandle<Texture> const& texture);
-
-        /// @brief Set the roughness texture.
-        /// @param texture Roughness texture.
-        void SetRoughnessTexture(AssetHandle<Texture> const& texture);
+        /// @brief Set the texture in a texture slot.
+        /// @param slot Texture slot to set.
+        /// @param texture Texture to set.
+        void SetTexture(MaterialTextureSlot slot, AssetHandle<Texture> const& texture);
 
     private:
         bool _isDirty = true;
         glm::vec3 _albedo = { 0.5F, 0.5F, 0.5F };
         float _metallic = 0.0F;
         float _roughness = 0.5F;
-        AssetHandle<Texture> _diffuseTexture = {};
-        AssetHandle<Texture> _normalTexture = {};
-        AssetHandle<Texture> _metallicTexture = {};
-        AssetHandle<Texture> _roughnessTexture = {};
+        AssetHandle<Texture> _textures[MaterialTextureSlotCount] = {};
     };
 } // namespace Bonsai
 

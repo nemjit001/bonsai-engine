@@ -2,6 +2,7 @@
 #ifndef BONSAI_SCENE_MANAGER_HPP
 #define BONSAI_SCENE_MANAGER_HPP
 
+#include <optional>
 #include "Scene/Scene.hpp"
 
 namespace Bonsai
@@ -19,14 +20,14 @@ namespace Bonsai
 
         /// @brief Get the active scene from the scene manager.
         /// @return The active scene.
-        Scene& GetActiveScene() { return _activeScene; }
+        Scene& GetActiveScene() { return _activeScene.value(); }
 
         /// @brief Get the active scene from the scene manager.
         /// @return The active scene.
-        Scene const& GetActiveScene() const { return _activeScene; }
+        Scene const& GetActiveScene() const { return _activeScene.value(); }
 
     private:
-        Scene _activeScene{};
+        std::optional<Scene> _activeScene = {};
     };
 } // namespace Bonsai
 

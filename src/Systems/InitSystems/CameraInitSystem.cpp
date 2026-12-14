@@ -6,9 +6,10 @@
 
 namespace Bonsai
 {
-    void CameraInitSystem::Run([[maybe_unused]] double deltaTime, entt::registry& registry)
+    void CameraInitSystem::Run([[maybe_unused]] double deltaTime, Scene& scene)
     {
         // Get the view into the registry
+        entt::registry& registry = scene.GetRegistry();
         auto view = registry.view<TransformComponent, CameraComponent>();
 
         // Check if a camera entity exists

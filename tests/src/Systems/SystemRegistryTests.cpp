@@ -2,11 +2,18 @@
 #include <gmock/gmock.h>
 #include "Systems/SystemRegistry.hpp"
 
+class MockScene : public Bonsai::Scene
+{
+public:
+    MOCK_METHOD(void, Clear, (), ());
+    MOCK_METHOD(entt::registry&, GetRegistry, (), ());
+};
+
 /// @brief Mocks ECS system interface.
 class MockSystem : public Bonsai::ECSSystem
 {
 public:
-    MOCK_METHOD(void, Run, (double, entt::registry&), (override));
+    MOCK_METHOD(void, Run, (double, Bonsai::Scene&), (override));
 };
 
 /// @brief Wraps an ECS system.
@@ -16,9 +23,9 @@ public:
     explicit ECSSystemWrapper(Bonsai::ECSSystem* wrappee)
         : _wrappee(wrappee) {}
 
-    void Run(double deltaTime, entt::registry& registry) override
+    void Run(double deltaTime, Bonsai::Scene& scene) override
     {
-        _wrappee->Run(deltaTime, registry);
+        _wrappee->Run(deltaTime, scene);
     }
 
 private:
@@ -37,6 +44,6 @@ TEST(SystemRegistryTests, TestAddSystem)
     systemRegistry.AddSystem<Bonsai::Schedule::Init, ECSSystemWrapper>(&mockSystem);
 
     // Run all systems using an empty registry
-    entt::registry emptyRegistry{};
-    systemRegistry.RunSystems(Bonsai::Schedule::Init, 0.0, emptyRegistry);
+    MockScene scene{};
+    systemRegistry.RunSystems(Bonsai::Schedule::Init, 0.0, scene);
 }

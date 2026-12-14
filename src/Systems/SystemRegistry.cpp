@@ -4,7 +4,7 @@
 
 namespace Bonsai
 {
-    void SystemRegistry::RunSystems(Schedule schedule, double deltaTime, entt::registry& registry) const
+    void SystemRegistry::RunSystems(Schedule schedule, double deltaTime, Scene& activeScene) const
     {
         auto const iter = _schedules.find(schedule);
         if (iter == _schedules.end()) {
@@ -14,7 +14,7 @@ namespace Bonsai
         for (auto const& system : iter->second)
         {
             if (system != nullptr) {
-                system->Run(deltaTime, registry);
+                system->Run(deltaTime, activeScene);
             }
         }
     }

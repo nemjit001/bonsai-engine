@@ -8,7 +8,17 @@ namespace Bonsai
     template<>
     std::shared_ptr<Texture> AssetImporter<Texture>::Import([[maybe_unused]] AssetManager& assetManager, Filesystem::Path const& path)
     {
-        return StbImageTextureImporter::Import(path);
+        Filesystem::Path const extension = path.extension();
+        if (extension == ".jpg"
+            || extension == ".jpeg"
+            || extension == ".png"
+            || extension == ".tga"
+            || extension == ".bmp"
+        ) {
+            return StbImageTextureImporter::Import(path);
+        }
+
+        return {};
     }
 
     Texture::Texture(
@@ -25,7 +35,7 @@ namespace Bonsai
         _components(components),
         _mipLevels(mipLevels),
         _colorSpace(colorSpace),
-        _sampleConfig(),
+        _samplerConfig(),
         _data(data)
     {
         //
@@ -36,8 +46,8 @@ namespace Bonsai
         _colorSpace = colorSpace;
     }
 
-    void Texture::SetSampleConfig(TextureSampleConfig const& sampleConfig)
+    void Texture::SetSamplerConfig(TextureSamplerConfig const& samplerConfig)
     {
-        _sampleConfig = sampleConfig;
+        _samplerConfig = samplerConfig;
     }
 } // namespace Bonsai

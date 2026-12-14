@@ -2,14 +2,17 @@
 #ifndef BONSAI_SCENE_HPP
 #define BONSAI_SCENE_HPP
 
+#include <memory>
 #include <entt/entt.hpp>
 
 namespace Bonsai
 {
-    /// @brief The Scene contains an ECS registry that holds all entities in the scene.
+    /// @brief The Scene contains the runtime representation of scene entities in Bonsai.
     class Scene
     {
     public:
+        Scene();
+
         /// @brief Clear the scene data, resulting in an empty scene.
         void Clear();
 
@@ -21,10 +24,10 @@ namespace Bonsai
 
         /// @brief Get the underlying scene ECS registry.
         /// @return The scene ECS registry.
-        entt::registry& GetRegistry() { return _registry; }
+        entt::registry& GetRegistry() { return *_registry; }
 
     private:
-        entt::registry _registry{};
+        std::unique_ptr<entt::registry> _registry = nullptr;
     };
 
     template<typename Archive>

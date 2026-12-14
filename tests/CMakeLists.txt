@@ -32,6 +32,7 @@ target_link_libraries(BonsaiEngineTests
         BonsaiEngine::Lib
 )
 target_copy_resource_files(BonsaiEngineTests
+    resources/assets/awesomeface.png
     resources/assets/cube.obj
     resources/shaders/test_shader.slang
 )

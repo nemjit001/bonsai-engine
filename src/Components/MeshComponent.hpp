@@ -7,10 +7,11 @@
 
 namespace Bonsai
 {
-    /// @brief The Mesh Component stores a host-side mesh for an entity.
-    struct MeshComponent
+    /// @brief The Mesh Component stores mesh data for an entity.
+    class MeshComponent
     {
-        AssetHandle<Mesh> meshHandle = AssetHandle<Mesh>();
+    public:
+        AssetHandle<Mesh> meshHandle;
     };
 } // namespace Bonsai
 

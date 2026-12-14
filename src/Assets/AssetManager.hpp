@@ -81,21 +81,5 @@ namespace Bonsai
     };
 } // namespace Bonsai
 
-namespace std
-{
-    /// @brief Specialization of AssetHandle hash type.
-    template<typename AssetType>
-    struct hash<Bonsai::AssetHandle<AssetType>>
-    {
-    public:
-        size_t operator()(Bonsai::AssetHandle<AssetType> const& key) const
-        {
-            // Simply hashing the asset ID should be enough
-            return hash<uint32_t>()(key.GetAssetId());
-        }
-    };
-} // namespace std
-
-
 #include "AssetManager.inl"
 #endif //BONSAI_ASSET_MANAGER_HPP

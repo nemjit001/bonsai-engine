@@ -48,19 +48,19 @@ namespace Bonsai
         void SubmitFrame(VulkanFrameContext* frameContext);
 
         /// @brief Wait for all frames to finish executing.
-        void waitForAllFrames();
+        void WaitForAllFrames();
 
     private:
         /// @brief Wait for a frame to finish executing. This will release frame resources
         /// that were acquired during previous exeuction.
         /// @param frameContext Frame context to wait on.
         /// @return A boolean indicating success.
-        bool waitForFrame(VulkanFrameContext& frameContext);
+        bool WaitForFrame(VulkanFrameContext& frameContext);
 
         /// @brief Prepare a frame for rendering.
         /// @param frameContext Frame context to prepare for rendering.
         /// @return A boolean indicating success.
-        bool prepareFrame(VulkanFrameContext& frameContext);
+        bool PrepareFrame(VulkanFrameContext& frameContext);
 
     private:
         VkDevice _device;

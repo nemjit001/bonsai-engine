@@ -29,8 +29,10 @@ target_sources(BonsaiCore
     BASE_DIRS src
     FILES
         src/Core/Filesystem.hpp
+        src/Core/Hash.hpp
         src/Core/HighResTimer.hpp
         src/Core/Logger.hpp
+        src/Core/Memory.hpp
         src/Core/PlatformDefines.hpp
     PRIVATE
         src/Core/Filesystem.cpp
@@ -146,25 +148,16 @@ target_sources(BonsaiEngineLib
         src/Assets/Texture.hpp
         src/Input/InputManager.hpp
         src/Camera/Camera.hpp
-        src/Renderer/RenderManager.hpp
-        src/Renderer/RenderWorld.hpp
-        src/Renderer/ShaderTypes.hpp
-        src/Renderer/Subrenderers/GeometryRenderer.hpp
-        src/Renderer/Subrenderers/PresentRenderer.hpp
-        src/Renderer/Subrenderers/Subrenderer.hpp
+        src/Scene/Scene.hpp
+        src/Scene/SceneManager.hpp
+        src/Services/ServiceLocator.hpp
         src/Components/CameraComponent.hpp
         src/Components/MeshComponent.hpp
-        src/Components/ParentComponent.hpp
         src/Components/TransformComponent.hpp
         src/Systems/ECSSystem.hpp
         src/Systems/SystemRegistry.hpp
         src/Systems/InitSystems/CameraInitSystem.hpp
         src/Systems/TickSystems/CameraControllerSystem.hpp
-        src/Systems/ExtractSystems/SyncRenderWorldSystem.hpp
-        src/Systems/PreRenderSystems/UploadRenderWorldSystem.hpp
-        src/Systems/RenderSystems/GeometryRenderSystem.hpp
-        src/Scene/Scene.hpp
-        src/Scene/SceneManager.hpp
         src/Application/FileDropHandler.hpp
         src/Application.hpp
     PRIVATE
@@ -178,22 +171,15 @@ target_sources(BonsaiEngineLib
         src/Assets/Importers/TinyObjMeshImporter.hpp
         src/Input/InputManager.cpp
         src/Camera/Camera.cpp
-        src/Renderer/RenderManager.cpp
-        src/Renderer/RenderWorld.cpp
-        src/Renderer/Subrenderers/GeometryRenderer.cpp
-        src/Renderer/Subrenderers/PresentRenderer.cpp
+        src/Scene/Scene.cpp
+        src/Scene/SceneManager.cpp
+        src/Services/ServiceLocator.cpp
         src/Components/CameraComponent.cpp
         src/Components/MeshComponent.cpp
-        src/Components/ParentComponent.cpp
         src/Components/TransformComponent.cpp
         src/Systems/SystemRegistry.cpp
         src/Systems/InitSystems/CameraInitSystem.cpp
         src/Systems/TickSystems/CameraControllerSystem.cpp
-        src/Systems/ExtractSystems/SyncRenderWorldSystem.cpp
-        src/Systems/PreRenderSystems/UploadRenderWorldSystem.cpp
-        src/Systems/RenderSystems/GeometryRenderSystem.cpp
-        src/Scene/Scene.cpp
-        src/Scene/SceneManager.cpp
         src/Application/FileDropHandler.cpp
         src/Application.cpp
 )
@@ -233,13 +219,7 @@ target_link_libraries(BonsaiEngine
     PRIVATE
         BonsaiEngine::Lib
 )
-target_copy_resource_files(BonsaiEngine
-    resources/shaders/common.slang
-    resources/shaders/fullscreen_quad.slang
-    resources/shaders/scene_bindings.slang
-    resources/shaders/shader_types.slang
-    resources/shaders/unlit.slang
-)
+target_copy_resource_files(BonsaiEngine)
 
 if (BONSAI_BUILD_TESTS)
     add_subdirectory(tests)

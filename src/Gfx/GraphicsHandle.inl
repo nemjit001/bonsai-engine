@@ -143,7 +143,7 @@ namespace Bonsai
     template<typename GraphicsType>
     constexpr bool GraphicsHandle<GraphicsType>::operator!() const noexcept
     {
-        return _ptr != nullptr;
+        return _ptr == nullptr;
     }
 
     template<typename GraphicsType>

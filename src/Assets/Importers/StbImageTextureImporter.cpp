@@ -22,9 +22,13 @@ namespace Bonsai
             return nullptr;
         }
 
+        // Determine color space based on components (less than 3 components is probably non-color data)
+        // Color space can be updated on textures after import.
+        TextureColorSpace const colorSpace = components < 3 ? TextureColorSpace::Linear : TextureColorSpace::sRGB;
+
         // Calculate max mip levels for texture
-        uint32_t const xMips = std::log2(width);
-        uint32_t const yMips = std::log2(height);
+        uint32_t const xMips = std::log2(width) + 1;
+        uint32_t const yMips = std::log2(height) + 1;
         uint32_t const mipLevels = std::min(xMips, yMips);
 
         // Copy image data to owned buffer
@@ -33,6 +37,6 @@ namespace Bonsai
         stbi_image_free(buffer);
 
         SPDLOG_TRACE("Imported texture (width: {} | height: {} | components: {} | mip levels: {})", width, height, components, mipLevels);
-        return std::make_unique<Texture>(TextureColorSpace::sRGB, width, height, components, mipLevels, data);
+        return std::make_unique<Texture>(colorSpace, width, height, components, mipLevels, data);
     }
 } // namespace Bonsai

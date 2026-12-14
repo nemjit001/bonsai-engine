@@ -8,8 +8,9 @@ namespace Bonsai
 {
     /// @brief The CameraComponent attaches a virtual camera to an entity, to be used for rendering.
     /// It contains the camera parameters and related graphics resources.
-    struct CameraComponent
+    class CameraComponent
     {
+    public:
         Camera camera = Camera();
     };
 } // namespace Bonsai

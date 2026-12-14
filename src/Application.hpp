@@ -5,7 +5,6 @@
 #include <SDL3/SDL.h>
 #include "Assets/AssetManager.hpp"
 #include "Input/InputManager.hpp"
-#include "Renderer/RenderManager.hpp"
 #include "Systems/SystemRegistry.hpp"
 #include "Scene/SceneManager.hpp"
 
@@ -49,9 +48,8 @@ namespace Bonsai
         bool _isRunning = false;
         AssetManager _assetManager{};
         InputManager _inputManager{};
-        RenderManager _renderManager{};
-        SystemRegistry _systemRegistry{};
         SceneManager _sceneManager{};
+        SystemRegistry _systemRegistry{};
     };
 } // namespace Bonsai
 

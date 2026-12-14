@@ -63,7 +63,7 @@ namespace Bonsai
                 if (diffuseTexture.IsValid())
                 {
                     diffuseTexture->SetColorSpace(TextureColorSpace::sRGB);
-                    newMaterial.SetDiffuseTexture(diffuseTexture);
+                    newMaterial.SetTexture(MaterialTextureSlot::AlbedoMap, diffuseTexture);
                 }
             }
 
@@ -75,7 +75,7 @@ namespace Bonsai
                 if (normalTexture.IsValid())
                 {
                     normalTexture->SetColorSpace(TextureColorSpace::Linear);
-                    newMaterial.SetRoughnessTexture(normalTexture);
+                    newMaterial.SetTexture(MaterialTextureSlot::NormalMap, normalTexture);
                 }
             }
 
@@ -87,7 +87,7 @@ namespace Bonsai
                 if (metallicTexture.IsValid())
                 {
                     metallicTexture->SetColorSpace(TextureColorSpace::Linear);
-                    newMaterial.SetMetallicTexture(metallicTexture);
+                    newMaterial.SetTexture(MaterialTextureSlot::MetallicMap, metallicTexture);
                 }
             }
 
@@ -99,7 +99,7 @@ namespace Bonsai
                 if (roughnessTexture.IsValid())
                 {
                     roughnessTexture->SetColorSpace(TextureColorSpace::Linear);
-                    newMaterial.SetRoughnessTexture(roughnessTexture);
+                    newMaterial.SetTexture(MaterialTextureSlot::RoughnessMap, roughnessTexture);
                 }
             }
 

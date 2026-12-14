@@ -5,6 +5,7 @@
 #include <memory>
 #include <unordered_map>
 #include <vector>
+#include "Scene/Scene.hpp"
 #include "Systems/ECSSystem.hpp"
 
 namespace Bonsai
@@ -41,7 +42,7 @@ namespace Bonsai
         /// @param schedule System schedule to run.
         /// @param deltaTime Time delta between updates in seconds.
         /// @param registry Registry to run the systems on.
-        void RunSystems(Schedule schedule, double deltaTime, entt::registry& registry) const;
+        void RunSystems(Schedule schedule, double deltaTime, Scene& activeScene) const;
 
         /// @brief Clear all systems from the registry.
         void Clear();

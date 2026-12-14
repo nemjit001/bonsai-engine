@@ -843,8 +843,8 @@ namespace Bonsai
     /// @brief Helper structure for storing a size with a graphics buffer.
     struct SizedGraphicsBuffer
     {
-        GraphicsHandle<GraphicsBuffer> buffer;
-        size_t size;
+        GraphicsHandle<GraphicsBuffer> buffer = {};
+        size_t size = 0;
     };
 
     /// @brief Test if a bit is set in a bitflag type.

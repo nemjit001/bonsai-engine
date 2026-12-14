@@ -10,6 +10,10 @@ namespace Bonsai
     template<typename AssetType>
     std::shared_ptr<AssetType> AssetHandle<AssetType>::Get() const
     {
+        if (!IsValid()) {
+            return nullptr;
+        }
+
         return _owner->GetAsset<AssetType>(*this);
     }
 
