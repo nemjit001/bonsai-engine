@@ -2,6 +2,7 @@
 #ifndef BONSAI_RENDER_MANAGER_HPP
 #define BONSAI_RENDER_MANAGER_HPP
 
+#include <memory>
 #include <optional>
 #include <SDL3/SDL.h>
 #include <Gfx/BonsaiGraphics.hpp>
@@ -14,6 +15,8 @@
 
 namespace Bonsai
 {
+    class RenderWorld;
+
     /// @brief Render manager initialization info.
     struct RenderManagerInitInfo
     {
@@ -54,6 +57,10 @@ namespace Bonsai
 
         /// @brief Record the render commands for the current frame.
         void RenderFrame();
+
+        /// @brief Create a render world.
+        /// @return A render world.
+        std::unique_ptr<RenderWorld> CreateRenderWorld();
 
         /// @brief Get the number of frames in flight.
         /// @return The number of buffered frames.

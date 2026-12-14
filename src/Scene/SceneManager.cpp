@@ -15,8 +15,7 @@ namespace Bonsai
         }
 
         // Create render world and set active scene
-        auto renderWorld = std::make_unique<RenderWorld>(renderManager->GetGraphicsDevice(), renderManager->GetFramesInFlight());
-        _activeScene = Scene(std::move(renderWorld));
+        _activeScene = Scene(renderManager->CreateRenderWorld());
         return true;
     }
 

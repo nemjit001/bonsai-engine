@@ -2,6 +2,7 @@
 
 #include <Core/Filesystem.hpp>
 #include <Core/Logger.hpp>
+#include "Renderer/RenderWorld.hpp"
 
 namespace Bonsai
 {
@@ -165,6 +166,11 @@ namespace Bonsai
         _renderManagerState->uploadPool.FreeToUploadMarker(_uploadMarker);
         _graphicsDevice->SubmitFrame(_activeFrame);
         _activeFrame = nullptr;
+    }
+
+    std::unique_ptr<RenderWorld> RenderManager::CreateRenderWorld()
+    {
+        return std::make_unique<RenderWorld>(_graphicsDevice, _framesInFlight);
     }
     
     uint32_t RenderManager::GetFramesInFlight() const
