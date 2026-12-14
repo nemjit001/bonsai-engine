@@ -152,9 +152,9 @@ target_sources(BonsaiEngineLib
         src/Renderer/RenderQueue.hpp
         src/Renderer/ShaderTypes.hpp
         src/Renderer/UploadPool.hpp
+        src/Renderer/RenderWorld.hpp
         src/Renderer/Storage/GeometryCache.hpp
         src/Renderer/Storage/MaterialCache.hpp
-        src/Renderer/Storage/RenderWorld.hpp
         src/Renderer/Storage/ShaderCache.hpp
         src/Renderer/Storage/TextureCache.hpp
         src/Scene/Scene.hpp
@@ -189,10 +189,10 @@ target_sources(BonsaiEngineLib
         src/Camera/Camera.cpp
         src/Renderer/RenderManager.cpp
         src/Renderer/RenderQueue.cpp
+        src/Renderer/RenderWorld.cpp
         src/Renderer/UploadPool.cpp
         src/Renderer/Storage/GeometryCache.cpp
         src/Renderer/Storage/MaterialCache.cpp
-        src/Renderer/Storage/RenderWorld.cpp
         src/Renderer/Storage/ShaderCache.cpp
         src/Renderer/Storage/TextureCache.cpp
         src/Scene/Scene.cpp

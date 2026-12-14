@@ -15,9 +15,10 @@ namespace Bonsai
         assert(_inputManager != nullptr && "inputManager was null!");
     }
 
-    void CameraControllerSystem::Run(double deltaTime, entt::registry& registry)
+    void CameraControllerSystem::Run(double deltaTime, Scene& scene)
     {
         // Get the camera view
+        entt::registry& registry = scene.GetRegistry();
         auto const& cameraView = registry.view<TransformComponent, CameraComponent>();
 
         // Get components for first camera

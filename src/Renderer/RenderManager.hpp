@@ -9,7 +9,6 @@
 #include "Renderer/UploadPool.hpp"
 #include "Renderer/Storage/GeometryCache.hpp"
 #include "Renderer/Storage/MaterialCache.hpp"
-#include "Renderer/Storage/RenderWorld.hpp"
 #include "Renderer/Storage/ShaderCache.hpp"
 #include "Renderer/Storage/TextureCache.hpp"
 
@@ -96,10 +95,6 @@ namespace Bonsai
         /// @return The material cache.
         MaterialCache& GetMaterialCache() { return _renderManagerState->materialCache; }
 
-        /// @brief Get the render world.
-        /// @return The render world.
-        RenderWorld& GetRenderWorld() { return _renderManagerState->renderWorld; }
-
         /// @brief Get the render queue.
         /// @return The render queue.
         RenderQueue& GetRenderQueue() { return _renderManagerState->renderQueue; }
@@ -134,7 +129,6 @@ namespace Bonsai
             GeometryCache geometryCache;
             TextureCache textureCache;
             MaterialCache materialCache;
-            RenderWorld renderWorld;
             RenderQueue renderQueue;
         };
 

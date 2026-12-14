@@ -16,9 +16,9 @@ namespace Bonsai
         assert(_renderManager != nullptr && "renderManager was null!");
     }
 
-    void GeometryRenderSystem::Run([[maybe_unused]] double deltaTime, entt::registry& registry)
+    void GeometryRenderSystem::Run([[maybe_unused]] double deltaTime, Scene& scene)
     {
-        // Get render queue
+        entt::registry& registry = scene.GetRegistry();
         RenderQueue& renderQueue = _renderManager->GetRenderQueue();
 
         // Get ECS views

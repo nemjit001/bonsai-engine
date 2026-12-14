@@ -11,11 +11,10 @@ namespace Bonsai
             return;
         }
 
-        auto& registry = activeScene.GetRegistry();
         for (auto const& system : iter->second)
         {
             if (system != nullptr) {
-                system->Run(deltaTime, registry);
+                system->Run(deltaTime, activeScene);
             }
         }
     }

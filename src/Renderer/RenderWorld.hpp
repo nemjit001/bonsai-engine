@@ -24,15 +24,11 @@ namespace Bonsai
     /// @brief The RenderWorld contains a GPU-friendly representation of scene entities.
     class RenderWorld
     {
-    private:
-        RenderWorld(GraphicsDevice* graphicsDevice, uint32_t framesInFlight);
-
     public:
         /// @brief Create a render world.
         /// @param graphicsDevice Graphics device to use in the render world.
         /// @param framesInFlight Number of frames in flight, accounts for buffering of dynamic data.
-        /// @return The render world.
-        static std::optional<RenderWorld> Create(GraphicsDevice* graphicsDevice, uint32_t framesInFlight);
+        RenderWorld(GraphicsDevice* graphicsDevice, uint32_t framesInFlight);
 
         /// @brief Add a camera entity to the render world.
         /// @param entity Entity to add.

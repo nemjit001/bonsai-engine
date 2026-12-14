@@ -1,5 +1,6 @@
 #include "RenderWorld.hpp"
 
+#include <cassert>
 #include <Core/Logger.hpp>
 
 namespace Bonsai
@@ -9,16 +10,7 @@ namespace Bonsai
         _graphicsDevice(graphicsDevice),
         _framesInFlight(framesInFlight)
     {
-        //
-    }
-
-    std::optional<RenderWorld> RenderWorld::Create(GraphicsDevice* graphicsDevice, uint32_t framesInFlight)
-    {
-        if (graphicsDevice == nullptr) {
-            return {};
-        }
-
-        return RenderWorld(graphicsDevice, framesInFlight);
+        assert(_graphicsDevice != nullptr && "graphicsDevice was null!");
     }
 
     CameraId RenderWorld::AddCamera(entt::entity const& entity)

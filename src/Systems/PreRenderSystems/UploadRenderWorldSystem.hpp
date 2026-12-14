@@ -13,7 +13,7 @@ namespace Bonsai
     public:
         UploadRenderWorldSystem(RenderManager* renderManager);
 
-        void Run(double deltaTime, entt::registry& registry) override final;
+        void Run(double deltaTime, Scene& scene) override final;
 
     private:
         RenderManager* _renderManager = nullptr;

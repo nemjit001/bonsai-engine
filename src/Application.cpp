@@ -61,7 +61,7 @@ namespace Bonsai
 
         // Initialize the scene manager
         SPDLOG_TRACE("Initializing SceneManager");
-        if (!_sceneManager.Initialize())
+        if (!_sceneManager.Initialize(&_renderManager))
         {
             SPDLOG_ERROR("Failed to initialize SceneManager");
             return false;

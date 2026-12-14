@@ -15,7 +15,7 @@ namespace Bonsai
     public:
         CameraControllerSystem(InputManager* inputManager);
 
-        void Run(double deltaTime, entt::registry& registry) override final;
+        void Run(double deltaTime, Scene& scene) override final;
 
     private:
         /// @brief Move a camera transform.

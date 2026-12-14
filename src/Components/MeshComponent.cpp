@@ -2,6 +2,7 @@
 
 #include <Core/Logger.hpp>
 #include "Renderer/RenderManager.hpp"
+#include "Scene/SceneManager.hpp"
 #include "Services/ServiceLocator.hpp"
 
 namespace Bonsai
@@ -38,6 +39,7 @@ namespace Bonsai
     void MeshComponent::on_construct(entt::registry& registry, entt::entity const& entity)
     {
         RenderManager* renderManager = ServiceLocator::GetRenderManager();
+        SceneManager* sceneManager = ServiceLocator::GetSceneManager();
         MeshComponent& meshComponent = registry.get<MeshComponent>(entity);
 
         // Get mesh from mesh handle
@@ -49,7 +51,7 @@ namespace Bonsai
         }
 
         // Register render object in render world
-        auto& renderWorld = renderManager->GetRenderWorld();
+        auto& renderWorld = sceneManager->GetActiveScene().GetRenderWorld();
         meshComponent._renderObjectId = renderWorld.AddRenderObject(entity);
 
         // Register mesh handle with geometry cache
@@ -95,10 +97,11 @@ namespace Bonsai
     void MeshComponent::on_destroy(entt::registry& registry, entt::entity const& entity)
     {
         RenderManager* renderManager = ServiceLocator::GetRenderManager();
+        SceneManager* sceneManager = ServiceLocator::GetSceneManager();
         MeshComponent const& meshComponent = registry.get<MeshComponent>(entity);
 
         // Remove render object from render world
-        auto& renderWorld = renderManager->GetRenderWorld();
+        auto& renderWorld = sceneManager->GetActiveScene().GetRenderWorld();
         renderWorld.RemoveRenderObject(entity);
 
         // Remove mesh handle from geometry cache

@@ -13,7 +13,7 @@ namespace Bonsai
     public:
         UploadTextureSystem(RenderManager* renderManager);
 
-        void Run(double deltaTime, entt::registry& registry) override;
+        void Run(double deltaTime, Scene& scene) override final;
 
     private:
         RenderManager* _renderManager = nullptr;

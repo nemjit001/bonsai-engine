@@ -2,7 +2,7 @@
 #ifndef BONSAI_ECS_SYSTEM_HPP
 #define BONSAI_ECS_SYSTEM_HPP
 
-#include <entt/entt.hpp>
+#include "Scene/Scene.hpp"
 
 namespace Bonsai
 {
@@ -14,8 +14,8 @@ namespace Bonsai
 
         /// @brief Run the ECS system on an EnTT registry.
         /// @param deltaTime Time delta between updates in seconds.
-        /// @param registry Registry to run the system on.
-        virtual void Run(double deltaTime, entt::registry& registry) = 0;
+        /// @param scene Scene to run the system on.
+        virtual void Run(double deltaTime, Scene& registry) = 0;
     };
 } // namespace Bonsai
 

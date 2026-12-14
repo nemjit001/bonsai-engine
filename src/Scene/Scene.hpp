@@ -2,14 +2,21 @@
 #ifndef BONSAI_SCENE_HPP
 #define BONSAI_SCENE_HPP
 
+#include <memory>
 #include <entt/entt.hpp>
+#include "Renderer/RenderWorld.hpp"
 
 namespace Bonsai
 {
-    /// @brief The Scene contains an ECS registry that holds all entities in the scene.
+    /// @brief The Scene contains the runtime representation of scene entities in Bonsai.
     class Scene
     {
+    protected:
+        Scene() = default;
+
     public:
+        explicit Scene(std::unique_ptr<RenderWorld>&& renderWorld);
+
         /// @brief Clear the scene data, resulting in an empty scene.
         void Clear();
 
@@ -21,10 +28,15 @@ namespace Bonsai
 
         /// @brief Get the underlying scene ECS registry.
         /// @return The scene ECS registry.
-        entt::registry& GetRegistry() { return _registry; }
+        entt::registry& GetRegistry() { return *_registry; }
+
+        /// @brief Get the underlying render world.
+        /// @return The scene render world.
+        RenderWorld& GetRenderWorld() { return *_renderWorld; }
 
     private:
-        entt::registry _registry{};
+        std::unique_ptr<entt::registry> _registry = nullptr;
+        std::unique_ptr<RenderWorld> _renderWorld = nullptr;
     };
 
     template<typename Archive>

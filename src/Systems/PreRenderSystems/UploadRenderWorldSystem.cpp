@@ -13,12 +13,12 @@ namespace Bonsai
         assert(_renderManager != nullptr && "renderManager was null!");
     }
 
-    void UploadRenderWorldSystem::Run([[maybe_unused]] double deltaTime, [[maybe_unused]] entt::registry& registry)
+    void UploadRenderWorldSystem::Run([[maybe_unused]] double deltaTime, Scene& scene)
     {
         // Get graphics device, render world, and upload pool
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();
-        RenderWorld& renderWorld = _renderManager->GetRenderWorld();
         UploadPool& uploadPool = _renderManager->GetUploadPool();
+        RenderWorld& renderWorld = scene.GetRenderWorld();
 
         // Get frames in flight and active frame
         uint32_t const framesInFlight = _renderManager->GetFramesInFlight();

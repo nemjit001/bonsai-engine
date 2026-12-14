@@ -11,7 +11,7 @@ namespace Bonsai
         assert(_renderManager != nullptr && "renderManager was null!");
     }
 
-    void UploadTextureSystem::Run([[maybe_unused]] double deltaTime, [[maybe_unused]] entt::registry& registry)
+    void UploadTextureSystem::Run([[maybe_unused]] double deltaTime, [[maybe_unused]] Scene& scene)
     {
         // Get graphics device, texture cache, and upload pool
         GraphicsDevice* graphicsDevice = _renderManager->GetGraphicsDevice();

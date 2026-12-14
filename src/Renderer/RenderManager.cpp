@@ -83,14 +83,6 @@ namespace Bonsai
             return false;
         }
 
-        // Create render world
-        std::optional<RenderWorld> renderWorld = RenderWorld::Create(_graphicsDevice, _framesInFlight);
-        if (!renderWorld.has_value())
-        {
-            SPDLOG_ERROR("Failed to create render world");
-            return false;
-        }
-
         // Set render manager state
         _renderManagerState = RenderManagerState {
             std::move(window.value()),
@@ -99,7 +91,6 @@ namespace Bonsai
             std::move(geometryCache.value()),
             std::move(textureCache.value()),
             std::move(materialCache.value()),
-            std::move(renderWorld.value()),
             RenderQueue(),
         };
 

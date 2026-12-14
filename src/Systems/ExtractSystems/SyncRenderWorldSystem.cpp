@@ -16,10 +16,10 @@ namespace Bonsai
         assert(_renderManager != nullptr && "renderManager was null!");
     }
 
-    void SyncRenderWorldSystem::Run([[maybe_unused]] double deltaTime, entt::registry& registry)
+    void SyncRenderWorldSystem::Run([[maybe_unused]] double deltaTime, Scene& scene)
     {
-        // Get the render world
-        RenderWorld& renderWorld = _renderManager->GetRenderWorld();
+        entt::registry const& registry = scene.GetRegistry();
+        RenderWorld& renderWorld = scene.GetRenderWorld();
 
         // Get relevant ECS views
         auto const& cameraView = registry.view<TransformComponent, CameraComponent>();
