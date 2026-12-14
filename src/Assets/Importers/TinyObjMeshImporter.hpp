@@ -18,10 +18,9 @@ namespace Bonsai
 
     public:
         /// @brief Import a mesh using TinyObjLoader.
-        /// @param assetManager Asset manager to use for dependent asset loading.
         /// @param path Path to the asset to import.
         /// @return The imported Bonsai mesh.
-        static std::shared_ptr<Mesh> Import(AssetManager& assetManager, Filesystem::Path const& path);
+        static std::shared_ptr<Mesh> Import(Filesystem::Path const& path);
     };
 } // namespace Bonsai
 

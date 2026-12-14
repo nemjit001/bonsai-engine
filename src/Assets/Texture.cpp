@@ -6,7 +6,7 @@
 namespace Bonsai
 {
     template<>
-    std::shared_ptr<Texture> AssetImporter<Texture>::Import([[maybe_unused]] AssetManager& assetManager, Filesystem::Path const& path)
+    std::shared_ptr<Texture> AssetImporter<Texture>::Import(Filesystem::Path const& path)
     {
         Filesystem::Path const extension = path.extension();
         if (extension == ".jpg"

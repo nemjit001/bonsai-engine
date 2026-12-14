@@ -21,7 +21,7 @@ namespace Bonsai
         }
 
         // Import asset using templated asset importer.
-        std::shared_ptr<AssetType> assetPtr = AssetImporter<AssetType>::Import(*this, path);
+        std::shared_ptr<AssetType> assetPtr = AssetImporter<AssetType>::Import(path);
         if (!assetPtr) {
             return {};
         }
