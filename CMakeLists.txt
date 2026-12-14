@@ -155,6 +155,7 @@ target_sources(BonsaiEngineLib
         src/Renderer/Storage/GeometryCache.hpp
         src/Renderer/Storage/MaterialCache.hpp
         src/Renderer/Storage/RenderWorld.hpp
+        src/Renderer/Storage/ShaderCache.hpp
         src/Renderer/Storage/TextureCache.hpp
         src/Scene/Scene.hpp
         src/Scene/SceneManager.hpp
@@ -192,6 +193,7 @@ target_sources(BonsaiEngineLib
         src/Renderer/Storage/GeometryCache.cpp
         src/Renderer/Storage/MaterialCache.cpp
         src/Renderer/Storage/RenderWorld.cpp
+        src/Renderer/Storage/ShaderCache.cpp
         src/Renderer/Storage/TextureCache.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp

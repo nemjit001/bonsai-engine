@@ -28,6 +28,14 @@ namespace Bonsai
             return false;
         }
 
+        // Create the shader compiler
+        _shaderCompiler = ShaderCompiler::TryCreate();
+        if (_shaderCompiler == nullptr)
+        {
+            SPDLOG_ERROR("Failed to create shader compiler");
+            return false;
+        }
+
         // Create window
         std::optional<Window> window = CreateWindow(initInfo.defaultWindowTitle, initInfo.defaultWindowWidth, initInfo.defaultWindowHeight);
         if (!window.has_value())
@@ -41,6 +49,13 @@ namespace Bonsai
         if (!uploadPool.has_value())
         {
             SPDLOG_ERROR("Failed to create upload pool");
+            return false;
+        }
+
+        std::optional<ShaderCache> shaderCache = ShaderCache::Create(_graphicsDevice);
+        if (!shaderCache.has_value())
+        {
+            SPDLOG_ERROR("Failed to create shader cache");
             return false;
         }
 
@@ -77,9 +92,10 @@ namespace Bonsai
         }
 
         // Set render manager state
-        _renderManagerState = RenderManagerState{
+        _renderManagerState = RenderManagerState {
             std::move(window.value()),
             std::move(uploadPool.value()),
+            std::move(shaderCache.value()),
             std::move(geometryCache.value()),
             std::move(textureCache.value()),
             std::move(materialCache.value()),
@@ -104,7 +120,8 @@ namespace Bonsai
             _renderManagerState.reset();
         }
         
-        Bonsai::GraphicsDevice::Destroy(_graphicsDevice);
+        ShaderCompiler::Destroy(_shaderCompiler);
+        GraphicsDevice::Destroy(_graphicsDevice);
     }
     
     void RenderManager::HandlePlatformEvent(SDL_Event const& event)
