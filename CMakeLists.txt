@@ -138,8 +138,6 @@ target_sources(BonsaiEngineLib
     BASE_DIRS src
     FILES
         src/Platform/PlatformManager.hpp
-        src/Assets/AssetHandle.hpp
-        src/Assets/AssetHandle.inl
         src/Assets/AssetImporter.hpp
         src/Assets/AssetManager.hpp
         src/Assets/AssetManager.inl
@@ -164,6 +162,7 @@ target_sources(BonsaiEngineLib
     PRIVATE
         src/Platform/PlatformManager.cpp
         src/Assets/AssetImporter.cpp
+        src/Assets/AssetManager.cpp
         src/Assets/Material.cpp
         src/Assets/Mesh.cpp
         src/Assets/Texture.cpp

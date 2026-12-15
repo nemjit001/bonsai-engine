@@ -13,10 +13,10 @@ namespace Bonsai
     /// @brief The Asset Importer static class allows for asset importing using its static import function.
     /// Importing behaviour can be automatically added for asset types by providing a template specialization for the asset importer.
     /// @tparam AssetType Asset type to provide import behaviour for.
-    template<typename AssetType>
+    template<typename Type>
     class AssetImporter
     {
-        static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
+        static_assert(std::is_base_of_v<AssetType, Type>, "Type must inherit from the AssetType interface!");
     private:
         AssetImporter() = default;
 
@@ -24,7 +24,7 @@ namespace Bonsai
         /// @brief Import an asset type using this importer.
         /// @param path Path to the asset to import.
         /// @return A pointer to the imported asset.
-        static std::shared_ptr<AssetType> Import(Filesystem::Path const& path);
+        static std::shared_ptr<Type> Import(Filesystem::Path const& path);
     };
 } // namespace Bonsai
 

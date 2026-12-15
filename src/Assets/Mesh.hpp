@@ -5,8 +5,7 @@
 #include <cstdint>
 #include <vector>
 #include <Math/Math.hpp>
-#include "Assets/AssetHandle.hpp"
-#include "Assets/AssetType.hpp"
+#include "Assets/AssetManager.hpp"
 
 namespace Bonsai
 {
@@ -20,7 +19,7 @@ namespace Bonsai
     };
 
     /// @brief The Mesh asset type contains host-side mesh data for rendering.
-    class Mesh : public IAssetType
+    class Mesh : public AssetType
     {
     public:
         Mesh() = default;
@@ -28,14 +27,6 @@ namespace Bonsai
             std::vector<Vertex> const& vertices,
             std::vector<uint32_t> const& indices
         );
-
-        /// @brief Get the dirty flag for the mesh. This will be set when host-side data is updated.
-        /// @return The dirty flag for the mesh.
-        bool GetDirtyFlag() const { return _isDirty; }
-
-        /// @brief Set the dirty flag for the mesh.
-        /// @param isDirty The new dirty flag value for the mesh.
-        void SetDirtyFlag(bool isDirty) { _isDirty = isDirty; }
 
         /// @brief Get the mesh vertex buffer.
         /// @return The mesh vertices.
@@ -46,7 +37,6 @@ namespace Bonsai
         std::vector<uint32_t> const& GetIndices() const { return _indices; }
 
     private:
-        bool _isDirty = true;
         std::vector<Vertex> _vertices;
         std::vector<uint32_t> _indices;
     };

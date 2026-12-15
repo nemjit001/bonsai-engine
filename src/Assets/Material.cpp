@@ -13,19 +13,16 @@ namespace Bonsai
 
     void Material::SetAlbedoValue(glm::vec3 const& albedo)
     {
-        _isDirty = true;
         _albedo = albedo;
     }
 
     void Material::SetMetallicValue(float const& metallic)
     {
-        _isDirty = true;
         _metallic = metallic;
     }
 
     void Material::SetRoughnessValue(float const& roughness)
     {
-        _isDirty = true;
         _roughness = roughness;
     }
 
@@ -41,7 +38,6 @@ namespace Bonsai
 
     void Material::SetTexture(MaterialTextureSlot slot, AssetHandle<Texture> const& texture)
     {
-        _isDirty = true;
         _textures[static_cast<size_t>(slot)] = texture;
     }
 } // namespace Bonsai

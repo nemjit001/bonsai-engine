@@ -31,7 +31,7 @@ namespace Bonsai
     };
 
     /// @brief The Texture asset contains host-side texture data for rendering.
-    class Texture : public IAssetType
+    class Texture : public AssetType
     {
     public:
         Texture() = default;

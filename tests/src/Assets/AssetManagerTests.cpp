@@ -2,7 +2,7 @@
 #include "Assets/AssetManager.hpp"
 #include "Assets/Mesh.hpp"
 
-class TestAsset : public Bonsai::IAssetType
+class TestAsset : public Bonsai::AssetType
 {
 public:
     explicit TestAsset(int foo)
@@ -16,9 +16,9 @@ TEST(AssetManagerTests, TestCreateAsset)
     Bonsai::AssetManager assetManager{};
     Bonsai::AssetHandle<TestAsset> testAsset = assetManager.Create<TestAsset>(42);
     ASSERT_TRUE(testAsset.IsValid());
-    ASSERT_EQ(testAsset.GetAssetPath(), std::nullopt);
+    ASSERT_EQ(testAsset.GetPath(), std::nullopt);
 
-    auto testAssetPtr = testAsset.Get();
+    auto testAssetPtr = testAsset.GetAsset();
     ASSERT_NE(testAssetPtr, nullptr);
     ASSERT_EQ(testAssetPtr->foo, 42);
 }
@@ -30,31 +30,20 @@ TEST(AssetManagerTests, TestCreateMultipleAssets)
     Bonsai::AssetHandle<TestAsset> testAsset64 = assetManager.Create<TestAsset>(64);
     ASSERT_TRUE(testAsset32.IsValid());
     ASSERT_TRUE(testAsset64.IsValid());
-    ASSERT_NE(testAsset32.Get(), testAsset64.Get());
+    ASSERT_NE(testAsset32.GetAsset(), testAsset64.GetAsset());
 
-    ASSERT_NE(testAsset32.Get(), nullptr);
-    ASSERT_EQ(testAsset32.Get()->foo, 32);
+    ASSERT_NE(testAsset32.GetAsset(), nullptr);
+    ASSERT_EQ(testAsset32.GetAsset()->foo, 32);
 
-    ASSERT_NE(testAsset64.Get(), nullptr);
-    ASSERT_EQ(testAsset64.Get()->foo, 64);
-}
-
-TEST(AssetManagerTests, TestCreateThenRemoveAsset)
-{
-    Bonsai::AssetManager assetManager{};
-    Bonsai::AssetHandle<TestAsset> testAsset = assetManager.Create<TestAsset>(42);
-    ASSERT_TRUE(testAsset.IsValid());
-    ASSERT_NE(assetManager.GetAsset(testAsset), nullptr);
-
-    assetManager.Remove(testAsset);
-    ASSERT_FALSE(testAsset.IsValid());
-    ASSERT_EQ(assetManager.GetAsset(testAsset), nullptr);
+    ASSERT_NE(testAsset64.GetAsset(), nullptr);
+    ASSERT_EQ(testAsset64.GetAsset()->foo, 64);
 }
 
 TEST(AssetManagerTests, TestTryFindInvalidAsset)
 {
     Bonsai::AssetManager assetManager{};
-    ASSERT_EQ(assetManager.GetAsset(Bonsai::AssetHandle<TestAsset>()), nullptr);
+    Bonsai::AssetHandle<TestAsset> nullAsset{};
+    ASSERT_EQ(assetManager.GetAssetById<TestAsset>(nullAsset.GetAssetId()), nullptr);
 }
 
 TEST(AssetManagerTests, TestLoadSameAssetTwice)
@@ -64,10 +53,10 @@ TEST(AssetManagerTests, TestLoadSameAssetTwice)
 
     Bonsai::AssetHandle<Bonsai::Mesh> const meshHandle = assetManager.Load<Bonsai::Mesh>(assetPath);
     ASSERT_TRUE(meshHandle.IsValid());
-    ASSERT_EQ(meshHandle.GetAssetPath(), assetPath);
+    ASSERT_EQ(meshHandle.GetPath(), assetPath);
 
     Bonsai::AssetHandle<Bonsai::Mesh> const secondMeshHandle = assetManager.Load<Bonsai::Mesh>(assetPath);
     ASSERT_TRUE(secondMeshHandle.IsValid());
-    ASSERT_EQ(secondMeshHandle.GetAssetPath(), assetPath);
+    ASSERT_EQ(secondMeshHandle.GetPath(), assetPath);
     ASSERT_EQ(meshHandle, secondMeshHandle);
 }

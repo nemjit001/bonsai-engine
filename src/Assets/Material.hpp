@@ -3,7 +3,7 @@
 #define BONSAI_MATERIAL_HPP
 
 #include <Math/Math.hpp>
-#include "Assets/AssetHandle.hpp"
+#include "Assets/AssetManager.hpp"
 #include "Assets/AssetType.hpp"
 #include "Assets/Texture.hpp"
 
@@ -21,19 +21,11 @@ namespace Bonsai
     static constexpr size_t MaterialTextureSlotCount = static_cast<size_t>(MaterialTextureSlot::Count);
 
     /// @brief The Material asset type contains host-side material data for rendering.
-    class Material : public IAssetType
+    class Material : public AssetType
     {
     public:
         Material() = default;
         Material(glm::vec3 const& albedo, float metallic, float roughness);
-
-        /// @brief Get the dirty flag for the material. This will be set when host-side data is updated.
-        /// @return The dirty flag for the material.
-        bool GetDirtyFlag() const { return _isDirty; }
-
-        /// @brief Set the dirty flag for the material.
-        /// @param isDirty The new dirty flag value for the material.
-        void SetDirtyFlag(bool isDirty) { _isDirty = isDirty; }
 
         /// @brief Get the material albedo value.
         /// @return The material albedo value.
@@ -75,7 +67,6 @@ namespace Bonsai
         void SetTexture(MaterialTextureSlot slot, AssetHandle<Texture> const& texture);
 
     private:
-        bool _isDirty = true;
         glm::vec3 _albedo = { 0.5F, 0.5F, 0.5F };
         float _metallic = 0.0F;
         float _roughness = 0.5F;

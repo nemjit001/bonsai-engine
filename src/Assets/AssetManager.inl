@@ -2,139 +2,136 @@
 #ifndef BONSAI_ASSET_MANAGER_INL
 #define BONSAI_ASSET_MANAGER_INL
 
-#include "Assets/AssetHandle.hpp"
 #include "Assets/AssetManager.hpp"
 #include "Assets/AssetImporter.hpp"
 
 namespace Bonsai
 {
-    template<typename AssetType>
-    AssetHandle<AssetType> AssetManager::Load(Filesystem::Path const& path)
+    template<typename Type>
+    std::shared_ptr<Type> StrongAssetHandle::GetAsset() const
     {
-        static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
-
-        // Check if asset already exists in the asset manager
-        if (_assetPaths.contains(path))
-        {
-            AssetId const assetId = _assetPaths.at(path);
-            AssetManagerEntry& entry = _assets.at(assetId);
-            entry.refCount += 1;
-            return AssetHandle<AssetType>(assetId, this);
+        if (_owner != nullptr) {
+            return _owner->GetAssetById<Type>(_assetId);
         }
 
-        // Import asset using templated asset importer.
-        std::shared_ptr<AssetType> assetPtr = AssetImporter<AssetType>::Import(path);
-        if (!assetPtr) {
-            return {};
-        }
-
-        // Allocate new asset handle and cache asset path
-        AssetHandle<AssetType> const handle = CreateAssetHandle<AssetType>(assetPtr, path);
-        return handle;
+        return nullptr;
     }
 
-    template<typename AssetType, typename... Args>
-    AssetHandle<AssetType> AssetManager::Create(Args&&... args)
+    template<typename Type>
+    AssetHandle<Type>::AssetHandle(std::shared_ptr<StrongAssetHandle> const& assetHandle)
+        :
+        _assetHandle(assetHandle)
     {
-        static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
-
-        // Create a new asset pointer and allocate a handle.
-        std::shared_ptr<IAssetType> const assetPtr = std::make_shared<AssetType>(std::forward<Args>(args)...);
-        return CreateAssetHandle<AssetType>(assetPtr, {});
+        //
     }
 
-    template<typename AssetType>
-    void AssetManager::Remove(AssetHandle<AssetType> const& handle)
+    template<typename Type>
+    bool AssetHandle<Type>::operator==(AssetHandle<Type> const& other) const
     {
-        static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
-
-        // Cannot remove asset that does not exist
-        if (!AssetExists(handle)) {
-            return;
+        if (_assetHandle == nullptr || other._assetHandle == nullptr) {
+            return _assetHandle == other._assetHandle;
         }
 
-        // Decrement entry refcount
-        AssetManagerEntry& entry = _assets.at(handle.GetAssetId());
-        entry.refCount -= 1;
-        if (entry.refCount == 0)
-        {
-            // Erase asset data from cache
-            AssetId const assetId = handle.GetAssetId();
-            if (entry.assetPath.has_value()) {
-                _assetPaths.erase(entry.assetPath.value());
-            }
-            _assets.erase(assetId);
-        }
+        return *_assetHandle == *other._assetHandle;
     }
     
-    template<typename AssetType>
-    std::shared_ptr<AssetType> AssetManager::GetAsset(AssetHandle<AssetType> const& handle) const
+    template<typename Type>
+    bool AssetHandle<Type>::operator!=(AssetHandle<Type> const& other) const
     {
-        static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
-
-        // Cannot get an asset that does not exist.
-        if (!AssetExists(handle)) {
-            return {};
-        }
-
-        // Return found asset, cast to base type.
-        AssetManagerEntry const& entry = _assets.at(handle.GetAssetId());
-        return std::dynamic_pointer_cast<AssetType>(entry.asset);
+        return !(*this == other);
     }
 
-    template<typename AssetType>
-    std::optional<Filesystem::Path> AssetManager::GetAssetPath(AssetHandle<AssetType> const& handle) const
+    template<typename Type>
+    AssetId AssetHandle<Type>::GetAssetId() const
     {
-        static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
-
-        // Cannot get an asset that does not exist.
-        if (!AssetExists(handle)) {
-            return {};
+        if (_assetHandle == nullptr) {
+            return StrongAssetHandle::InvalidAssetId;
         }
 
-        // Return found asset path
-        AssetManagerEntry const& entry = _assets.at(handle.GetAssetId());
-        return entry.assetPath;
+        return _assetHandle->GetAssetId();
     }
 
-    template<typename AssetType>
-    bool AssetManager::AssetExists(AssetHandle<AssetType> const& handle) const
+    template<typename Type>
+    std::optional<Filesystem::Path> AssetHandle<Type>::GetPath() const
     {
-        auto const iter = _assets.find(handle.GetAssetId());
-        if (iter == _assets.end()) {
+        if (_assetHandle == nullptr) {
+            return std::nullopt;
+        }
+
+        return _assetHandle->GetPath();
+    }
+
+    template<typename Type>
+    std::shared_ptr<Type> AssetHandle<Type>::GetAsset() const
+    {
+        if (_assetHandle != nullptr) {
+            return _assetHandle->GetAsset<Type>();
+        }
+
+        return nullptr;
+    }
+
+    template<typename Type>
+    bool AssetHandle<Type>::IsValid() const
+    {
+        if (_assetHandle == nullptr) {
             return false;
         }
 
-        AssetManagerEntry const& entry = iter->second;
-        return entry.asset != nullptr && entry.refCount > 0;
+        return _assetHandle->GetAssetId() != StrongAssetHandle::InvalidAssetId
+            && _assetHandle->GetOwner() != nullptr;
     }
 
-    template<typename AssetType>
-    AssetHandle<AssetType> AssetManager::CreateAssetHandle(std::shared_ptr<IAssetType> const& asset, std::optional<Filesystem::Path> const& assetPath)
+    template<typename Type>
+    AssetHandle<Type> AssetManager::Load(Filesystem::Path const& path)
     {
-        static_assert(std::is_base_of_v<IAssetType, AssetType>, "AssetType must inherit from the IAssetType interface!");
+        static_assert(std::is_base_of_v<AssetType, Type>, "Type must inherit from the AssetType interface!");
 
-        // Get next asset id
-        AssetId const assetId = _maxAssetId;
-        _maxAssetId += 1;
-
-        // Create asset manager entry
-        AssetManagerEntry const entry{
-            asset,
-            assetPath,
-            1
-        };
-
-        // Insert asset into cache
-        _assets.insert({ assetId, entry });
-
-        // Insert path if it exists
-        if (assetPath.has_value()) {
-            _assetPaths.insert({ assetPath.value(), assetId });
+        // Check if asset was loaded before
+        auto const iter = _loadedPaths.find(path);
+        if (iter != _loadedPaths.end())
+        {
+            AssetId const assetId = iter->second;
+            AssetEntry& entry = _assets[assetId];
+            entry.refCount += 1;
+            return AssetHandle<Type>(std::make_shared<StrongAssetHandle>(assetId, this));
         }
 
-        // Return new asset handle
-        return AssetHandle<AssetType>(assetId, this);
+        // Import new asset
+        auto const asset = AssetImporter<Type>::Import(path);
+        if (!asset) {
+            return {};
+        }
+
+        AssetId const assetId = InsertAsset(path, asset);
+        _loadedPaths.insert({ path, assetId });
+        return AssetHandle<Type>(std::make_shared<StrongAssetHandle>(assetId, this));
+    }
+
+    template<typename Type, typename... Args>
+    AssetHandle<Type> AssetManager::Create(Args&&... args)
+    {
+        static_assert(std::is_base_of_v<AssetType, Type>, "Type must inherit from the AssetType interface!");
+
+        auto const asset = std::make_shared<Type>(std::forward<Args>(args)...);
+        AssetId const assetId = InsertAsset(std::nullopt, asset);
+        return AssetHandle<Type>(std::make_shared<StrongAssetHandle>(assetId, this));
+    }
+
+    template<typename Type>
+    std::shared_ptr<Type> AssetManager::GetAssetById(AssetId const& assetId) const
+    {
+        if (assetId < _assets.size()) {
+            return std::dynamic_pointer_cast<Type>(_assets[assetId].asset);
+        }
+
+        return nullptr;
+    }
+
+    template<typename Type>
+    std::shared_ptr<Type> AssetManager::GetAsset(AssetHandle<Type> const& handle) const
+    {
+        return GetAssetById(handle.GetAssetId());
     }
 } // namespace Bonsai
 
