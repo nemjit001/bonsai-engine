@@ -149,6 +149,8 @@ target_sources(BonsaiEngineLib
         src/Camera/Camera.hpp
         src/Scene/Scene.hpp
         src/Scene/SceneManager.hpp
+        src/Rendering/RenderManager.hpp
+        src/Rendering/RenderTypes.hpp
         src/Services/ServiceLocator.hpp
         src/Components/CameraComponent.hpp
         src/Components/MeshComponent.hpp
@@ -174,6 +176,7 @@ target_sources(BonsaiEngineLib
         src/Camera/Camera.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp
+        src/Rendering/RenderManager.cpp
         src/Services/ServiceLocator.cpp
         src/Components/CameraComponent.cpp
         src/Components/MeshComponent.cpp

@@ -2,11 +2,12 @@
 #ifndef BONSAI_APPLICATION_HPP
 #define BONSAI_APPLICATION_HPP
 
-#include "Platform/PlatformManager.hpp"
 #include "Assets/AssetManager.hpp"
 #include "Input/InputManager.hpp"
-#include "Systems/SystemRegistry.hpp"
+#include "Platform/PlatformManager.hpp"
+#include "Rendering/RenderManager.hpp"
 #include "Scene/SceneManager.hpp"
+#include "Systems/SystemRegistry.hpp"
 
 namespace Bonsai
 {
@@ -50,6 +51,7 @@ namespace Bonsai
         AssetManager _assetManager{};
         InputManager _inputManager{};
         SceneManager _sceneManager{};
+        RenderManager _renderManager{};
         SystemRegistry _systemRegistry{};
     };
 } // namespace Bonsai

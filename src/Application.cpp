@@ -36,9 +36,21 @@ namespace Bonsai
             return false;
         }
 
+        // Initialize the render manager
+        SPDLOG_TRACE("Initializing RenderManager");
+        RenderManagerInitInfo renderManagerInitInfo{};
+        renderManagerInitInfo.framesInFlight = 2u; // Default to double buffered frames
+
+        if (!_renderManager.Initialize(renderManagerInitInfo))
+        {
+            SPDLOG_ERROR("Failed to initialize RenderManager");
+            return false;
+        }
+
         // Register services
         ServiceLocator::SetAssetManager(&_assetManager);
         ServiceLocator::SetSceneManager(&_sceneManager);
+        ServiceLocator::SetRenderManager(&_renderManager);
 
         // Register ECS systems
         _systemRegistry.AddSystem<Schedule::Init, CameraInitSystem>();
@@ -57,6 +69,7 @@ namespace Bonsai
     {
         _isRunning = false;
         _systemRegistry.Clear();
+        _renderManager.Shutdown();
         _sceneManager.Shutdown();
         _platformManager.Shutdown();
 
@@ -100,7 +113,14 @@ namespace Bonsai
         _systemRegistry.RunSystems(Schedule::PostTick, deltaTime, scene);
         _systemRegistry.RunSystems(Schedule::Extract, deltaTime, scene);
 
-        // TODO(nemjit001): Run render systems after frame start
+        // Run render systems
+        if (_renderManager.StartFrame())
+        {
+            _systemRegistry.RunSystems(Schedule::PreRender, deltaTime, scene);
+            _systemRegistry.RunSystems(Schedule::Render, deltaTime, scene);
+
+            _renderManager.RenderFrame();
+        }
     }
 
     AppResult Application::Run()
