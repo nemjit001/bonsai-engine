@@ -1,9 +1,6 @@
 #include "FileDropHandler.hpp"
 
 #include <Core/Logger.hpp>
-#include "Assets/Mesh.hpp"
-#include "Components/MeshComponent.hpp"
-#include "Components/TransformComponent.hpp"
 
 namespace Bonsai
 {
