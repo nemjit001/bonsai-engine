@@ -13,6 +13,9 @@ namespace Bonsai
     using RenderObjectId = uint32_t;
     using TextureId = uint32_t;
 
+    /// @brief Invalid render id, returned when render id assignment fails.
+    static constexpr uint32_t INVALID_RENDER_ID = (~0u);
+
     /// @brief The RenderMaterial contains material data for rendering.
     struct RenderMaterial
     {

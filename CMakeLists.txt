@@ -153,6 +153,7 @@ target_sources(BonsaiEngineLib
         src/Rendering/RenderTypes.hpp
         src/Services/ServiceLocator.hpp
         src/Components/CameraComponent.hpp
+        src/Components/MaterialComponent.hpp
         src/Components/MeshComponent.hpp
         src/Components/TransformComponent.hpp
         src/Systems/ECSSystem.hpp
@@ -179,6 +180,7 @@ target_sources(BonsaiEngineLib
         src/Rendering/RenderManager.cpp
         src/Services/ServiceLocator.cpp
         src/Components/CameraComponent.cpp
+        src/Components/MaterialComponent.cpp
         src/Components/MeshComponent.cpp
         src/Components/TransformComponent.cpp
         src/Systems/SystemRegistry.cpp

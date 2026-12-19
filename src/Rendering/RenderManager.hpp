@@ -12,9 +12,7 @@
 
 namespace Bonsai
 {
-    /// @brief Invalid render id, returned when render id assignment fails.
-    static constexpr uint32_t INVALID_RENDER_ID = (~0u);
-
+    /// @brief Enumeration of high level render passes.
     enum class RenderPassType : uint8_t
     {
         ShadowMapping       = 0,
