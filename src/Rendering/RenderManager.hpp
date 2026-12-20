@@ -107,10 +107,11 @@ namespace Bonsai
 
         /// @brief Add a geometry draw to the current frame.
         /// @param passType Render pass type to record geometry draw for.
+        /// @param cameraId Camera id to record draw for.
         /// @param renderObjectId Render object id to draw.
         /// @param meshId Mesh id to draw.
         /// @param materialId Material id to draw.
-        void AddGeometryDraw(RenderPassType passType, RenderObjectId const& renderObjectId, MeshId const& meshId, MaterialId const& materialId);
+        void AddGeometryDraw(RenderPassType passType, CameraId const& cameraId, RenderObjectId const& renderObjectId, MeshId const& meshId, MaterialId const& materialId);
     };
 } // namespace Bonsai
 

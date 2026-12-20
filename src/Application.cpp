@@ -5,6 +5,8 @@
 #include "Services/ServiceLocator.hpp"
 #include "Systems/InitSystems/CameraInitSystem.hpp"
 #include "Systems/TickSystems/CameraControllerSystem.hpp"
+#include "Systems/ExtractSystems/ExtractRenderWorldSystem.hpp"
+#include "Systems/RenderSystems/GeometryRenderSystem.hpp"
 #include "Application/FileDropHandler.hpp"
 
 namespace Bonsai
@@ -55,6 +57,8 @@ namespace Bonsai
         // Register ECS systems
         _systemRegistry.AddSystem<Schedule::Init, CameraInitSystem>();
         _systemRegistry.AddSystem<Schedule::Tick, CameraControllerSystem>(&_inputManager);
+        _systemRegistry.AddSystem<Schedule::Extract, ExtractRenderWorldSystem>(&_renderManager);
+        _systemRegistry.AddSystem<Schedule::Render, GeometryRenderSystem>(&_renderManager);
 
         // Run init systems once on startup
         _systemRegistry.RunSystems(Schedule::Init, 0.0, _sceneManager.GetActiveScene());

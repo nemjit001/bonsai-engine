@@ -160,6 +160,8 @@ target_sources(BonsaiEngineLib
         src/Systems/SystemRegistry.hpp
         src/Systems/InitSystems/CameraInitSystem.hpp
         src/Systems/TickSystems/CameraControllerSystem.hpp
+        src/Systems/ExtractSystems/ExtractRenderWorldSystem.hpp
+        src/Systems/RenderSystems/GeometryRenderSystem.hpp
         src/Application/FileDropHandler.hpp
         src/Application.hpp
     PRIVATE
@@ -186,6 +188,8 @@ target_sources(BonsaiEngineLib
         src/Systems/SystemRegistry.cpp
         src/Systems/InitSystems/CameraInitSystem.cpp
         src/Systems/TickSystems/CameraControllerSystem.cpp
+        src/Systems/ExtractSystems/ExtractRenderWorldSystem.cpp
+        src/Systems/RenderSystems/GeometryRenderSystem.cpp
         src/Application/FileDropHandler.cpp
         src/Application.cpp
 )

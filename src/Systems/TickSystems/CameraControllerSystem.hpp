@@ -13,7 +13,7 @@ namespace Bonsai
     class CameraControllerSystem : public ECSSystem
     {
     public:
-        CameraControllerSystem(InputManager* inputManager);
+        explicit CameraControllerSystem(InputManager* inputManager);
 
         void Run(double deltaTime, Scene& scene) override final;
 

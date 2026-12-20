@@ -87,7 +87,7 @@ namespace Bonsai
         //
     }
 
-    void RenderManager::AddGeometryDraw(RenderPassType passType, RenderObjectId const& renderObjectId, MeshId const& meshId, MaterialId const& materialId)
+    void RenderManager::AddGeometryDraw(RenderPassType passType, CameraId const& cameraId, RenderObjectId const& renderObjectId, MeshId const& meshId, MaterialId const& materialId)
     {
         //
     }

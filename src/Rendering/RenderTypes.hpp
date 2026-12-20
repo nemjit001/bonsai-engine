@@ -38,9 +38,9 @@ namespace Bonsai
     /// @brief The RenderObject contains render object data for rendering.
     struct RenderObject
     {
+        glm::mat4 transform;
         MeshId meshId;
         MaterialId materialId;
-        glm::mat4 transform;
     };
 } // namespace Bonsai
 

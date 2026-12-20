@@ -15,7 +15,7 @@ namespace Bonsai
         /// @brief Run the ECS system on an EnTT registry.
         /// @param deltaTime Time delta between updates in seconds.
         /// @param scene Scene to run the system on.
-        virtual void Run(double deltaTime, Scene& registry) = 0;
+        virtual void Run(double deltaTime, Scene& scene) = 0;
     };
 } // namespace Bonsai
 
