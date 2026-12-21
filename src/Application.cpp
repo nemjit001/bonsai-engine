@@ -2,6 +2,8 @@
 
 #include <Core/HighResTimer.hpp>
 #include <Core/Logger.hpp>
+#include "Application/AppEventQueue.hpp"
+#include "Platform/PlatformManager.hpp"
 
 namespace Bonsai
 {
@@ -16,21 +18,48 @@ namespace Bonsai
         spdlog::set_level(Bonsai::Logger::DEFAULT_LOG_LEVEL);
         BONSAI_LOG_TRACE("Initialized Logger");
 
+        // Initialize the event queue
+        _eventQueue = AppEventQueue::Create();
+        if (!_eventQueue)
+        {
+            BONSAI_LOG_ERROR("Failed to initialize AppEventQueue");
+            return false;
+        }
+
+        // Initialize the platform manager
+        PlatformInitInfo platformInitInfo{};
+        platformInitInfo.primaryWindow = PlatformWindow {
+            "Bonsai Engine",
+            1280,
+            720,
+            true,
+        };
+
+        _platformManager = PlatformManager::Create(_eventQueue, platformInitInfo);
+        if (!_platformManager)
+        {
+            BONSAI_LOG_ERROR("Failed to initialize PlatformManager");
+            return false;
+        }
+
         // Initialized!
         BONSAI_LOG_INFO("Initialized Bonsai!");
-        _isRunning = true;
         return true;
     }
 
     void Application::Shutdown()
     {
-        _isRunning = false;
+        delete _platformManager;
+        delete _eventQueue;
         BONSAI_LOG_INFO("Shutdown complete, goodbye!");
     }
 
-    void Application::Tick(double deltaTime)
+    bool Application::Tick(double deltaTime)
     {
-        //
+        _eventQueue->Tick();
+        _platformManager->Tick();
+
+        return !_eventQueue->ReceivedQuitEvent();
     }
 
     AppResult Application::Run()
@@ -45,7 +74,7 @@ namespace Bonsai
 
         // Enter main loop
         HighResTimer timer{};
-        while (_isRunning)
+        for (;;)
         {
             // Tick timer state
             timer.Tick();
@@ -59,7 +88,9 @@ namespace Bonsai
             }
 
             // Tick application state
-            Tick(deltaTime);
+            if (!Tick(deltaTime)) {
+                break;
+            }
         }
 
         // Shut down application

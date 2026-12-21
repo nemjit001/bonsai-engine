@@ -138,8 +138,14 @@ target_sources(BonsaiEngineLib
     BASE_DIRS src
     FILES
         src/Application.hpp
+        src/Application/AppEvent.hpp
+        src/Application/AppEventQueue.hpp
+        src/Application/AppSubsystem.hpp
+        src/Platform/PlatformManager.hpp
     PRIVATE
         src/Application.cpp
+        src/Application/AppEventQueue.cpp
+        src/Platform/PlatformManager.cpp
 )
 target_compile_features(BonsaiEngineLib
     PRIVATE
