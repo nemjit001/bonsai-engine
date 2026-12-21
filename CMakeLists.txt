@@ -137,51 +137,8 @@ target_sources(BonsaiEngineLib
     FILE_SET HEADERS
     BASE_DIRS src
     FILES
-        src/Platform/PlatformManager.hpp
-        src/Assets/AssetImporter.hpp
-        src/Assets/AssetManager.hpp
-        src/Assets/AssetManager.inl
-        src/Assets/AssetType.hpp
-        src/Assets/Material.hpp
-        src/Assets/Mesh.hpp
-        src/Assets/Texture.hpp
-        src/Input/InputManager.hpp
-        src/Camera/Camera.hpp
-        src/Scene/Scene.hpp
-        src/Scene/SceneManager.hpp
-        src/Services/ServiceLocator.hpp
-        src/Components/CameraComponent.hpp
-        src/Components/MeshComponent.hpp
-        src/Components/TransformComponent.hpp
-        src/Systems/ECSSystem.hpp
-        src/Systems/SystemRegistry.hpp
-        src/Systems/InitSystems/CameraInitSystem.hpp
-        src/Systems/TickSystems/CameraControllerSystem.hpp
-        src/Application/FileDropHandler.hpp
         src/Application.hpp
     PRIVATE
-        src/Platform/PlatformManager.cpp
-        src/Assets/AssetImporter.cpp
-        src/Assets/AssetManager.cpp
-        src/Assets/Material.cpp
-        src/Assets/Mesh.cpp
-        src/Assets/Texture.cpp
-        src/Assets/Importers/StbImageTextureImporter.cpp
-        src/Assets/Importers/StbImageTextureImporter.hpp
-        src/Assets/Importers/TinyObjMeshImporter.cpp
-        src/Assets/Importers/TinyObjMeshImporter.hpp
-        src/Input/InputManager.cpp
-        src/Camera/Camera.cpp
-        src/Scene/Scene.cpp
-        src/Scene/SceneManager.cpp
-        src/Services/ServiceLocator.cpp
-        src/Components/CameraComponent.cpp
-        src/Components/MeshComponent.cpp
-        src/Components/TransformComponent.cpp
-        src/Systems/SystemRegistry.cpp
-        src/Systems/InitSystems/CameraInitSystem.cpp
-        src/Systems/TickSystems/CameraControllerSystem.cpp
-        src/Application/FileDropHandler.cpp
         src/Application.cpp
 )
 target_compile_features(BonsaiEngineLib
