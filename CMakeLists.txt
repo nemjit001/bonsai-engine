@@ -141,10 +141,13 @@ target_sources(BonsaiEngineLib
         src/Application/AppEvent.hpp
         src/Application/AppEventQueue.hpp
         src/Application/AppSubsystem.hpp
+        src/Scene/Scene.hpp
+        src/Scene/Scene.inl
         src/Platform/PlatformManager.hpp
     PRIVATE
         src/Application.cpp
         src/Application/AppEventQueue.cpp
+        src/Scene/Scene.cpp
         src/Platform/PlatformManager.cpp
 )
 target_compile_features(BonsaiEngineLib

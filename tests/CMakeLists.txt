@@ -14,6 +14,7 @@ target_sources(BonsaiEngineTests
         src/Gfx/GraphicsDeviceTests.cpp
         src/Gfx/GraphicsHandleTests.cpp
         src/Gfx/ShaderCompilerTests.cpp
+        src/Scene/SceneTests.cpp
 )
 target_compile_features(BonsaiEngineTests
     PRIVATE
