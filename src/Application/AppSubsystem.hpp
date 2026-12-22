@@ -19,9 +19,6 @@ namespace Bonsai
         /// @brief Process an app event in the subsystem.
         /// @param event App event to process.
         virtual void ProcessEvent(AppEvent const&) {};
-        
-        /// @brief Tick the subsystem state.
-        virtual void Tick() {};
     };
 } // namespace Bonsai
 

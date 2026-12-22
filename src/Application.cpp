@@ -4,6 +4,7 @@
 #include <Core/Logger.hpp>
 #include "Application/AppEventQueue.hpp"
 #include "Platform/PlatformManager.hpp"
+#include "Scene/SceneManager.hpp"
 
 namespace Bonsai
 {
@@ -42,6 +43,14 @@ namespace Bonsai
             return false;
         }
 
+        // Initialize the scene manager
+        _sceneManager = SceneManager::Create();
+        if (!_sceneManager)
+        {
+            BONSAI_LOG_ERROR("Failed to initialize PlatformManager");
+            return false;
+        }
+
         // Initialized!
         BONSAI_LOG_INFO("Initialized Bonsai!");
         return true;
@@ -49,6 +58,7 @@ namespace Bonsai
 
     void Application::Shutdown()
     {
+        delete _sceneManager;
         delete _platformManager;
         delete _eventQueue;
         BONSAI_LOG_INFO("Shutdown complete, goodbye!");
@@ -56,8 +66,8 @@ namespace Bonsai
 
     bool Application::Tick(double deltaTime)
     {
-        _eventQueue->Tick();
-        _platformManager->Tick();
+        _platformManager->PumpMessages();
+        _eventQueue->ProcessQueuedEvents();
 
         return !_eventQueue->ReceivedQuitEvent();
     }

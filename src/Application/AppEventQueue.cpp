@@ -27,11 +27,6 @@ namespace Bonsai
         }
     }
 
-    void AppEventQueue::Tick()
-    {
-        ProcessQueuedEvents();
-    }
-
     void AppEventQueue::RegisterSubsystem(AppSubsystem* subsystem)
     {
         if (subsystem == nullptr) {
