@@ -77,11 +77,6 @@ namespace Bonsai
         return platformManager;
     }
 
-    void PlatformManager::Tick()
-    {
-        PumpMessages();
-    }
-
     void PlatformManager::PumpMessages()
     {
         SDL_Event event{};

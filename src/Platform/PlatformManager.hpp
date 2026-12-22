@@ -43,9 +43,6 @@ namespace Bonsai
         /// @return The new platform manager.
         static PlatformManager* Create(AppEventQueue* eventQueue, PlatformInitInfo const& initInfo);
 
-        void Tick() override;
-
-    protected:
         /// @brief Pump the platform message loop.
         void PumpMessages();
 

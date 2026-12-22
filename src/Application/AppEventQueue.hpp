@@ -7,6 +7,7 @@
 
 namespace Bonsai
 {
+    /// @brief The AppEventQueue handles application events through a pub/sub pattern.
     class AppEventQueue : AppSubsystem
     {
     private:
@@ -15,18 +16,25 @@ namespace Bonsai
     public:
         ~AppEventQueue() override;
 
+        /// @brief Create an AppEventQueue.
+        /// @return The new AppEventQueue.
         static AppEventQueue* Create();
 
         void ProcessEvent(AppEvent const& event) override;
-        void Tick() override;
 
+        /// @brief Register a subsystem with the event queue.
+        /// @param subsystem Subsystem to register.
         void RegisterSubsystem(AppSubsystem* subsystem);
 
+        /// @brief Push an event to the event queue.
+        /// @param event Event to push.
         void PushEvent(AppEvent const& event);
 
+        /// @brief Check if a quit event was received.
+        /// @return 
         bool ReceivedQuitEvent() const;
         
-    protected:
+        /// @brief Process and publish all queued events, draining the event queue.
         void ProcessQueuedEvents();
 
     private:
