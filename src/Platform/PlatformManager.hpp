@@ -2,68 +2,55 @@
 #ifndef BONSAI_PLATFORM_MANAGER_HPP
 #define BONSAI_PLATFORM_MANAGER_HPP
 
-#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include "Application/AppSubsystem.hpp"
 
 namespace Bonsai
 {
-    using WindowId = uint32_t;
+    class AppEventQueue;
 
-    /// @brief Enumeration of window creation flags.
-    enum WindowFlagBits : uint32_t
+    /// @brief Platform window description.
+    struct PlatformWindow
     {
-        WindowFlag_None             = 0x00000000,
-        WindowFlag_FullScreen       = 0x00000001,
-        WindowFlag_Borderless       = 0x00000002,
-        WindowFlag_Resizable        = 0x00000004,
-        WindowFlag_HighPixelDensity = 0x00000008,
+        std::string_view title  = "Window";
+        uint32_t width          = 1280;
+        uint32_t height         = 720;
+        bool resizable          = false;
     };
-    using WindowFlags = uint32_t;
 
-    /// @brief The Window class represents a platform window resource. It can only be created or destroyed through the PlatformManager.
-    class Window
+    /// @brief Platform manager initialization info.
+    struct PlatformInitInfo
     {
+        std::optional<PlatformWindow> primaryWindow;
+    };
+
+    /// @brief The PlatformManager provides basic platform hooks for Bonsai.
+    class PlatformManager : public AppSubsystem
+    {
+    private:
+        struct Impl;
+
+        PlatformManager(std::unique_ptr<Impl>&& impl);
+
     public:
-        Window() = default;
+        ~PlatformManager() override;
+        
+        /// @brief Create a PlatformManager.
+        /// @param eventQueue Event queue to use for application event publishing.
+        /// @param initInfo Initialization info for the platform manager.
+        /// @return The new platform manager.
+        static PlatformManager* Create(AppEventQueue* eventQueue, PlatformInitInfo const& initInfo);
+
+        void Tick() override;
 
     protected:
-        virtual ~Window() = default;
+        /// @brief Pump the platform message loop.
+        void PumpMessages();
 
-    public:
-        Window(Window const&) = delete;
-        Window& operator=(Window const&) = delete;
-
-        /// @brief Get the platform window id.
-        /// @return The platform window id.
-        virtual WindowId GetWindowId() const = 0;
-        
-        /// @brief Get the window size in pixels.
-        /// @param outWidth Output width.
-        /// @param outHeight Output height.
-        virtual void GetWindowSize(uint32_t& outWidth, uint32_t& outHeight) const = 0;
-    };
-
-    /// @brief The PlatforManager provides a simplified platform API.
-    class PlatformManager
-    {
-    public:
-        /// @brief Intialize the paltform manager.
-        /// @return A boolean indicating success.
-        bool Initialize();
-
-        /// @brief Shut down the platform manager.
-        void Shutdown();
-
-        /// @brief Create a platform window.
-        /// @param title Window title.
-        /// @param width Window width.
-        /// @param height Window height.
-        /// @param windowFlags Window creation flags.
-        /// @return The new window.
-        Window* CreateWindow(char const* title, uint32_t width, uint32_t height, WindowFlags windowFlags);
-
-        /// @brief Destroy a platform window.
-        /// @param window Window to destroy.
-        void DestroyWindow(Window const* window);
+    private:
+        std::unique_ptr<Impl> _impl = nullptr;
     };
 } // namespace Bonsai
 
