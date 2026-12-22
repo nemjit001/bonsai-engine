@@ -15,7 +15,7 @@ namespace Bonsai
     bool Application::Init()
     {
         // Initialize default logger
-        spdlog::set_level(Bonsai::Logger::DEFAULT_LOG_LEVEL);
+        Bonsai::Logger::SetLogLevel(Bonsai::Logger::DEFAULT_LOG_LEVEL);
         BONSAI_LOG_TRACE("Initialized Logger");
 
         // Initialize the event queue
