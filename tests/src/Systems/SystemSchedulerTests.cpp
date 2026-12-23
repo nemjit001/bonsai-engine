@@ -39,6 +39,23 @@ TEST_F(SystemSchedulerTests, TestScheduleSystem)
     _scheduler->RunSystems(scene);
 }
 
+TEST_F(SystemSchedulerTests, TestScheduleMultipleSystems)
+{
+    auto updateSystem = std::make_unique<MockSystem>();
+    EXPECT_CALL(*updateSystem, Run(testing::_))
+        .Times(1);
+
+    auto renderSystem = std::make_unique<MockSystem>();
+    EXPECT_CALL(*renderSystem, Run(testing::_))
+        .Times(1);
+
+    _scheduler->AddSystem(Bonsai::TickPriority::Update, std::move(updateSystem));
+    _scheduler->AddSystem(Bonsai::TickPriority::Render, std::move(renderSystem));
+
+    Bonsai::Scene scene{};
+    _scheduler->RunSystems(scene);
+}
+
 TEST_F(SystemSchedulerTests, TestOneShotSystem)
 {
     auto mockSystem = std::make_unique<MockSystem>();
