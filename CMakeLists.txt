@@ -144,12 +144,15 @@ target_sources(BonsaiEngineLib
         src/Scene/Scene.hpp
         src/Scene/Scene.inl
         src/Scene/SceneManager.hpp
+        src/Systems/System.hpp
+        src/Systems/SystemScheduler.hpp
         src/Platform/PlatformManager.hpp
     PRIVATE
         src/Application.cpp
         src/Application/AppEventQueue.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp
+        src/Systems/SystemScheduler.cpp
         src/Platform/PlatformManager.cpp
 )
 target_compile_features(BonsaiEngineLib

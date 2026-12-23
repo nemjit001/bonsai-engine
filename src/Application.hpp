@@ -7,6 +7,7 @@ namespace Bonsai
     class AppEventQueue;
     class PlatformManager;
     class SceneManager;
+    class SystemScheduler;
 
     /// @brief Enumeration of return codes for the Application class.
     enum AppResult : int
@@ -40,6 +41,7 @@ namespace Bonsai
         AppEventQueue* _eventQueue = nullptr;
         PlatformManager* _platformManager = nullptr;
         SceneManager* _sceneManager = nullptr;
+        SystemScheduler* _systemScheduler = nullptr;
     };
 } // namespace Bonsai
 
