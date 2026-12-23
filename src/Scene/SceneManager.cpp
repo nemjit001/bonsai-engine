@@ -14,11 +14,11 @@ namespace Bonsai
     SceneManager::~SceneManager()
     {
         BONSAI_LOG_TRACE("Shutting down SceneManager");
+        _scene->Clear();
     }
 
     SceneManager* SceneManager::Create()
     {
-        BONSAI_LOG_TRACE("Initializing SceneManager");
         BONSAI_LOG_TRACE("Initialized SceneManager");
         return new SceneManager(std::make_unique<Scene>());
     }

@@ -5,6 +5,7 @@
 #include "Application/AppEventQueue.hpp"
 #include "Platform/PlatformManager.hpp"
 #include "Scene/SceneManager.hpp"
+#include "Systems/SystemScheduler.hpp"
 
 namespace Bonsai
 {
@@ -47,7 +48,15 @@ namespace Bonsai
         _sceneManager = SceneManager::Create();
         if (!_sceneManager)
         {
-            BONSAI_LOG_ERROR("Failed to initialize PlatformManager");
+            BONSAI_LOG_ERROR("Failed to initialize SceneManager");
+            return false;
+        }
+
+        // Initialize the system scheduler
+        _systemScheduler = SystemScheduler::Create();
+        if (!_systemScheduler)
+        {
+            BONSAI_LOG_ERROR("Failed to initialize SystemScheduler");
             return false;
         }
 
@@ -58,16 +67,26 @@ namespace Bonsai
 
     void Application::Shutdown()
     {
+        BONSAI_LOG_INFO("Shutting down Bonsai...");
+        delete _systemScheduler;
         delete _sceneManager;
         delete _platformManager;
         delete _eventQueue;
+
         BONSAI_LOG_INFO("Shutdown complete, goodbye!");
     }
 
     bool Application::Tick(double deltaTime)
     {
-        _platformManager->PumpMessages();
+        // Process application & platform events
         _eventQueue->ProcessQueuedEvents();
+        _platformManager->PumpMessages();
+
+        // Run the system scheduler on the active scene
+        Bonsai::Scene* activeScene = _sceneManager->GetActiveScene();
+        if (activeScene != nullptr) {
+            _systemScheduler->RunSystems(*activeScene);
+        }
 
         return !_eventQueue->ReceivedQuitEvent();
     }
