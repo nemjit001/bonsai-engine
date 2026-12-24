@@ -3,6 +3,7 @@
 #include <Core/HighResTimer.hpp>
 #include <Core/Logger.hpp>
 #include "Application/AppEventQueue.hpp"
+#include "Assets/AssetManager.hpp"
 #include "Platform/PlatformManager.hpp"
 #include "Scene/SceneManager.hpp"
 #include "Systems/SystemScheduler.hpp"
@@ -44,6 +45,14 @@ namespace Bonsai
             return false;
         }
 
+        // Initialize the asset manager
+        _assetManager = AssetManager::Create();
+        if (!_assetManager)
+        {
+            BONSAI_LOG_ERROR("Failed to initialized the AssetManager");
+            return false;
+        }
+
         // Initialize the scene manager
         _sceneManager = SceneManager::Create();
         if (!_sceneManager)
@@ -70,6 +79,7 @@ namespace Bonsai
         BONSAI_LOG_INFO("Shutting down Bonsai...");
         delete _systemScheduler;
         delete _sceneManager;
+        delete _assetManager;
         delete _platformManager;
         delete _eventQueue;
 
