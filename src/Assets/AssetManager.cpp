@@ -1,6 +1,7 @@
 #include "AssetManager.hpp"
 
 #include <Core/Logger.hpp>
+#include "Assets/Loaders/WavefrontMeshLoader.hpp"
 
 namespace Bonsai
 {
@@ -16,8 +17,21 @@ namespace Bonsai
 
     AssetManager* AssetManager::Create()
     {
+        BONSAI_LOG_TRACE("Initializing AssetManager");
+        auto* assetManager = new AssetManager();
+
+        // Register default asset loaders
+        assetManager->RegisterLoader(std::make_unique<WavefrontMeshLoader>());
+
         BONSAI_LOG_TRACE("Initialized AssetManager");
-        return new AssetManager();
+        return assetManager;
+    }
+
+    void AssetManager::RegisterLoader(std::unique_ptr<TypeErasedAssetLoader>&& loader)
+    {
+        // Insert the loader for the asset type
+        TypeId const typeId = loader->GetAssetTypeId();
+        _loaders.insert_or_assign(typeId, std::move(loader));
     }
 
     AssetId AssetManager::InsertAsset(std::optional<Filesystem::Path> const& path, std::unique_ptr<TypeErasedAsset>&& asset)

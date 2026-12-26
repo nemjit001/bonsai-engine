@@ -4,6 +4,7 @@
 
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <unordered_map>
 #include <Core/Filesystem.hpp>
 #include "Application/AppSubsystem.hpp"
@@ -43,13 +44,18 @@ namespace Bonsai
         /// @brief Get a list of supported file extensions of this asset laoder.
         /// @param outCount Output number of elements in the extensions array.
         /// @return The list of supported file extensions.
-        virtual char const** GetSupportedExtensions(size_t& outCount) const = 0;
+        virtual std::string_view const* GetSupportedExtensions(size_t& outCount) const = 0;
+
+        /// @brief Get the type id for the asset type loaded by this asset loader.
+        /// @return The asset type id.
+        virtual TypeId GetAssetTypeId() const = 0;
 
     protected:
         /// @brief Load a type erased asset from a file path.
         /// @param path Path to load asset from.
+        /// @param subresource Asset subresource to load.
         /// @return The type erased asset.
-        virtual std::unique_ptr<TypeErasedAsset> LoadTypeErased(Filesystem::Path const& path) const = 0;
+        virtual std::unique_ptr<TypeErasedAsset> LoadTypeErased(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const = 0;
     };
 
     /// @brief The templated AssetLoader class provides asset loading for typed assets.
@@ -63,8 +69,11 @@ namespace Bonsai
 
         /// @brief Load an asset from a file path.
         /// @param path Path to load the asset from.
+        /// @param subresource Asset subresource to load.
         /// @return The loaded asset.
-        std::unique_ptr<AssetType> Load(Filesystem::Path const& path) const;
+        std::unique_ptr<AssetType> Load(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const;
+
+        TypeId GetAssetTypeId() const override final;
     };
 
     /// @brief The AssetManager provides asset management functionality for Bonsai.
@@ -82,14 +91,14 @@ namespace Bonsai
 
         /// @brief Register an asset loader with the asset manager.
         /// @param loader Asset loader to register.
-        template<typename Type>
-        void RegisterLoader(std::unique_ptr<AssetLoader<Type>>&& loader);
+        void RegisterLoader(std::unique_ptr<TypeErasedAssetLoader>&& loader);
 
         /// @brief Load an asset from a file path.
         /// @param path Path to load the asset from.
+        /// @param subresource Asset subresource to load. Useful for e.g. loading only a part of a mesh.
         /// @return A handle to the loaded asset.
         template<typename Type>
-        std::optional<AssetHandle<Type>> Load(Filesystem::Path const& path);
+        std::optional<AssetHandle<Type>> Load(Filesystem::Path const& path, std::optional<std::string_view> const& subresource = {});
 
         /// @brief Insert an asset in the asset manager.
         /// @return A handle to the loaded asset.

@@ -7,9 +7,9 @@
 namespace Bonsai
 {
     template<typename Type>
-    std::unique_ptr<Type> AssetLoader<Type>::Load(Filesystem::Path const& path) const
+    std::unique_ptr<Type> AssetLoader<Type>::Load(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const
     {
-        auto const asset = LoadTypeErased(path);
+        auto asset = LoadTypeErased(path, subresource);
         if (asset == nullptr) {
             return nullptr;
         }
@@ -18,21 +18,17 @@ namespace Bonsai
             return nullptr;
         }
 
-        return std::static_pointer_cast<AssetType>(asset);
+        return std::unique_ptr<Type>(static_cast<Type*>(asset.release()));
     }
 
     template<typename Type>
-    void AssetManager::RegisterLoader(std::unique_ptr<AssetLoader<Type>>&& loader)
+    TypeId AssetLoader<Type>::GetAssetTypeId() const
     {
-        static_assert(std::is_base_of_v<TypeErasedAsset, Type>, "Type must inherit from Asset!");
-
-        // Insert the loader for the asset type
-        TypeId const typeId = std::type_index(typeid(Type));
-        _loaders.insert_or_assign(typeId, loader);
+        return std::type_index(typeid(Type));
     }
 
     template<typename Type>
-    std::optional<AssetHandle<Type>> AssetManager::Load(Filesystem::Path const& path)
+    std::optional<AssetHandle<Type>> AssetManager::Load(Filesystem::Path const& path, std::optional<std::string_view> const& subresource)
     {
         static_assert(std::is_base_of_v<TypeErasedAsset, Type>, "Type must inherit from Asset!");
 
@@ -49,7 +45,10 @@ namespace Bonsai
         
         // Load asset from typed asset loader
         AssetLoader<Type> const* loader = static_cast<AssetLoader<Type>*>(_loaders.at(typeId).get());
-        std::unique_ptr<Type> asset = loader->Load(path);
+        std::unique_ptr<Type> asset = loader->Load(path, subresource);
+        if (!asset) {
+            return {};
+        }
 
         // Insert new asset into asset storage and cache asset path
         AssetId const assetId = InsertAsset(path, std::move(asset));
