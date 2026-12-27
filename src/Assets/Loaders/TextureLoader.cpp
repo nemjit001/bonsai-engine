@@ -2,6 +2,7 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 
+#include <cstring>
 #include <Core/Logger.hpp>
 #include <stb_image.h>
 

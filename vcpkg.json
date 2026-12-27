@@ -6,6 +6,7 @@
     "shader-slang",
     "spdlog",
     "stb",
-    "tinyobjloader"
+    "tinyobjloader",
+    "volk"
   ]
 }

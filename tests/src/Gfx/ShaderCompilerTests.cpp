@@ -14,7 +14,7 @@ public:
     static void TearDownTestSuite()
     {
         // Delete the shader compiler
-    Bonsai::ShaderCompiler::Destroy(_shaderCompiler);
+        Bonsai::ShaderCompiler::Destroy(_shaderCompiler);
     }
 
 protected:
