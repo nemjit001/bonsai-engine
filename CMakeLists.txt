@@ -141,19 +141,31 @@ target_sources(BonsaiEngineLib
         src/Application/AppEvent.hpp
         src/Application/AppEventQueue.hpp
         src/Application/AppSubsystem.hpp
+        src/Assets/Asset.hpp
+        src/Assets/AssetManager.hpp
+        src/Assets/AssetManager.inl
+        src/Assets/Mesh.hpp
+        src/Assets/Texture.hpp
+        src/Assets/Loaders/TextureLoader.hpp
+        src/Assets/Loaders/WavefrontMeshLoader.hpp
+        src/Platform/PlatformManager.hpp
         src/Scene/Scene.hpp
         src/Scene/Scene.inl
         src/Scene/SceneManager.hpp
         src/Systems/System.hpp
         src/Systems/SystemScheduler.hpp
-        src/Platform/PlatformManager.hpp
     PRIVATE
         src/Application.cpp
         src/Application/AppEventQueue.cpp
+        src/Assets/AssetManager.cpp
+        src/Assets/Mesh.cpp
+        src/Assets/Texture.cpp
+        src/Assets/Loaders/TextureLoader.cpp
+        src/Assets/Loaders/WavefrontMeshLoader.cpp
+        src/Platform/PlatformManager.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp
         src/Systems/SystemScheduler.cpp
-        src/Platform/PlatformManager.cpp
 )
 target_compile_features(BonsaiEngineLib
     PRIVATE

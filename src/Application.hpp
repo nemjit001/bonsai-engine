@@ -5,6 +5,7 @@
 namespace Bonsai
 {
     class AppEventQueue;
+    class AssetManager;
     class PlatformManager;
     class SceneManager;
     class SystemScheduler;
@@ -40,6 +41,7 @@ namespace Bonsai
     private:
         AppEventQueue* _eventQueue = nullptr;
         PlatformManager* _platformManager = nullptr;
+        AssetManager* _assetManager = nullptr;
         SceneManager* _sceneManager = nullptr;
         SystemScheduler* _systemScheduler = nullptr;
     };
