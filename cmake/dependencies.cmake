@@ -16,11 +16,3 @@ FetchContent_Declare(SDL3
     GIT_SHALLOW     TRUE
     OVERRIDE_FIND_PACKAGE
 )
-
-# volk
-FetchContent_Declare(volk
-    GIT_REPOSITORY  https://github.com/zeux/volk.git
-    GIT_TAG         master
-    GIT_SHALLOW     TRUE
-    OVERRIDE_FIND_PACKAGE
-)

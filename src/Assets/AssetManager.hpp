@@ -7,6 +7,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 #include <Core/Filesystem.hpp>
 #include "Application/AppSubsystem.hpp"
 #include "Assets/Asset.hpp"

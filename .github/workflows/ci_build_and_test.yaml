@@ -10,6 +10,7 @@ jobs:
   run_tests:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [ ubuntu-latest, windows-2022 ]
         presets: [ clang-x64 ]
@@ -23,12 +24,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-      - name: Set up Vulkan SDK
-        uses: humbletim/setup-vulkan-sdk@v1.2.1
-        with:
-          vulkan-query-version: latest
-          vulkan-use-cache: true
-          vulkan-components: Vulkan-Headers
       - name: Set up VCPKG
         uses: lukka/run-vcpkg@v11
       - name: Install Linux dependencies
