@@ -56,7 +56,7 @@ namespace Bonsai
         return loader;
     }
 
-    AssetId AssetManager::InsertAsset(std::optional<Filesystem::Path> const& path, std::unique_ptr<TypeErasedAsset>&& asset)
+    AssetId AssetManager::InsertAsset(std::optional<std::string> const& path, std::unique_ptr<TypeErasedAsset>&& asset)
     {
         uint32_t const id = static_cast<uint32_t>(_assets.size());
         uint32_t const generation = 0;

@@ -48,9 +48,15 @@ namespace Bonsai
             return {};
         }
 
+        // Construct path key
+        std::string assetPath = path.string();
+        if (subresource.has_value()) {
+            assetPath.append(*subresource);
+        }
+
         // Check if loaded assets already contain the path
-        if (_loadedPaths.contains(path)) {
-            return AssetHandle<Type>{ _loadedPaths.at(path) };
+        if (_loadedPaths.contains(assetPath)) {
+            return AssetHandle<Type>{ _loadedPaths.at(assetPath) };
         }
         
         // Load asset from typed asset loader
@@ -60,8 +66,8 @@ namespace Bonsai
         }
 
         // Insert new asset into asset storage and cache asset path
-        AssetId const assetId = InsertAsset(path, std::move(asset));
-        _loadedPaths.insert_or_assign(path, assetId);
+        AssetId const assetId = InsertAsset(assetPath, std::move(asset));
+        _loadedPaths.insert_or_assign(assetPath, assetId);
         return AssetHandle<Type>{ assetId };
     }
 

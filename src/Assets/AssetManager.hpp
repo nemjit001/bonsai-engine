@@ -4,6 +4,7 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <Core/Filesystem.hpp>
@@ -122,19 +123,19 @@ namespace Bonsai
         /// @param path Optional path to the asset.
         /// @param asset Asset to insert.
         /// @return The assigned asset id in the storage,
-        AssetId InsertAsset(std::optional<Filesystem::Path> const& path, std::unique_ptr<TypeErasedAsset>&& asset);
+        AssetId InsertAsset(std::optional<std::string> const& path, std::unique_ptr<TypeErasedAsset>&& asset);
 
     private:
         /// @brief Asset manager entry.
         struct Entry
         {
             uint32_t generation = 0;
-            std::optional<Filesystem::Path> path = {};
+            std::optional<std::string> path = {};
             std::unique_ptr<TypeErasedAsset> asset = nullptr;
         };
 
         std::unordered_map<TypeId, std::unique_ptr<TypeErasedAssetLoader>> _loaders;
-        std::unordered_map<Filesystem::Path, AssetId> _loadedPaths;
+        std::unordered_map<std::string, AssetId> _loadedPaths;
         std::vector<std::optional<Entry>> _assets;
     };
 } // namespace Bonsai
