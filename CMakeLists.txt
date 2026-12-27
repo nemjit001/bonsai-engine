@@ -145,6 +145,8 @@ target_sources(BonsaiEngineLib
         src/Assets/AssetManager.hpp
         src/Assets/AssetManager.inl
         src/Assets/Mesh.hpp
+        src/Assets/Texture.hpp
+        src/Assets/Loaders/TextureLoader.hpp
         src/Assets/Loaders/WavefrontMeshLoader.hpp
         src/Platform/PlatformManager.hpp
         src/Scene/Scene.hpp
@@ -157,6 +159,8 @@ target_sources(BonsaiEngineLib
         src/Application/AppEventQueue.cpp
         src/Assets/AssetManager.cpp
         src/Assets/Mesh.cpp
+        src/Assets/Texture.cpp
+        src/Assets/Loaders/TextureLoader.cpp
         src/Assets/Loaders/WavefrontMeshLoader.cpp
         src/Platform/PlatformManager.cpp
         src/Scene/Scene.cpp

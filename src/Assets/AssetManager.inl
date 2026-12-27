@@ -7,6 +7,14 @@
 namespace Bonsai
 {
     template<typename Type>
+    void AssetManager::RegisterLoader(std::unique_ptr<AssetLoader<Type>>&& loader)
+    {
+        // Insert the loader for the asset type
+        TypeId const typeId = loader->GetAssetTypeId();
+        _loaders.insert_or_assign(typeId, std::move(loader));
+    }
+
+    template<typename Type>
     std::unique_ptr<Type> AssetLoader<Type>::Load(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const
     {
         auto asset = LoadTypeErased(path, subresource);
@@ -34,7 +42,9 @@ namespace Bonsai
 
         // Check if a loader exists for this asset type
         TypeId const typeId = std::type_index(typeid(Type));
-        if (!_loaders.contains(typeId)) {
+        Filesystem::Path const fileExtension = path.extension();
+        AssetLoader<Type> const* loader = static_cast<AssetLoader<Type> const*>(GetLoaderByTypeIdAndExtension(typeId, fileExtension.string()));
+        if (!loader) {
             return {};
         }
 
@@ -44,7 +54,6 @@ namespace Bonsai
         }
         
         // Load asset from typed asset loader
-        AssetLoader<Type> const* loader = static_cast<AssetLoader<Type>*>(_loaders.at(typeId).get());
         std::unique_ptr<Type> asset = loader->Load(path, subresource);
         if (!asset) {
             return {};

@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 #include "Assets/AssetManager.hpp"
 #include "Assets/Mesh.hpp"
+#include "Assets/Texture.hpp"
 
 class MockAsset : public Bonsai::Asset<MockAsset>{};
 
@@ -61,6 +62,34 @@ TEST_F(AssetManagerTests, TestLoadBadMeshSubresource)
     std::optional<Bonsai::AssetHandle<Bonsai::Mesh>> const asset = _assetManager->Load<Bonsai::Mesh>(
         Bonsai::Filesystem::GetResourcePath("resources/assets/cube.obj"),
         std::nullopt
+    );
+    EXPECT_FALSE(asset.has_value());
+}
+
+TEST_F(AssetManagerTests, TestLoadTextureAsset)
+{
+    std::optional<Bonsai::AssetHandle<Bonsai::Texture>> const asset = _assetManager->Load<Bonsai::Texture>(
+        Bonsai::Filesystem::GetResourcePath("resources/assets/awesomeface.png")
+    );
+    EXPECT_TRUE(asset.has_value());
+
+    Bonsai::Texture const* texture = _assetManager->Get(*asset);
+    EXPECT_EQ(texture->GetWidth(), 512);
+    EXPECT_EQ(texture->GetHeight(), 512);
+    EXPECT_EQ(texture->GetComponents(), 4);
+    EXPECT_EQ(texture->GetMipLevels(), 1);
+    EXPECT_EQ(texture->GetSupportedMipLevels(), 10);
+    EXPECT_EQ(texture->GetColorSpace(), Bonsai::TextureColorSpace::sRGB);
+
+    size_t dataSize = 0;
+    EXPECT_NE(texture->GetData(dataSize), nullptr);
+    EXPECT_NE(dataSize, 0);
+}
+
+TEST_F(AssetManagerTests, TestLoadBadTextureAsset)
+{
+    std::optional<Bonsai::AssetHandle<Bonsai::Texture>> const asset = _assetManager->Load<Bonsai::Texture>(
+        Bonsai::Filesystem::GetResourcePath("resources/assets/DOES_NOT_EXIST.png")
     );
     EXPECT_FALSE(asset.has_value());
 }

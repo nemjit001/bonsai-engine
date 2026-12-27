@@ -41,6 +41,12 @@ namespace Bonsai
     public:
         virtual ~TypeErasedAssetLoader() = default;
 
+        /// @brief Load a type erased asset from a file path.
+        /// @param path Path to load asset from.
+        /// @param subresource Asset subresource to load.
+        /// @return The type erased asset.
+        virtual std::unique_ptr<TypeErasedAsset> LoadTypeErased(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const = 0;
+
         /// @brief Get a list of supported file extensions of this asset laoder.
         /// @param outCount Output number of elements in the extensions array.
         /// @return The list of supported file extensions.
@@ -49,13 +55,6 @@ namespace Bonsai
         /// @brief Get the type id for the asset type loaded by this asset loader.
         /// @return The asset type id.
         virtual TypeId GetAssetTypeId() const = 0;
-
-    protected:
-        /// @brief Load a type erased asset from a file path.
-        /// @param path Path to load asset from.
-        /// @param subresource Asset subresource to load.
-        /// @return The type erased asset.
-        virtual std::unique_ptr<TypeErasedAsset> LoadTypeErased(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const = 0;
     };
 
     /// @brief The templated AssetLoader class provides asset loading for typed assets.
@@ -91,7 +90,8 @@ namespace Bonsai
 
         /// @brief Register an asset loader with the asset manager.
         /// @param loader Asset loader to register.
-        void RegisterLoader(std::unique_ptr<TypeErasedAssetLoader>&& loader);
+        template<typename Type>
+        void RegisterLoader(std::unique_ptr<AssetLoader<Type>>&& loader);
 
         /// @brief Load an asset from a file path.
         /// @param path Path to load the asset from.
@@ -112,6 +112,12 @@ namespace Bonsai
         Type* Get(AssetHandle<Type> const& handle) const;
 
     private:
+        /// @brief Get an asset loader by its asset type id and a required extension.
+        /// @param typeId Type id for the asset to load.
+        /// @param extension Extension of the asset path.
+        /// @return An asset loader, or nullptr if no supported loaders are available.
+        TypeErasedAssetLoader const* GetLoaderByTypeIdAndExtension(TypeId const& typeId, std::string_view const& extension) const;
+
         /// @brief Insert an asset in the internal asset storage.
         /// @param path Optional path to the asset.
         /// @param asset Asset to insert.

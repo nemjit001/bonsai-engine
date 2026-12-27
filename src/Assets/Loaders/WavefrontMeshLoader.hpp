@@ -14,10 +14,9 @@ namespace Bonsai
     class WavefrontMeshLoader final : public AssetLoader<Mesh>
     {
     public:
-        std::string_view const* GetSupportedExtensions(size_t& outCount) const override final;
-
-    protected:
         std::unique_ptr<TypeErasedAsset> LoadTypeErased(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const override final;
+
+        std::string_view const* GetSupportedExtensions(size_t& outCount) const override final;
 
     private:
         static constexpr std::array SupportedExtensions = {

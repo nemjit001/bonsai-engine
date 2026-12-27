@@ -1,6 +1,7 @@
 #include "AssetManager.hpp"
 
 #include <Core/Logger.hpp>
+#include "Assets/Loaders/TextureLoader.hpp"
 #include "Assets/Loaders/WavefrontMeshLoader.hpp"
 
 namespace Bonsai
@@ -21,17 +22,38 @@ namespace Bonsai
         auto* assetManager = new AssetManager();
 
         // Register default asset loaders
-        assetManager->RegisterLoader(std::make_unique<WavefrontMeshLoader>());
+        assetManager->RegisterLoader<Mesh>(std::make_unique<WavefrontMeshLoader>());
+        assetManager->RegisterLoader<Texture>(std::make_unique<TextureLoader>());
 
         BONSAI_LOG_TRACE("Initialized AssetManager");
         return assetManager;
     }
-
-    void AssetManager::RegisterLoader(std::unique_ptr<TypeErasedAssetLoader>&& loader)
+    
+    TypeErasedAssetLoader const* AssetManager::GetLoaderByTypeIdAndExtension(TypeId const& typeId, std::string_view const& extension) const
     {
-        // Insert the loader for the asset type
-        TypeId const typeId = loader->GetAssetTypeId();
-        _loaders.insert_or_assign(typeId, std::move(loader));
+        // Check if a loader exists for this type id
+        if (!_loaders.contains(typeId)) {
+            return {};
+        }
+
+        // Get the registered loader
+        auto const* loader = _loaders.at(typeId).get();
+
+        // Check if the registered loader supports the file extension
+        size_t supportedExtensionCount = 0;
+        auto const* supportedExtensions = loader->GetSupportedExtensions(supportedExtensionCount);
+        std::vector<std::string_view> const extensions(supportedExtensions, supportedExtensions + supportedExtensionCount);
+        auto const iter = std::find_if(extensions.begin(), extensions.end(), [&extension](std::string_view const& supported) {
+            return supported == extension;
+        });
+
+        // Failed to find extension in supported extensions
+        if (iter == extensions.end()) {
+            return nullptr;
+        }
+
+        // Loader supports extensions
+        return loader;
     }
 
     AssetId AssetManager::InsertAsset(std::optional<Filesystem::Path> const& path, std::unique_ptr<TypeErasedAsset>&& asset)
