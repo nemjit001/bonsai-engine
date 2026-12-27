@@ -16,7 +16,8 @@ namespace Bonsai
 
     std::unique_ptr<TypeErasedAsset> WavefrontMeshLoader::LoadTypeErased(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const
     {
-        BONSAI_LOG_TRACE("Loading wavefront file: {}", path.string());
+        BONSAI_LOG_TRACE("Loading wavefront file: \"{}\"", path.string());
+
         // Check if a valid subresource was provided
         if (!subresource.has_value())
         {
@@ -55,7 +56,7 @@ namespace Bonsai
 
         if (shape == shapes.end())
         {
-            BONSAI_LOG_ERROR("Failed to find target subresource {} in {}", subresource.value(), path.string());
+            BONSAI_LOG_ERROR("Failed to find target subresource \"{}\" in \"{}\"", subresource.value(), path.string());
             return {};
         }
 
@@ -95,7 +96,7 @@ namespace Bonsai
             baseIndex += faceVertices;
         }
 
-        BONSAI_LOG_TRACE("Finished loading mesh shape {} from wavefront file", *subresource, path.string());
+        BONSAI_LOG_TRACE("Finished loading mesh shape \"{}\" from wavefront file", *subresource);
         return std::make_unique<Mesh>(vertices, indices);
     }
 } // namespace Bonsai

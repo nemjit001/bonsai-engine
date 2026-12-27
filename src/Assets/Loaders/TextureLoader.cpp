@@ -1,19 +1,25 @@
 #include "TextureLoader.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
+
+#include <Core/Logger.hpp>
 #include <stb_image.h>
 
 namespace Bonsai
 {
     std::unique_ptr<TypeErasedAsset> TextureLoader::LoadTypeErased(Filesystem::Path const& path, [[maybe_unused]] std::optional<std::string_view> const& subresource) const
     {
+        BONSAI_LOG_TRACE("Loading texture file: \"{}\"", path.string());
+
         // Read LDR image file
         int width = 0;
         int height = 0;
         int components = 0;
         std::string const pathString = path.string();
         stbi_uc* buffer = stbi_load(pathString.c_str(), &width, &height, &components, 0);
-        if (!buffer) {
+        if (!buffer)
+        {
+            BONSAI_LOG_ERROR("Could not load texture file \"{}\"", path.string());
             return {};
         }
 
@@ -27,6 +33,7 @@ namespace Bonsai
         stbi_image_free(buffer);
 
         // Create texture
+        BONSAI_LOG_TRACE("Finished loading texture file");
         return std::make_unique<Texture>(
             static_cast<uint32_t>(width),
             static_cast<uint32_t>(height),
