@@ -29,7 +29,7 @@ namespace Bonsai
         SDL_Quit();
     }
     
-    PlatformManager* PlatformManager::Create(AppEventQueue* eventQueue, PlatformInitInfo const& initInfo)
+    std::unique_ptr<PlatformManager> PlatformManager::Create(AppEventQueue* eventQueue, PlatformInitInfo const& initInfo)
     {
         BONSAI_LOG_TRACE("Initializing PlatformManager");
 
@@ -70,8 +70,8 @@ namespace Bonsai
         impl->eventQueue = eventQueue;
         impl->primaryWindow = primaryWindow;
 
-        auto platformManager = new PlatformManager(std::move(impl));
-        eventQueue->RegisterSubsystem(platformManager);
+        auto platformManager = std::unique_ptr<PlatformManager>(new PlatformManager(std::move(impl)));
+        eventQueue->RegisterSubsystem(platformManager.get());
 
         BONSAI_LOG_TRACE("Initialized PlatformManager");
         return platformManager;

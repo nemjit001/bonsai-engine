@@ -36,7 +36,7 @@ namespace Bonsai
 
         /// @brief Create a SystemScheduler.
         /// @return The new SystemScheduler.
-        static SystemScheduler* Create();
+        [[nodiscard]] static std::unique_ptr<SystemScheduler> Create();
 
         /// @brief Add a system to the scheduler.
         /// @param priority System tick priority.

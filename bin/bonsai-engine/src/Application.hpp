@@ -2,6 +2,8 @@
 #ifndef BONSAI_APPLICATION_HPP
 #define BONSAI_APPLICATION_HPP
 
+#include <memory>
+
 namespace Bonsai
 {
     class AppEventQueue;
@@ -20,13 +22,17 @@ namespace Bonsai
     /// @brief The Application class manages the application lifecyle.
     class Application
     {
+    public:
+        Application();
+        ~Application();
+
+        Application(Application const&) = delete;
+        Application& operator=(Application const&) = delete;
+
     private:
         /// @brief Initialize the application.
         /// @return `true` on success.
         bool Init();
-
-        /// @brief Shut down the application.
-        void Shutdown();
 
         /// @brief Tick the application state.
         /// @param deltaTime Time delta between ticks in seconds.
@@ -39,11 +45,11 @@ namespace Bonsai
         AppResult Run();
 
     private:
-        AppEventQueue* _eventQueue = nullptr;
-        PlatformManager* _platformManager = nullptr;
-        AssetManager* _assetManager = nullptr;
-        SceneManager* _sceneManager = nullptr;
-        SystemScheduler* _systemScheduler = nullptr;
+        std::unique_ptr<AppEventQueue> _eventQueue = nullptr;
+        std::unique_ptr<PlatformManager> _platformManager = nullptr;
+        std::unique_ptr<AssetManager> _assetManager = nullptr;
+        std::unique_ptr<SceneManager> _sceneManager = nullptr;
+        std::unique_ptr<SystemScheduler> _systemScheduler = nullptr;
     };
 } // namespace Bonsai
 

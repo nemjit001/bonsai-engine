@@ -2,6 +2,7 @@
 #ifndef BONSAI_APP_EVENT_QUEUE_HPP
 #define BONSAI_APP_EVENT_QUEUE_HPP
 
+#include <memory>
 #include <vector>
 #include "AppSubsystem.hpp"
 
@@ -18,7 +19,7 @@ namespace Bonsai
 
         /// @brief Create an AppEventQueue.
         /// @return The new AppEventQueue.
-        static AppEventQueue* Create();
+        [[nodiscard]] static std::unique_ptr<AppEventQueue> Create();
 
         void ProcessEvent(AppEvent const& event) override;
 

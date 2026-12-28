@@ -20,11 +20,11 @@ public:
 
     virtual void TearDown() override
     {
-        delete _scheduler;
+        _scheduler.reset();
     }
 
 protected:
-    Bonsai::SystemScheduler* _scheduler = nullptr;
+    std::unique_ptr<Bonsai::SystemScheduler> _scheduler = nullptr;
 };
 
 TEST_F(SystemSchedulerTests, TestScheduleSystem)

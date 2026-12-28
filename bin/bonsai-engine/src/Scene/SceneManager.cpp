@@ -17,9 +17,9 @@ namespace Bonsai
         _scene->Clear();
     }
 
-    SceneManager* SceneManager::Create()
+    std::unique_ptr<SceneManager> SceneManager::Create()
     {
         BONSAI_LOG_TRACE("Initialized SceneManager");
-        return new SceneManager(std::make_unique<Scene>());
+        return std::unique_ptr<SceneManager>(new SceneManager(std::make_unique<Scene>()));
     }
 } // namespace Bonsai

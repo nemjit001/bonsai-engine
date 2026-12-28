@@ -17,11 +17,11 @@ public:
 
     virtual void TearDown() override
     {
-        delete _assetManager;
+        _assetManager.reset();
     }
 
 protected:
-    Bonsai::AssetManager* _assetManager = nullptr;
+    std::unique_ptr<Bonsai::AssetManager> _assetManager = nullptr;
 };
 
 TEST_F(AssetManagerTests, TestInsertAsset)
