@@ -4,12 +4,12 @@
 
 namespace Bonsai
 {
-    AppEventQueue* AppEventQueue::Create()
+    std::unique_ptr<AppEventQueue> AppEventQueue::Create()
     {
         BONSAI_LOG_TRACE("Initializing AppEventQueue");
 
-        auto eventQueue = new AppEventQueue();
-        eventQueue->RegisterSubsystem(eventQueue); // Register ourselves :)
+        auto eventQueue = std::unique_ptr<AppEventQueue>(new AppEventQueue());
+        eventQueue->RegisterSubsystem(eventQueue.get()); // Register ourselves :)
 
         BONSAI_LOG_TRACE("Initialized AppEventQueue");
         return eventQueue;

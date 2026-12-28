@@ -88,7 +88,7 @@ namespace Bonsai
 
         /// @brief Create a AssetManager.
         /// @return The new AssetManager;
-        static AssetManager* Create();
+        [[nodiscard]] static std::unique_ptr<AssetManager> Create();
 
         /// @brief Register an asset loader with the asset manager.
         /// @param loader Asset loader to register.

@@ -41,7 +41,7 @@ namespace Bonsai
         /// @param eventQueue Event queue to use for application event publishing.
         /// @param initInfo Initialization info for the platform manager.
         /// @return The new platform manager.
-        static PlatformManager* Create(AppEventQueue* eventQueue, PlatformInitInfo const& initInfo);
+        [[nodiscard]] static std::unique_ptr<PlatformManager> Create(AppEventQueue* eventQueue, PlatformInitInfo const& initInfo);
 
         /// @brief Pump the platform message loop.
         void PumpMessages();

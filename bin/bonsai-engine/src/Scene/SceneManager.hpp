@@ -18,7 +18,7 @@ namespace Bonsai
 
         /// @brief Create a SceneManager.
         /// @return The new SceneManager.
-        static SceneManager* Create();
+        [[nodiscard]] static std::unique_ptr<SceneManager> Create();
 
         /// @brief Get the active scene.
         /// @return The active scene.

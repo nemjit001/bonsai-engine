@@ -16,10 +16,10 @@ namespace Bonsai
         BONSAI_LOG_TRACE("Shutting down AssetManager");
     }
 
-    AssetManager* AssetManager::Create()
+    std::unique_ptr<AssetManager> AssetManager::Create()
     {
         BONSAI_LOG_TRACE("Initializing AssetManager");
-        auto* assetManager = new AssetManager();
+        auto assetManager = std::unique_ptr<AssetManager>(new AssetManager());
 
         // Register default asset loaders
         assetManager->RegisterLoader<Mesh>(std::make_unique<WavefrontMeshLoader>());

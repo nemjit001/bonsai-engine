@@ -16,10 +16,10 @@ namespace Bonsai
         BONSAI_LOG_TRACE("Shutting down SystemScheduler");
     }
 
-    SystemScheduler* SystemScheduler::Create()
+    std::unique_ptr<SystemScheduler> SystemScheduler::Create()
     {
         BONSAI_LOG_TRACE("Initialized SystemScheduler");
-        return new SystemScheduler();
+        return std::unique_ptr<SystemScheduler>(new SystemScheduler());
     }
 
     void SystemScheduler::AddSystem(TickPriority const& priority, SystemHandle&& system)

@@ -15,6 +15,9 @@ namespace Bonsai
     /// @brief Hang time in seconds after which the application is assumed to have encountered a hang.
     static constexpr double ApplicationHangTime = 2.0;
 
+    Application::Application() = default;
+    Application::~Application() = default;
+
     bool Application::Init()
     {
         // Initialize default logger
@@ -38,7 +41,7 @@ namespace Bonsai
             true,
         };
 
-        _platformManager = PlatformManager::Create(_eventQueue, platformInitInfo);
+        _platformManager = PlatformManager::Create(_eventQueue.get(), platformInitInfo);
         if (!_platformManager)
         {
             BONSAI_LOG_ERROR("Failed to initialize PlatformManager");
@@ -74,18 +77,6 @@ namespace Bonsai
         return true;
     }
 
-    void Application::Shutdown()
-    {
-        BONSAI_LOG_INFO("Shutting down Bonsai...");
-        delete _systemScheduler;
-        delete _sceneManager;
-        delete _assetManager;
-        delete _platformManager;
-        delete _eventQueue;
-
-        BONSAI_LOG_INFO("Shutdown complete, goodbye!");
-    }
-
     bool Application::Tick(double deltaTime)
     {
         // Process application & platform events
@@ -107,7 +98,6 @@ namespace Bonsai
         if (!Init())
         {
             BONSAI_LOG_CRITICAL("Failed to initialize Bonsai");
-            Shutdown();
             return AppResult_BadInit;
         }
 
@@ -132,8 +122,8 @@ namespace Bonsai
             }
         }
 
-        // Shut down application
-        Shutdown();
+        // Finished main loop
+        BONSAI_LOG_INFO("Shutting down Bonsai, goodbye!");
         return AppResult_Ok;
     }
 } // namespace Bonsai
