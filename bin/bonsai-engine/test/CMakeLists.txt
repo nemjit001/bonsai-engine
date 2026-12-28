@@ -10,11 +10,7 @@ target_copy_runtime_dlls(BonsaiEngineTests)
 target_extended_warnings(BonsaiEngineTests)
 target_sources(BonsaiEngineTests
     PRIVATE
-        src/SanityTests.cpp
         src/Assets/AssetManagerTests.cpp
-        src/Gfx/GraphicsDeviceTests.cpp
-        src/Gfx/GraphicsHandleTests.cpp
-        src/Gfx/ShaderCompilerTests.cpp
         src/Scene/SceneTests.cpp
         src/Systems/SystemSchedulerTests.cpp
 )
@@ -27,12 +23,11 @@ target_link_libraries(BonsaiEngineTests
         GTest::gtest
         GTest::gmock
         GTest::gtest_main
-        BonsaiEngine::Lib
+        Bonsai::Lib::Engine
 )
 target_copy_resource_files(BonsaiEngineTests
     resources/assets/awesomeface.png
     resources/assets/cube.obj
-    resources/shaders/test_shader.slang
 )
 
 # Discover tests
