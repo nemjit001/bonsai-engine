@@ -144,6 +144,7 @@ target_sources(BonsaiEngineLib
         src/Assets/Asset.hpp
         src/Assets/AssetManager.hpp
         src/Assets/AssetManager.inl
+        src/Assets/Material.hpp
         src/Assets/Mesh.hpp
         src/Assets/Texture.hpp
         src/Assets/Loaders/TextureLoader.hpp
@@ -158,6 +159,7 @@ target_sources(BonsaiEngineLib
         src/Application.cpp
         src/Application/AppEventQueue.cpp
         src/Assets/AssetManager.cpp
+        src/Assets/Material.cpp
         src/Assets/Mesh.cpp
         src/Assets/Texture.cpp
         src/Assets/Loaders/TextureLoader.cpp
