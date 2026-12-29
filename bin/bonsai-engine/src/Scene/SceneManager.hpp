@@ -8,6 +8,7 @@
 
 namespace Bonsai
 {
+    /// @brief The SceneManager provides scene tracking for Bonsai.
     class SceneManager : public AppSubsystem
     {
     private:

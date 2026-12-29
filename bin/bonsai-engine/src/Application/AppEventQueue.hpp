@@ -32,8 +32,8 @@ namespace Bonsai
         void PushEvent(AppEvent const& event);
 
         /// @brief Check if a quit event was received.
-        /// @return 
-        bool ReceivedQuitEvent() const;
+        /// @return `true` if a quit event was received.
+        [[nodiscard]] bool ReceivedQuitEvent() const;
         
         /// @brief Process and publish all queued events, draining the event queue.
         void ProcessQueuedEvents();
