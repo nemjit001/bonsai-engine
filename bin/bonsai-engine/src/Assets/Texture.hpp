@@ -16,7 +16,7 @@ namespace Bonsai
     };
 
     /// @brief The Texture class represents a host-side Bonsai texture asset.
-    class Texture : public Asset<Texture>
+    class Texture final : public Asset<Texture>
     {
     public:
         Texture(

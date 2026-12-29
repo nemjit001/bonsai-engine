@@ -2,7 +2,6 @@
 #ifndef BONSAI_SCENE_HPP
 #define BONSAI_SCENE_HPP
 
-#include <functional>
 #include <entt/entt.hpp>
 
 #define BONSAI_COMPONENT_TAG(TagName)  struct TagName { int8_t __dummy; };

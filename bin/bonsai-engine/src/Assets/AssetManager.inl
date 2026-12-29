@@ -15,9 +15,13 @@ namespace Bonsai
     }
 
     template<typename Type>
-    std::unique_ptr<Type> AssetLoader<Type>::Load(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const
+    std::unique_ptr<Type> AssetLoader<Type>::Load(
+        AssetLoadContext const& loadContext,
+        Filesystem::Path const& path,
+        std::optional<std::string_view> const& subresource
+    ) const
     {
-        auto asset = LoadTypeErased(path, subresource);
+        auto asset = LoadTypeErased(loadContext, path, subresource);
         if (asset == nullptr) {
             return nullptr;
         }
@@ -60,7 +64,12 @@ namespace Bonsai
         }
         
         // Load asset from typed asset loader
-        std::unique_ptr<Type> asset = loader->Load(path, subresource);
+        AssetLoadContext const loadContext {
+            this, /* assetManager */
+            path.parent_path(), /* basePath */
+        };
+
+        std::unique_ptr<Type> asset = loader->Load(loadContext, path, subresource);
         if (!asset) {
             return {};
         }

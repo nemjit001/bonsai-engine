@@ -3,6 +3,7 @@
 #include <Core/Logger.hpp>
 #include "Assets/Loaders/TextureLoader.hpp"
 #include "Assets/Loaders/WavefrontMeshLoader.hpp"
+#include "Assets/Loaders/WavefrontModelLoader.hpp"
 
 namespace Bonsai
 {
@@ -23,6 +24,7 @@ namespace Bonsai
 
         // Register default asset loaders
         assetManager->RegisterLoader<Mesh>(std::make_unique<WavefrontMeshLoader>());
+        assetManager->RegisterLoader<Model>(std::make_unique<WavefrontModelLoader>());
         assetManager->RegisterLoader<Texture>(std::make_unique<TextureLoader>());
 
         BONSAI_LOG_TRACE("Initialized AssetManager");

@@ -37,6 +37,13 @@ namespace Bonsai
         AssetId _id = {};
     };
 
+    /// @brief The AssetLoadContext is used for loading asset dependencies during asset loading.
+    struct AssetLoadContext
+    {
+        class AssetManager* assetManager;   //< asset manager used to load asset
+        Filesystem::Path basePath;          //< base path of first loaded asset
+    };
+
     /// @brief The TypeErasedAssetLoader interface provides asset loading behaviour for asset files.
     class TypeErasedAssetLoader
     {
@@ -44,12 +51,17 @@ namespace Bonsai
         virtual ~TypeErasedAssetLoader() = default;
 
         /// @brief Load a type erased asset from a file path.
+        /// @param loadContext Asset load context for loading asset dependencies.
         /// @param path Path to load asset from.
         /// @param subresource Asset subresource to load.
         /// @return The type erased asset.
-        virtual std::unique_ptr<TypeErasedAsset> LoadTypeErased(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const = 0;
+        virtual std::unique_ptr<TypeErasedAsset> LoadTypeErased(
+            AssetLoadContext const& loadContext,
+            Filesystem::Path const& path,
+            std::optional<std::string_view> const& subresource
+        ) const = 0;
 
-        /// @brief Get a list of supported file extensions of this asset laoder.
+        /// @brief Get a list of supported file extensions of this asset loader.
         /// @param outCount Output number of elements in the extensions array.
         /// @return The list of supported file extensions.
         virtual std::string_view const* GetSupportedExtensions(size_t& outCount) const = 0;
@@ -69,10 +81,15 @@ namespace Bonsai
         using AssetType = Type;
 
         /// @brief Load an asset from a file path.
+        /// @param loadContext Asset load context for loading asset dependencies.
         /// @param path Path to load the asset from.
         /// @param subresource Asset subresource to load.
         /// @return The loaded asset.
-        std::unique_ptr<AssetType> Load(Filesystem::Path const& path, std::optional<std::string_view> const& subresource) const;
+        std::unique_ptr<AssetType> Load(
+            AssetLoadContext const& loadContext,
+            Filesystem::Path const& path,
+            std::optional<std::string_view> const& subresource
+        ) const;
 
         TypeId GetAssetTypeId() const override final;
     };

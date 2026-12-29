@@ -8,7 +8,11 @@
 
 namespace Bonsai
 {
-    std::unique_ptr<TypeErasedAsset> TextureLoader::LoadTypeErased(Filesystem::Path const& path, [[maybe_unused]] std::optional<std::string_view> const& subresource) const
+    std::unique_ptr<TypeErasedAsset> TextureLoader::LoadTypeErased(
+        [[maybe_unused]] AssetLoadContext const& loadContext,
+        Filesystem::Path const& path,
+        [[maybe_unused]] std::optional<std::string_view> const& subresource
+    ) const
     {
         BONSAI_LOG_TRACE("Loading texture file: \"{}\"", path.string());
 
