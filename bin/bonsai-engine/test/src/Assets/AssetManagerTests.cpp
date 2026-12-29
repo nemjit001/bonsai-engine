@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 #include "Assets/AssetManager.hpp"
 #include "Assets/Mesh.hpp"
+#include "Assets/Model.hpp"
 #include "Assets/Texture.hpp"
 
 class MockAsset : public Bonsai::Asset<MockAsset>{};
@@ -28,6 +29,36 @@ TEST_F(AssetManagerTests, TestInsertAsset)
 {
     Bonsai::AssetHandle<MockAsset> const asset = _assetManager->Insert<MockAsset>();
     EXPECT_NE(_assetManager->Get(asset), nullptr);
+}
+
+TEST_F(AssetManagerTests, TestLoadModelAsset)
+{
+    std::optional<Bonsai::AssetHandle<Bonsai::Model>> const asset = _assetManager->Load<Bonsai::Model>(
+        Bonsai::Filesystem::GetResourcePath("resources/assets/cube.obj")
+    );
+    EXPECT_TRUE(asset.has_value());
+
+    Bonsai::Model const* model = _assetManager->Get(*asset);
+
+    size_t meshCount = 0;
+    EXPECT_NE(model->GetMeshes(meshCount), nullptr);
+    EXPECT_EQ(meshCount, 1);
+
+    size_t materialCount = 0;
+    EXPECT_EQ(model->GetMaterials(materialCount), nullptr);
+    EXPECT_EQ(materialCount, 0);
+
+    size_t shapeCount = 0;
+    EXPECT_NE(model->GetShapes(shapeCount), nullptr);
+    EXPECT_EQ(shapeCount, 1);
+}
+
+TEST_F(AssetManagerTests, TestLoadBadModelAsset)
+{
+    std::optional<Bonsai::AssetHandle<Bonsai::Model>> const asset = _assetManager->Load<Bonsai::Model>(
+        Bonsai::Filesystem::GetResourcePath("resources/assets/DOES_NOT_EXIST.obj")
+    );
+    EXPECT_FALSE(asset.has_value());
 }
 
 TEST_F(AssetManagerTests, TestLoadMeshAsset)

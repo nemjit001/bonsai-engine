@@ -16,8 +16,8 @@ namespace Bonsai
         TypeErasedAsset() = default;
         virtual ~TypeErasedAsset() = default;
 
-        TypeErasedAsset(TypeErasedAsset const&) = delete;
-        TypeErasedAsset& operator=(TypeErasedAsset const&) = delete;
+        TypeErasedAsset(TypeErasedAsset const&) = default;
+        TypeErasedAsset& operator=(TypeErasedAsset const&) = default;
 
         /// @brief Get the asset type id.
         /// @return The asset type id.

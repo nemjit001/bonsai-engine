@@ -29,9 +29,8 @@ target_sources(BonsaiEngineLib
         src/Assets/AssetManager.inl
         src/Assets/Material.hpp
         src/Assets/Mesh.hpp
+        src/Assets/Model.hpp
         src/Assets/Texture.hpp
-        src/Assets/Loaders/TextureLoader.hpp
-        src/Assets/Loaders/WavefrontMeshLoader.hpp
         src/Platform/PlatformManager.hpp
         src/Scene/Scene.hpp
         src/Scene/Scene.inl
@@ -44,9 +43,14 @@ target_sources(BonsaiEngineLib
         src/Assets/AssetManager.cpp
         src/Assets/Material.cpp
         src/Assets/Mesh.cpp
+        src/Assets/Model.cpp
         src/Assets/Texture.cpp
         src/Assets/Loaders/TextureLoader.cpp
+        src/Assets/Loaders/TextureLoader.hpp
         src/Assets/Loaders/WavefrontMeshLoader.cpp
+        src/Assets/Loaders/WavefrontMeshLoader.hpp
+        src/Assets/Loaders/WavefrontModelLoader.cpp
+        src/Assets/Loaders/WavefrontModelLoader.hpp
         src/Platform/PlatformManager.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp

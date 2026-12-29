@@ -6,6 +6,7 @@
 
 namespace Bonsai::Filesystem
 {
+    using namespace std::filesystem;
     using Path = std::filesystem::path;
 
     /// @brief Get the running program location in the filesystem.
