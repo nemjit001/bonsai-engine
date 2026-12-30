@@ -31,10 +31,18 @@ target_sources(BonsaiEngineLib
         src/Assets/Mesh.hpp
         src/Assets/Model.hpp
         src/Assets/Texture.hpp
+        src/Components/CameraComponent.hpp
+        src/Components/MaterialComponent.hpp
+        src/Components/MeshComponent.hpp
+        src/Components/NameComponent.hpp
+        src/Components/ParentComponent.hpp
+        src/Components/TransformComponent.hpp
         src/Platform/PlatformManager.hpp
+        src/Scene/Camera.hpp
         src/Scene/Scene.hpp
         src/Scene/Scene.inl
         src/Scene/SceneManager.hpp
+        src/Scene/Transform.hpp
         src/Systems/System.hpp
         src/Systems/SystemScheduler.hpp
     PRIVATE
@@ -52,8 +60,10 @@ target_sources(BonsaiEngineLib
         src/Assets/Loaders/WavefrontModelLoader.cpp
         src/Assets/Loaders/WavefrontModelLoader.hpp
         src/Platform/PlatformManager.cpp
+        src/Scene/Camera.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp
+        src/Scene/Transform.cpp
         src/Systems/SystemScheduler.cpp
 )
 target_compile_features(BonsaiEngineLib
