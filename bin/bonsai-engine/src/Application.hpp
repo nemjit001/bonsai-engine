@@ -9,6 +9,7 @@ namespace Bonsai
     class AppEventQueue;
     class AssetManager;
     class PlatformManager;
+    class RenderManager;
     class SceneManager;
     class SystemScheduler;
 
@@ -48,6 +49,7 @@ namespace Bonsai
         std::unique_ptr<AppEventQueue> _eventQueue = nullptr;
         std::unique_ptr<PlatformManager> _platformManager = nullptr;
         std::unique_ptr<AssetManager> _assetManager = nullptr;
+        std::unique_ptr<RenderManager> _renderManager = nullptr;
         std::unique_ptr<SceneManager> _sceneManager = nullptr;
         std::unique_ptr<SystemScheduler> _systemScheduler = nullptr;
     };

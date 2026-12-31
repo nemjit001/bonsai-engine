@@ -8,6 +8,47 @@
 
 namespace Bonsai
 {
+    /// @brief Convert a tiny obj material to a Bonsai material.
+    /// @param loadContext Asset load context.
+    /// @param inMaterial tinyobj Material to convert.
+    /// @return The equivalent Bonsai material.
+    static Material FromTinyObjMaterial(AssetLoadContext const& loadContext, tinyobj::material_t const& inMaterial)
+    {
+        // Get material params
+        glm::vec4 const albedo{ inMaterial.diffuse[0], inMaterial.diffuse[1], inMaterial.diffuse[2], inMaterial.dissolve };
+        float const metallic = inMaterial.metallic;
+        float const roughness = inMaterial.roughness;
+        float const alphaCutoff = 0.5F;
+        bool const useTransparency = inMaterial.dissolve < 1.0F;
+
+        // Load albedo map
+        std::optional<AssetHandle<Texture>> albedoMap = std::nullopt;
+        if (!inMaterial.diffuse_texname.empty())
+        {
+            Filesystem::Path const path = Filesystem::weakly_canonical(loadContext.basePath / inMaterial.diffuse_texname);
+            albedoMap = loadContext.assetManager->Load<Texture>(path);
+        }
+
+        // Load normal map
+        std::optional<AssetHandle<Texture>> normalMap = std::nullopt;
+        if (!inMaterial.normal_texname.empty())
+        {
+            Filesystem::Path const path = Filesystem::weakly_canonical(loadContext.basePath / inMaterial.normal_texname);
+            albedoMap = loadContext.assetManager->Load<Texture>(path);
+        }
+
+        // NOTE(nemjit001): Wavefront materials don't support packed metallic roughness PBR data, so loading is skipped.
+        return Material {
+            albedo,
+            metallic,
+            roughness,
+            alphaCutoff,
+            useTransparency,
+            albedoMap,
+            normalMap,
+        };
+    }
+
     std::unique_ptr<TypeErasedAsset> WavefrontModelLoader::LoadTypeErased(
         AssetLoadContext const& loadContext,
         Filesystem::Path const& path,
@@ -144,42 +185,5 @@ namespace Bonsai
     {
         outCount = SupportedExtensions.size();
         return SupportedExtensions.data();
-    }
-
-    Material WavefrontModelLoader::FromTinyObjMaterial(AssetLoadContext const& loadContext, tinyobj::material_t const& inMaterial)
-    {
-        // Get material params
-        glm::vec4 const albedo{ inMaterial.diffuse[0], inMaterial.diffuse[1], inMaterial.diffuse[2], inMaterial.dissolve };
-        float const metallic = inMaterial.metallic;
-        float const roughness = inMaterial.roughness;
-        float const alphaCutoff = 0.5F;
-        bool const useTransparency = inMaterial.dissolve < 1.0F;
-
-        // Load albedo map
-        std::optional<AssetHandle<Texture>> albedoMap = std::nullopt;
-        if (!inMaterial.diffuse_texname.empty())
-        {
-            Filesystem::Path const path = Filesystem::weakly_canonical(loadContext.basePath / inMaterial.diffuse_texname);
-            albedoMap = loadContext.assetManager->Load<Texture>(path);
-        }
-
-        // Load normal map
-        std::optional<AssetHandle<Texture>> normalMap = std::nullopt;
-        if (!inMaterial.normal_texname.empty())
-        {
-            Filesystem::Path const path = Filesystem::weakly_canonical(loadContext.basePath / inMaterial.normal_texname);
-            albedoMap = loadContext.assetManager->Load<Texture>(path);
-        }
-
-        // NOTE(nemjit001): Wavefront materials don't support packed metallic roughness PBR data, so loading is skipped.
-        return Material {
-            albedo,
-            metallic,
-            roughness,
-            alphaCutoff,
-            useTransparency,
-            albedoMap,
-            normalMap,
-        };
     }
 } // namespace Bonsai

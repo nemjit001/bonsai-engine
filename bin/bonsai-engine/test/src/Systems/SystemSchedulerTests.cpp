@@ -36,7 +36,7 @@ TEST_F(SystemSchedulerTests, TestScheduleSystem)
     _scheduler->AddSystem(Bonsai::TickPriority::Update, std::move(mockSystem));
 
     Bonsai::Scene scene{};
-    _scheduler->RunSystems(scene);
+    _scheduler->RunUpdateSystems(scene);
 }
 
 TEST_F(SystemSchedulerTests, TestScheduleMultipleSystems)
@@ -53,7 +53,8 @@ TEST_F(SystemSchedulerTests, TestScheduleMultipleSystems)
     _scheduler->AddSystem(Bonsai::TickPriority::Render, std::move(renderSystem));
 
     Bonsai::Scene scene{};
-    _scheduler->RunSystems(scene);
+    _scheduler->RunUpdateSystems(scene);
+    _scheduler->RunRenderSystems(scene);
 }
 
 TEST_F(SystemSchedulerTests, TestOneShotSystem)

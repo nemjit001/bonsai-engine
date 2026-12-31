@@ -12,6 +12,8 @@ namespace Bonsai
     public:
         virtual ~System() = default;
 
+        /// @brief Run the system on the given scene.
+        /// @param scene Scene to update using the system.
         virtual void Run(Scene& scene) = 0;
     };
 } // namespace Bonsai

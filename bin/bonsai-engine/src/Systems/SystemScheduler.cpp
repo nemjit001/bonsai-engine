@@ -37,13 +37,29 @@ namespace Bonsai
         _oneShotSystems.emplace_back(std::move(system));
     }
 
-    void SystemScheduler::RunSystems(Scene& scene) const
+    void SystemScheduler::RunUpdateSystems(Scene& scene) const
     {
         // Run all scheduled systems
         for (auto const& scheduled : _systems)
         {
             assert(scheduled.system != nullptr && "Scheduled system was null!");
-            scheduled.system->Run(scene);
+            if (scheduled.priority >= TickPriority::StartOfUpdateTicks
+                && scheduled.priority < TickPriority::StartOfRenderTicks) {
+                scheduled.system->Run(scene);
+            }
+        }
+    }
+
+    void SystemScheduler::RunRenderSystems(Scene& scene) const
+    {
+        // Run all scheduled systems
+        for (auto const& scheduled : _systems)
+        {
+            assert(scheduled.system != nullptr && "Scheduled system was null!");
+            if (scheduled.priority >= TickPriority::StartOfRenderTicks
+                && scheduled.priority < TickPriority::EndOfFrame) {
+                scheduled.system->Run(scene);
+            }
         }
     }
 

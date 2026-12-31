@@ -33,6 +33,9 @@ namespace Bonsai
         /// @return The asset id.
         [[nodiscard]] AssetId GetAssetId() const { return _id; }
 
+        bool operator==(AssetHandle const& rhs) const noexcept { return _id.id == rhs._id.id && _id.generation == rhs._id.generation; }
+        bool operator!=(AssetHandle const& rhs) const noexcept { return !(*this == rhs); }
+
     private:
         AssetId _id = {};
     };

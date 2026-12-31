@@ -13,13 +13,17 @@ namespace Bonsai
     /// @brief System tick priorities.
     enum class TickPriority : uint32_t
     {
-        PreUpdate   = 0x00001000,
-        Update      = 0x00002000,
-        PostUpdate  = 0x00003000,
-        Extract     = 0x00004000,
-        PreRender   = 0x00005000,
-        Render      = 0x00006000,
-        PostRender  = 0x00007000,
+        PreUpdate           = 0x00000000,
+        Update              = 0x00001000,
+        PostUpdate          = 0x00002000,
+        Extract             = 0x10000000,
+        PreRender           = 0x10001000,
+        Render              = 0x10002000,
+        PostRender          = 0x10003000,
+
+        StartOfUpdateTicks  = PreUpdate,
+        StartOfRenderTicks  = Extract,
+        EndOfFrame          = 0xFFFFFFFF,
     };
 
     /// @brief The SystemScheduler provides scheduling behaviour for Bonsai ECS systems.
@@ -47,9 +51,13 @@ namespace Bonsai
         /// @param system System handle.
         void AddOneShotSystem(SystemHandle&& system);
 
-        /// @brief Run all systems on their specified schedules.
+        /// @brief Run update systems on their specified schedules.
         /// @param scene Scene to run systems on.
-        void RunSystems(Scene& scene) const;
+        void RunUpdateSystems(Scene& scene) const;
+
+        /// @brief Run render systems on their specified schedules.
+        /// @param scene Scene to run systems on.
+        void RunRenderSystems(Scene& scene) const;
 
         /// @brief Run all queued one-shot systems.
         /// @param scene Scene to run one-shot systems on.

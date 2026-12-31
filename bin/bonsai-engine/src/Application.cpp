@@ -5,6 +5,7 @@
 #include "Application/AppEventQueue.hpp"
 #include "Assets/AssetManager.hpp"
 #include "Platform/PlatformManager.hpp"
+#include "Rendering/RenderManager.hpp"
 #include "Scene/SceneManager.hpp"
 #include "Systems/SystemScheduler.hpp"
 
@@ -52,7 +53,18 @@ namespace Bonsai
         _assetManager = AssetManager::Create();
         if (!_assetManager)
         {
-            BONSAI_LOG_ERROR("Failed to initialized the AssetManager");
+            BONSAI_LOG_ERROR("Failed to initialize the AssetManager");
+            return false;
+        }
+
+        // Initialize the render manager
+        RenderManagerInitializationInfo renderInitInfo{};
+        renderInitInfo.framesInFlight = 2u; //< Default to 2 buffered frames :)
+
+        _renderManager = RenderManager::Create(renderInitInfo);
+        if (!_renderManager)
+        {
+            BONSAI_LOG_ERROR("Failed to initialize the RenderManager");
             return false;
         }
 
@@ -83,10 +95,21 @@ namespace Bonsai
         _eventQueue->ProcessQueuedEvents();
         _platformManager->PumpMessages();
 
-        // Run the system scheduler on the active scene
+        // Run the update systems on the active scene
         Bonsai::Scene* activeScene = _sceneManager->GetActiveScene();
         if (activeScene != nullptr) {
-            _systemScheduler->RunSystems(*activeScene);
+            _systemScheduler->RunUpdateSystems(*activeScene);
+        }   
+
+        // Begin a new frame
+        if (_renderManager->BeginFrame())
+        {
+            // Run the render systems on the active scene
+            if (activeScene != nullptr) {
+                _systemScheduler->RunRenderSystems(*activeScene);
+            }
+
+            _renderManager->RenderFrame();
         }
 
         return !_eventQueue->ReceivedQuitEvent();

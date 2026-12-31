@@ -31,13 +31,20 @@ target_sources(BonsaiEngineLib
         src/Assets/Mesh.hpp
         src/Assets/Model.hpp
         src/Assets/Texture.hpp
+        src/Assets/Loaders/TextureLoader.hpp
+        src/Assets/Loaders/WavefrontMeshLoader.hpp
+        src/Assets/Loaders/WavefrontModelLoader.hpp
         src/Components/CameraComponent.hpp
         src/Components/MaterialComponent.hpp
         src/Components/MeshComponent.hpp
         src/Components/NameComponent.hpp
         src/Components/ParentComponent.hpp
+        src/Components/RenderComponent.hpp
         src/Components/TransformComponent.hpp
         src/Platform/PlatformManager.hpp
+        src/Rendering/RenderHandle.hpp
+        src/Rendering/RenderManager.hpp
+        src/Rendering/RenderTypes.hpp
         src/Scene/Camera.hpp
         src/Scene/Scene.hpp
         src/Scene/Scene.inl
@@ -54,12 +61,12 @@ target_sources(BonsaiEngineLib
         src/Assets/Model.cpp
         src/Assets/Texture.cpp
         src/Assets/Loaders/TextureLoader.cpp
-        src/Assets/Loaders/TextureLoader.hpp
         src/Assets/Loaders/WavefrontMeshLoader.cpp
-        src/Assets/Loaders/WavefrontMeshLoader.hpp
         src/Assets/Loaders/WavefrontModelLoader.cpp
-        src/Assets/Loaders/WavefrontModelLoader.hpp
+        src/Components/MaterialComponent.cpp
+        src/Components/MeshComponent.cpp
         src/Platform/PlatformManager.cpp
+        src/Rendering/RenderManager.cpp
         src/Scene/Camera.cpp
         src/Scene/Scene.cpp
         src/Scene/SceneManager.cpp
